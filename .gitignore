@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+node_modules/
+render.png
+/tmp/
+
+# Real issuer files are for local verification. Do not commit them:
+# they are the issuers' data, and this project does not redistribute it.
+testfiles/real/

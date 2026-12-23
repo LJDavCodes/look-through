@@ -1,0 +1,204 @@
+/* Runs the SHIPPED script block from index.html against a DOM stub,
+   then compares its look-through output to an independently computed
+   reference built straight from the source JSON. */
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');  // repo root
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+
+/* ---- extract the real shipped script ---- */
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+const code = scripts[scripts.length - 1];
+if (!code || !code.includes('lookThrough')) {
+  console.error('FATAL: could not extract shipped script'); process.exit(1);
+}
+
+/* ---- minimal DOM stub ---- */
+const listeners = {};
+function el(id) {
+  return {
+    id, value: '', innerHTML: '',
+    classList: { add(){}, remove(){} },
+    addEventListener(ev, fn) { listeners[id + ':' + ev] = fn; },
+    click(){},
+  };
+}
+const nodes = {};
+global.document = {
+  getElementById(id) { return nodes[id] || (nodes[id] = el(id)); },
+  addEventListener(){},
+};
+global.window = {};
+global.FileReader = function(){};
+
+eval(code);
+const LT = global.window.__LT__;
+if (!LT) { console.error('FATAL: __LT__ not exposed'); process.exit(1); }
+
+/* ---- independent reference ---- */
+function referenceFund(csvPath) {
+  // Deliberately re-implemented: find header by locating the 'Ticker' line,
+  // then read named columns. No shared code with the tool.
+  const text = fs.readFileSync(csvPath, 'utf8');
+  const lines = text.split(/\r?\n/);
+  let hr = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (/^Ticker,/.test(lines[i])) { hr = i; break; }
+  }
+  if (hr < 0) throw new Error('reference: no Ticker header in ' + csvPath);
+
+  const splitCSV = (line) => {
+    const out = []; let cur = '', q = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (q) { if (c === '"') { if (line[i+1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { out.push(cur); cur = ''; }
+      else cur += c;
+    }
+    out.push(cur); return out;
+  };
+
+  const header = splitCSV(lines[hr]).map(s => s.trim());
+  const ix = (name) => header.findIndex(h => h.toLowerCase() === name.toLowerCase());
+  const iT = ix('Ticker'), iN = ix('Name'), iS = ix('Sector'),
+        iA = ix('Asset Class');
+  // iShares ships two layouts: 'Market Weight' on some funds, 'Weight (%)' on others.
+  let iW = ix('Market Weight');
+  if (iW < 0) iW = ix('Weight (%)');
+  if (iT < 0 || iW < 0) {
+    throw new Error('reference: missing columns in ' + path.basename(csvPath) +
+                    ' — header was: ' + header.join('|'));
+  }
+
+  const eq = new Map(); let otherPct = 0;
+  for (let r = hr + 1; r < lines.length; r++) {
+    if (!lines[r].trim()) continue;
+    const c = splitCSV(lines[r]);
+    const t = (c[iT] || '').trim().toUpperCase();
+    const w = parseFloat((c[iW] || '').replace(/,/g, ''));
+    if (!isFinite(w)) continue;
+    const cls = (c[iA] || '').trim();
+    if (/^equity$/i.test(cls) && t && t !== '--') {
+      eq.set(t, (eq.get(t) || 0) + w);          // same ticker can appear twice
+    } else {
+      otherPct += w;
+    }
+  }
+  return { eq, otherPct, sectors: (() => {
+      const m = new Map();
+      for (let r = hr + 1; r < lines.length; r++) {
+        if (!lines[r].trim()) continue;
+        const c = splitCSV(lines[r]);
+        const w = parseFloat((c[iW] || '').replace(/,/g, ''));
+        const cls = (c[iA] || '').trim();
+        const t = (c[iT] || '').trim().toUpperCase();
+        if (!isFinite(w) || !/^equity$/i.test(cls) || !t || t === '--') continue;
+        const s = (c[iS] || '').trim() || 'Unclassified';
+        m.set(s, (m.get(s) || 0) + w);
+      }
+      return m;
+    })() };
+}
+
+/* ---- the portfolio under test ---- */
+const PORT = [
+  { ticker: 'BROAD',  value: 40000 },
+  { ticker: 'GROWTH', value: 25000 },
+  { ticker: 'TECH',   value: 12000 },
+  { ticker: 'NARROW', value: 8000  },
+  { ticker: 'CO001',  value: 5000  },   // held directly, also inside the funds
+];
+const TOTAL = PORT.reduce((a, b) => a + b.value, 0);
+
+/* ---- run the tool ---- */
+const funds = {};
+for (const p of PORT) {
+  const f = path.join(ROOT, 'testfiles', p.ticker + '_holdings.csv');
+  if (fs.existsSync(f)) {
+    funds[p.ticker] = LT.readFund(fs.readFileSync(f, 'utf8'), p.ticker + '_holdings.csv');
+  }
+}
+for (const [k, v] of Object.entries(funds)) {
+  if (v.error) { console.error(`PARSE FAIL ${k}: ${v.error}`); process.exit(1); }
+}
+
+const res = LT.lookThrough(PORT, funds);
+
+/* ---- build the reference exposure ---- */
+const refDollars = new Map();
+let refNonEquity = 0;
+for (const p of PORT) {
+  const f = path.join(ROOT, 'testfiles', p.ticker + '_holdings.csv');
+  if (!fs.existsSync(f)) {
+    refDollars.set(p.ticker, (refDollars.get(p.ticker) || 0) + p.value);
+    continue;
+  }
+  const ref = referenceFund(f);
+  for (const [t, w] of ref.eq) {
+    refDollars.set(t, (refDollars.get(t) || 0) + p.value * w / 100);
+  }
+  refNonEquity += p.value * ref.otherPct / 100;
+  const accounted = [...ref.eq.values()].reduce((a, b) => a + b, 0) + ref.otherPct;
+  if (100 - accounted > 0.5) refNonEquity += p.value * (100 - accounted) / 100;
+}
+
+/* ---- compare ---- */
+let fails = 0, checked = 0, worst = 0, worstT = '';
+const toolMap = new Map(res.companies.map(c => [c.ticker, c.dollars]));
+
+const allTickers = new Set([...refDollars.keys(), ...toolMap.keys()]);
+for (const t of allTickers) {
+  const a = refDollars.get(t) || 0;
+  const b = toolMap.get(t) || 0;
+  checked++;
+  const diff = Math.abs(a - b);
+  if (diff > worst) { worst = diff; worstT = t; }
+  if (diff > 0.51) {                      // half a dollar of rounding slack
+    fails++;
+    if (fails <= 8) console.log(`  MISMATCH ${t}: reference ${a.toFixed(2)} vs tool ${b.toFixed(2)}`);
+  }
+}
+
+console.log('');
+console.log('=== LOOK-THROUGH VERIFICATION ===');
+console.log(`portfolio                $${TOTAL.toLocaleString()}`);
+console.log(`funds unwrapped          ${res.fundsUsed}`);
+console.log(`distinct companies       ${res.companies.length}`);
+console.log(`tickers compared         ${checked}`);
+console.log(`mismatches (> $0.51)     ${fails}`);
+console.log(`largest difference       $${worst.toFixed(4)} (${worstT})`);
+console.log('');
+console.log(`non-equity  tool $${res.nonEquity.toFixed(2)}  reference $${refNonEquity.toFixed(2)}  ` +
+            `diff $${Math.abs(res.nonEquity - refNonEquity).toFixed(2)}`);
+
+/* sum check: every dollar must be somewhere */
+const sumCompanies = res.companies.reduce((a, b) => a + b.dollars, 0);
+console.log(`dollars in companies     $${sumCompanies.toFixed(2)}`);
+console.log(`+ non-equity             $${res.nonEquity.toFixed(2)}`);
+console.log(`= $${(sumCompanies + res.nonEquity).toFixed(2)}  vs portfolio $${TOTAL}  ` +
+            `(off by $${Math.abs(sumCompanies + res.nonEquity - TOTAL).toFixed(2)})`);
+
+console.log('');
+console.log('=== TOP 8 BY TRUE WEIGHT ===');
+res.companies.slice(0, 8).forEach(c => {
+  const via = Object.keys(c.via).filter(v => v !== 'direct');
+  console.log(`  ${c.ticker.padEnd(6)} ${c.pct.toFixed(2).padStart(6)}%  $${Math.round(c.dollars).toLocaleString().padStart(8)}  via ${via.join(',') || 'direct'}`);
+});
+
+console.log('');
+console.log('=== OVERLAP (what the tool is for) ===');
+res.overlaps.slice(0, 6).forEach(c => {
+  const via = Object.keys(c.via).filter(v => v !== 'direct');
+  const parts = via.map(v => `${v} ${(c.via[v] / TOTAL * 100).toFixed(2)}%`).join(' + ');
+  const biggest = Math.max(...via.map(v => c.via[v] / TOTAL * 100));
+  console.log(`  ${c.ticker.padEnd(6)} combined ${c.pct.toFixed(2)}%  = ${parts}`);
+  console.log(`         largest single fund shows only ${biggest.toFixed(2)}%`);
+});
+
+console.log('');
+console.log(`top5 ${res.top5.toFixed(2)}%   HHI ${Math.round(res.hhi)}   leakage files ${res.leakage.length}`);
+console.log('');
+console.log(fails === 0 ? 'RESULT: PASS — tool matches independent reference' : `RESULT: FAIL — ${fails} mismatches`);
+process.exit(fails === 0 ? 0 : 1);

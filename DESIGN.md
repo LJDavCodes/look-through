@@ -1,0 +1,155 @@
+# Design direction
+
+A prompt and a set of constraints for building this interface. Hand this to the
+agent together with CLAUDE.md.
+
+## What this thing actually is
+
+Not a dashboard. Not a portfolio tracker. It is a **disclosure**.
+
+Someone arrives believing they own four diversified index funds. They leave
+knowing they own 744 companies, that 56.7% of their money is in one sector, and
+that a single company is 13.79% of everything they have. Nobody told them. The
+fund fact sheets technically disclosed it, on page two, in six-point type.
+
+The design job is to make that unavoidable. Everything else is support.
+
+## The hero: the gap, not the number
+
+The default treatment for this would be a big number with a label under it.
+Reject that, because the number alone is not the finding.
+
+**The finding is the difference between what you were shown and what is true.**
+
+    what any single fund showed you          3.48%
+    what you actually own                   13.79%
+
+Those two figures set at very different visual weights, close enough together to
+read as one statement, is the most characteristic thing in this subject's world.
+It is also the one thing no competitor's screen contains. Open with it.
+
+The second figure should be the largest type on the page by a wide margin. The
+first should be small, grey, and clearly the thing being corrected.
+
+## Color: the accent means one thing only
+
+Base palette:
+
+    --ground    #FCFCFB   near-white with a faint cool cast; a filing, not a letter
+    --ink       #16161A   near-black with a trace of blue, never pure #000
+    --ink-soft  #70707A   secondary text, labels, the "what you were shown" figure
+    --rule      #E4E4E8   hairlines and table borders
+    --mark      #1F5C4D   deep green, the only saturated color on the page
+    --caution   #8A6A1C   muted ochre, gaps and missing files only
+
+**The rule: `--mark` appears only on a difference.** The corrected figure, the
+combined weight of an overlapping company, the bar showing true weight. It never
+decorates a heading, a button border, or a divider. If color appears, it means
+"this is the part you did not know."
+
+Deliberately avoided: cream `#F4F1EA` grounds, terracotta accents, and any
+red/green pairing. This shows composition, not profit and loss — trading colors
+would import the exact mental model the tool exists to break.
+
+## Type: one family, doing all the work
+
+**IBM Plex Sans** for everything, **IBM Plex Mono** for figures.
+
+One family, set with real range in weight and size, instead of a serif/sans
+display pairing. Plex was drawn for technical documentation, which is the right
+register: this is a document that reports a measurement, not an editorial.
+Plex Mono has a proper tabular set, which matters more here than on most pages
+because almost every meaningful element is a number in a column.
+
+Scale, roughly 1.333:
+
+    hero figure     4.2rem   Plex Mono, 500, tight tracking
+    page title      2rem     Plex Sans, 600
+    section head    1.25rem  Plex Sans, 600
+    body            1rem     Plex Sans, 400, line-height 1.55
+    table figure    0.875rem Plex Mono, 450, tabular-nums
+    secondary       0.875rem Plex Sans, 400, --ink-soft
+
+### Typographic bans
+
+These are the tells. Do not use them.
+
+- **No tracked-out ALL-CAPS eyebrow labels.** Section headings are sentence case
+  at normal tracking. If a label is needed, it is a real heading or it is cut.
+- **No middle-dot meta strings** (`A · B · C`). Write a short sentence instead.
+- **No arrow glyphs appended to links or buttons.**
+- **No single accented word** inside a heading.
+- **No monospace for small text labels** — mono is reserved for figures, so that
+  seeing mono always means "this is a measured quantity."
+
+## Layout
+
+Single column, roughly 900px, left-aligned throughout. No cards, no grid of
+tiles, no sidebar. The page is read top to bottom like a finding, because that
+is what it is.
+
+```
++--------------------------------------------------+
+|  Look-Through                                    |
+|  See what you actually own.                      |
+|                                                  |
+|  [ input: holdings ]                             |
+|  [ drop zone: fund files, list beneath ]         |
+|  ( Unwrap )                                      |
++--------------------------------------------------+
+|                                                  |
+|   Your largest holding is Apple.                 |
+|                                                  |
+|   any single fund showed       3.48%             |
+|                                                  |
+|   you actually own            13.79%  <- hero    |
+|                                                  |
+|   through IVV, IWF and IYW at once.              |
++--------------------------------------------------+
+|  What this is missing          (if any gaps)     |
++--------------------------------------------------+
+|  Where your funds overlap      (table)           |
++--------------------------------------------------+
+|  Everything you own            (table)           |
++--------------------------------------------------+
+|  Sector exposure               (table)           |
++--------------------------------------------------+
+```
+
+Tables carry hairline row rules and no outer container, no shadow, no radius.
+A weight bar sits under each figure in `--mark`, 3px, no rounding, scaled to the
+largest value in that table.
+
+## Motion
+
+One moment, on first result only: the hero's corrected figure counts up from the
+"shown" figure to the true figure, once, over about 500ms, then never again.
+That single movement *is* the argument. Nothing else on the page animates.
+
+Respect `prefers-reduced-motion`: show the final value immediately.
+
+No fade-and-slide-up on sections. No hover transitions on rows.
+
+## Copy
+
+Plain, declarative, never selling. The numbers are alarming enough without help.
+
+- Say "you own", not "your exposure is".
+- Never "should", "consider", "recommended", "overweight", "risky".
+- Empty state is an instruction, not a mood: "Add your holdings to begin."
+- A gap is stated as fact: "Two fund files did not match any holding, so they
+  were not used. Nothing in those funds is counted below."
+- Errors say what happened and what to do, in the interface's voice, and do not
+  apologise.
+
+## Quality floor
+
+Responsive to 360px, tables reflowing rather than scrolling horizontally where
+possible. Visible keyboard focus on every control. Contrast at WCAG AA against
+`--ground`. Works with JavaScript as the only dependency — no fonts blocking
+first paint, system fallback stack declared.
+
+## The one thing
+
+If something has to go, keep the hero gap. A person who sees only
+`3.48% → 13.79%` and closes the tab has still received the entire product.

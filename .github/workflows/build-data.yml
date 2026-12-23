@@ -1,0 +1,62 @@
+name: Build fundamentals data
+
+# Fundamentals change quarterly, so a nightly rebuild is more current than the
+# data is. This is what lets the site stay static with no runtime server.
+on:
+  schedule:
+    - cron: '17 7 * * *'      # 07:17 UTC daily, off the hour to avoid queue spikes
+  workflow_dispatch:           # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write              # needed to commit the generated JSON back
+
+concurrency:
+  group: build-data
+  cancel-in-progress: false    # never let two runs write data/ at once
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r pipeline/requirements.txt
+
+      - name: Build fundamentals JSON
+        env:
+          # The SEC requires a contact string in the User-Agent and throttles
+          # requests without one. This is not a secret; it is published contact
+          # info. Set it as a repository variable, not a secret.
+          SEC_IDENTITY: ${{ vars.SEC_IDENTITY }}
+        run: python pipeline/build.py --out data --manifest data/manifest.json
+
+      - name: Check something was actually produced
+        # A pipeline that silently writes nothing and commits cleanly is the
+        # failure mode to design against. Fail loudly instead.
+        run: |
+          count=$(find data -name '*.json' -not -name 'manifest.json' | wc -l)
+          echo "company files written: $count"
+          if [ "$count" -lt 50 ]; then
+            echo "::error::Only $count company files written; expected at least 50. Not committing."
+            exit 1
+          fi
+
+      - name: Commit if anything changed
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "data: rebuild fundamentals $(date -u +%Y-%m-%d)"
+            git push
+          fi

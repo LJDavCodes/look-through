@@ -1,0 +1,240 @@
+# Look-Through — project brief
+
+A browser-only tool that unwraps ETFs into the companies you actually own,
+then shows what those companies are. No server, no account, no data leaves
+the browser.
+
+## Status
+
+**Built and verified:** the look-through engine and page (`index.html`).
+**Not built:** the fundamentals layer (needs sec.gov, blocked in the session
+where this was written).
+
+## The one-line pitch
+
+Every research site starts with "enter a ticker", which assumes you already
+know what to look up. This starts with what you own, which most people have
+never actually seen.
+
+Worked example from the verified test run. A portfolio of IVV, IWF, IYW and
+SOXX plus some Apple looks like four diversified index funds. It is:
+
+- **56.7% Information Technology**
+- **Apple 13.79%** of the whole portfolio, while no single fund shows more than 3.48%
+- NVDA 7.51%, arriving through all four funds at once
+
+That gap between 3.48% and 13.79% is the product.
+
+## Architecture (settled, with reasons)
+
+**Browser-only for anything touching the user's holdings.** Their portfolio
+never leaves the page. This is not just a privacy nicety; it removes servers,
+accounts, hosting and a database from the project entirely.
+
+**Fundamentals are pre-computed, never fetched live.** A scheduled job runs
+the Python, writes static JSON, and the page reads it. Fundamentals change
+quarterly, so a nightly rebuild is more current than the data is. This is what
+makes a research site possible with no backend.
+
+**Do not fetch prices in v1.** Checked and rejected:
+- Stooq: every URL now returns a JavaScript proof-of-work browser check, the
+  old CSV endpoint 404s, and its licence forbids redistribution.
+- data.sec.gov: explicitly does not support CORS, so no browser can call it.
+- Alpha Vantage, Twelve Data, Finnhub, FMP, Massive, Marketstack: all send
+  CORS headers and work from browser fetch, but all require a key.
+
+The overlap and concentration analysis needs no prices at all. Only the
+volatility section would, and volatility is the one number every free site
+already shows.
+
+## Dependencies and licences
+
+| Library | Stars | Licence | Use |
+|---|---|---|---|
+| `dgunning/edgartools` | 2,990 | MIT | XBRL financials from SEC EDGAR |
+| `JerBouma/FinanceToolkit` | 5,655 | MIT | 1,400+ ratios and valuation metrics |
+| `JerBouma/FinanceDatabase` | 9,756 | MIT | 300,000+ symbols, sector/industry |
+
+MIT permits commercial use, modification and closed source. Keep the copyright
+notices. Add an attributions file.
+
+**Do not use OpenBB.** GitHub reports its licence as NOASSERTION; it is AGPL,
+whose network clause requires publishing your entire source if you run it as a
+website. It is also a 76,794-star competitor doing exactly this.
+
+## Next job: the fundamentals pipeline
+
+Write `pipeline/build.py`, run as a scheduled GitHub Action:
+
+1. Read the set of tickers appearing in common ETF holdings plus a direct list.
+   Do **not** try to cover the whole market; a few hundred names is the job.
+2. `edgartools` → XBRL facts per company.
+3. `financetoolkit` → metrics.
+4. Write one small JSON per ticker into `data/`, plus a manifest.
+5. Commit the output. The site is static and reads it.
+
+`set_identity()` must be called before any EDGAR request; the SEC requires a
+contact string in the User-Agent and will throttle without one.
+
+Scope the metrics tightly. Revenue, margin, growth, a valuation multiple and
+a leverage figure answer "what is this company" for someone who just found out
+they own it. A 1,400-metric dump does not.
+
+## Things already found the hard way
+
+**iShares ships two different header layouts.** Some funds use `Market Weight`
+with a `Type` column; others use `Weight (%)` with no `Type`. A parser matching
+only one silently drops funds. Both are handled; keep it that way when adding
+Vanguard and State Street.
+
+**Filename ticker guessing is unreliable and was a real bug.** `IVV_holdings.csv`
+parsed as ticker `IVV_HO`, because `\b` treats underscore as a word character.
+Every fund then failed to match, the page reported zero funds unwrapped and
+still displayed a green "Everything resolved". Fixed three ways: tokenise on
+non-alphanumerics, let the user edit the ticker per file, and report any file
+that matched no holding as a loud warning. **Keep all three.** The failure mode
+to design against is not an error message, it is a confident wrong answer.
+
+**Issuer weights do not sum to exactly 100%.** IVV's published weights sum to
+100.04%, IWF's to 99.96%, because 505 holdings are each rounded to two decimals.
+On a $90,000 portfolio that is a $6 reconciliation difference. It is the
+issuer's rounding, not a bug. The tool flags only deviations above 3%, which is
+the right threshold; a partial or truncated download is what that catch is for.
+
+**Funds hold cash, bonds and futures.** These must never be attributed to a
+company. They are tracked separately and reported as a dollar figure, so the
+percentages honestly describe the equity portion.
+
+## Rules to hold
+
+**It measures. It never recommends.** "You hold 31% semiconductors across four
+funds" is information. "You should trim semis" is investment advice, and this
+is being built by someone heading into a licensed industry. No buy/sell
+language, no scores that function as verdicts, no "overweight/underweight"
+framing.
+
+**Gaps go above the numbers, not below them.** Unreadable files, unmatched
+files, non-equity holdings and skipped lines are rendered before the results.
+A look-through is only as complete as the files behind it, and a user who does
+not know what is missing is worse off than one who got no answer.
+
+**Never guess a holding.** A fund with no file supplied is reported as
+unresolved, not estimated from its name.
+
+## Testing
+
+`scripts/verify.js` extracts the shipped `<script>` block from `index.html` and
+runs it against an independently written reference reader, comparing every
+company's dollar exposure. Current result: **744 companies, 0 mismatches,
+largest difference $0.0000**.
+
+This matters because an earlier project's batch test checked whether results
+looked *plausible* rather than whether they were *right*, and passed 160 files
+while three were badly wrong. The reference must stay independently written.
+
+`scripts/shot.py` drives the real page in Chromium, uploading real files through
+the actual file input. It is what caught the ticker bug, which no unit test saw.
+`scripts/negative.py` confirms a mismatched file produces a warning rather than
+a false success. Keep both; the browser path is where the real bugs live.
+
+Test data is generated by `scripts/mkfiles.py` from genuine iShares holdings,
+reproducing the issuer's real preamble, column names, percent-scale weights and
+`--` nulls.
+
+## Roadmap after the pipeline
+
+Build in this order. Each one is justified by what it costs versus what it adds.
+
+### 1. "Would this fund actually add anything?" — build this first
+
+The question an index investor actually has is not "what do I own", it is
+"should I buy this next one". Answer it directly:
+
+> You already own **68%** of what is in VTI.
+> Adding $5,000 would move your Apple weight from 13.79% to 13.91%.
+> 142 of its 3,600 holdings are new to you, together worth 4% of the position.
+
+**Cost: nothing.** No new data, no new dependency, no pipeline work. It is the
+look-through engine you already have, run against one more holdings file and
+diffed against the current result.
+
+**Spec**
+
+- A second drop zone: "a fund you're considering", plus an optional dollar amount.
+- Compute the candidate's company weights exactly as for a held fund.
+- Report:
+  - **Overlap by weight**: the sum over companies of `min(yourWeight, candidateWeight)`,
+    expressed as a percentage of the candidate. This is the honest definition —
+    not the count of shared tickers, which flatters every broad fund.
+  - **Genuinely new exposure**: companies in the candidate that you hold at 0%,
+    with their combined weight in the candidate.
+  - **Before/after**: your top 10 weights now, and after the hypothetical purchase.
+    Requires the dollar amount; if absent, show overlap only and say why.
+- State the overlap definition on the page. Two tools using different
+  definitions will disagree, and the user deserves to know which is being used.
+- **No verdict.** Never "this is redundant" or "this is a good diversifier".
+  Report the overlap and let them decide.
+
+### 2. Holdings-based style analysis
+
+Standard factor analysis regresses portfolio *returns* on factor returns, which
+needs price history — the thing with no free CORS-enabled source. Avoid it.
+
+Instead measure style from the **characteristics of the companies held**, which
+the fundamentals pipeline already produces. This is a real institutional
+technique (holdings-based style analysis) and needs no prices at all.
+
+**Spec**
+
+- From the look-through company list, compute weighted-average:
+  - **Size**: median market cap of holdings, and the share of the portfolio in
+    the largest decile.
+  - **Value**: weighted price-to-book and price-to-earnings.
+  - **Profitability**: weighted operating margin or return on equity.
+- Present as "your portfolio leans toward large, expensive, profitable
+  companies" with the numbers underneath, not as a factor-loading table.
+- Compare against a plain broad-market fund the user supplies, so the numbers
+  have a reference point. An absolute P/B of 4.2 means nothing alone.
+- Coverage must be explicit: if fundamentals are missing for 18% of the
+  portfolio by weight, say so next to every figure.
+
+Ken French's data library (via `pandas-datareader`, 3,289★) is the canonical
+source if returns-based factor analysis is ever added. Not needed for the above.
+
+### 3. Fee drag — useful, but the data is the obstacle
+
+Blending the expense ratios across funds and compounding over 30 years produces
+a number people react to. **No free expense-ratio dataset was found on GitHub**,
+so the ratios have to be typed in from each fund's page.
+
+Build it only if the rest is working, and make entry trivial: one small box per
+fund in the existing file list, prefilled blank, skipped silently if empty.
+Show the annual dollar cost first and the 30-year compounded figure second,
+with the assumed return stated plainly on screen.
+
+### Deliberately excluded: insider and 13F signals
+
+`edgartools` gives Form 3/4/5 insider transactions and 13F institutional
+holdings free, and "what executives at the companies you own are doing with
+their own shares" is an appealing feature.
+
+It is excluded on purpose. It is only interesting if someone trades on it, which
+converts a measuring tool into a signalling tool. That breaks the rule this
+project is built on, and that rule is what keeps the project safe for someone
+heading into a licensed industry. The capability is available at any time if
+that judgement changes; the default is no.
+
+## Dependency note
+
+`edgartools` (2,990★, MIT) covers XBRL financials, Form 3/4/5 and 13F in one
+library. Three data types, one dependency. No separate insider or 13F parser is
+needed — the ones on GitHub are all under 3 stars.
+
+## Open questions
+
+- Vanguard and State Street holdings formats are unverified. Get one real file
+  from each before writing their parsers. Do not infer the format.
+- Headerless and credit-card-style exports are unhandled.
+- Whether a user will tolerate downloading a holdings file per fund is the real
+  product risk, and no amount of code answers it. The first person who tries it
+  will.
