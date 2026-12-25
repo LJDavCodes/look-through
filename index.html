@@ -186,7 +186,6 @@ AAPL, 2200"></textarea>
   </section>
 
   <div class="actions">
-    <button id="run" type="button">Update results</button>
     <button id="demo" type="button" class="ghost">Load an example</button>
   </div>
 
@@ -627,9 +626,8 @@ AAPL, 2200"></textarea>
     }
     /* major gaps: a holding with no file, a file that matched nothing, or a file that could not be read.
        The hero understates the true figure when one of these is present, so they render above it. */
-    /* the hero names the top company: if that company is held directly, it could be a fund, so the gap goes above */
-    var topDirect = !!(top && top.via.direct && res.direct.length);
-    var major = !!((res.unmatchedFiles && res.unmatchedFiles.length) || res.unresolved.length || res.pending.length || res.dataMissing || topDirect);
+    /* the hero is never a directly held company, so a direct holding does not move the gap above it */
+    var major = !!((res.unmatchedFiles && res.unmatchedFiles.length) || res.unresolved.length || res.pending.length || res.dataMissing);
     if(res.nonEquity>0.005*total){
       gaps.push('<strong>'+money(res.nonEquity)+' is non-equity: not company stock.</strong>'+
         'Non-equity means cash, bonds, futures and similar positions inside your funds, or parts of a fund '+
@@ -675,50 +673,70 @@ AAPL, 2200"></textarea>
         '<a href="#gaps">Read what is missing first.</a></p>');
     }
 
-    /* the hero: the largest holding, shown against the largest single-fund contribution */
+    /* the hero: the largest company reached through a fund. A directly held position is a choice
+       the user made, not a look-through finding, so it is never the hero. */
     var anim=null;
-    if(top){
-      var via=viaOf(top);
+    var fundDollarsOf=function(c){
+      return viaOf(c).reduce(function(a,v){return a+c.via[v];},0);
+    };
+    var heroCo=null, heroFund=0;
+    res.companies.forEach(function(c){
+      var fd=fundDollarsOf(c);
+      if(fd>0 && (heroCo===null || fd>heroFund)){ heroCo=c; heroFund=fd; }
+    });
+    if(heroCo){
+      var via=viaOf(heroCo);
       var shownFund='';
       var shownDollars=0;
       via.forEach(function(v){
-        if(top.via[v]>shownDollars){ shownDollars=top.via[v]; shownFund=v; }
+        if(heroCo.via[v]>shownDollars){ shownDollars=heroCo.via[v]; shownFund=v; }
       });
+      var fundPct= total? heroFund/total*100 : 0;
       var shownPct= total? shownDollars/total*100 : 0;
-      var truePct=top.pct;
-      var showsGap= via.length>0 && (truePct-shownPct)>=0.005;
-      var label= top.name? esc(top.name)+' ('+esc(top.ticker)+')' : esc(top.ticker);
+      var directD= heroCo.via.direct || 0;
+      var directPct= total? directD/total*100 : 0;
+      var hasDirect= directD>0;
+      var showsGap= (fundPct-shownPct)>=0.005;
+      var label= heroCo.name? esc(heroCo.name)+' ('+esc(heroCo.ticker)+')' : esc(heroCo.ticker);
       h.push('<section class="hero" id="result" aria-labelledby="hero-lead">');
-      h.push('<p class="hero-lead" id="hero-lead">Your largest holding is <strong>'+label+'</strong>.</p>');
+      h.push('<p class="hero-lead" id="hero-lead">Your largest company through your funds is <strong>'+label+'</strong>.</p>');
       h.push('<dl class="gap">');
       if(showsGap){
         h.push('<div class="gap-item"><dt>through '+esc(shownFund)+' alone</dt>'+
           '<dd class="fig-shown">'+pct(shownPct)+
           '<span class="combo" style="display:block">'+money(shownDollars)+' of '+money(total)+'</span></dd></div>');
       }
-      h.push('<div class="gap-item"><dt>across all your funds</dt>'+
-        '<dd class="fig-true" id="hero-true">'+pct(truePct)+
-        '<span class="combo" style="display:block">'+money(top.dollars)+' of '+money(total)+'</span></dd></div>');
+      /* "across all your funds" only ever sits above a figure with no directly held shares in it */
+      h.push('<div class="gap-item"><dt>'+(hasDirect?'through your funds':'across all your funds')+'</dt>'+
+        '<dd class="fig-true" id="hero-true">'+pct(fundPct)+
+        '<span class="combo" style="display:block">'+money(heroFund)+' of '+money(total)+'</span></dd></div>');
       h.push('</dl>');
-      if(!via.length){
-        h.push('<p class="hero-via">Held directly. Add a holdings file if this is a fund.</p>');
+      if(hasDirect){
+        h.push('<p class="hero-via">Held through '+listOf(via.map(esc))+' ('+money(heroFund)+'). '+
+          'Also held directly: <span class="fig">'+money(directD)+'</span> (<span class="fig">'+pct(directPct)+'</span>). '+
+          'Total in this company, including direct shares: <span class="fig">'+money(heroCo.dollars)+'</span> '+
+          '(<span class="fig">'+pct(heroCo.pct)+'</span>).</p>');
       } else if(showsGap){
-        h.push('<p class="hero-via">Held through '+listOf(via.map(esc))+', '+money(top.dollars)+
+        h.push('<p class="hero-via">Held through '+listOf(via.map(esc))+', '+money(heroFund)+
           ' of your '+money(total)+'.</p>');
       } else {
         h.push('<p class="hero-via">Held through '+listOf(via.map(esc))+' only, so that fund accounts '+
           'for all of it.</p>');
       }
       h.push('</section>');
-      if(showsGap) anim={from:shownPct, to:truePct};
+      if(showsGap) anim={from:shownPct, to:fundPct};
     } else {
-      h.push('<p class="note">No company is looked through yet. Add a fund file below to see what you own.</p>');
+      h.push('<p class="note">Nothing has been unwrapped yet. Add a fund\'s holdings file to produce the finding.</p>');
     }
 
-    if(top){
+    if(res.companies.length){
+      var nTop=Math.min(5,res.companies.length);
+      var words=['','one','two','three','four','five'];
+      var topLabel= nTop===1 ? 'the only company' : 'top '+words[nTop];
+      var topDollars=res.companies.slice(0,nTop).reduce(function(a,c){return a+c.dollars;},0);
       h.push('<p class="summary">Across '+money(total)+': <span class="fig">'+res.companies.length+
-        '</span> compan'+(res.companies.length===1?'y':'ies')+', top five <span class="fig">'+
-        pct(res.top5,1)+'</span> ('+money(top5Dollars)+').'+
+        '</span> compan'+(res.companies.length===1?'y':'ies')+', '+topLabel+' <span class="fig">'+
+        pct(res.top5,1)+'</span> ('+money(topDollars)+').'+
         (res.directCount? ' '+posWord(res.directCount)+' held directly.' : '')+
         ' Weight is a company\'s share of your whole portfolio. Concentration index <span class="fig">'+
         Math.round(res.hhi).toLocaleString()+
@@ -773,8 +791,8 @@ AAPL, 2200"></textarea>
     h.push('<table><thead><tr><th scope="col">Company</th><th scope="col">Sector</th>'+
       '<th scope="col" class="num">Weight</th><th scope="col" class="num">Value</th></tr></thead><tbody>');
     res.companies.slice(0,20).forEach(function(c){
-      h.push('<tr><td data-label="Company">'+nameCell(c)+'</td>'+
-        '<td data-label="Sector">'+esc(c.sector||'Not in file')+'</td>'+
+      h.push('<tr><td data-label="Company">'+nameCell(c)+(c.sector?'':'<span class="direct-note">Sector not in the fund file.</span>')+'</td>'+
+        '<td data-label="Sector">'+esc(c.sector||'')+'</td>'+
         '<td class="num" data-label="Weight">'+pct(c.pct)+
           '<span class="bar" style="width:'+barW(c.pct,maxC)+'%"></span></td>'+
         '<td class="num" data-label="Value">'+money(c.dollars)+'</td></tr>');
@@ -1005,7 +1023,6 @@ AAPL, 2200"></textarea>
     clearTimeout(typingTimer);
     typingTimer=setTimeout(compute,250);
   });
-  document.getElementById('run').addEventListener('click',compute);
 
   document.getElementById('demo').addEventListener('click',function(){
     portEl.value="VOO, 14000\nQQQ, 6000\nIWR, 3500\nAAPL, 2200";
