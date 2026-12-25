@@ -227,6 +227,30 @@ estimated. The coverage line still states what share of the portfolio was looked
 through. Nothing about the user's holdings is uploaded: the pipeline publishes
 fund data, and the join still happens in the browser.
 
+## Open gap: LEI is carried but not used
+
+`pipeline/holdings.py` reads `lei` from N-PORT and writes it into its output.
+Nothing consumes it. `index.html` has no LEI handling, so share-class rollup
+still depends entirely on the hand-maintained `data/share-classes.js`.
+
+LEI identifies the **issuer**, so GOOGL and GOOG carry one LEI between them.
+Grouping by LEI derives the rollup instead of maintaining a list, which is what
+Investatis does: "dual-class shares & matching-LEI cross-listings rolled up".
+
+**Do this only after the pipeline has produced real output once.** The consumer
+should not be written against a format that has never been emitted; that is how
+the parser got eight bugs the first time round.
+
+When the output exists:
+
+- Group companies by `lei` where present, falling back to ticker plus the pair
+  map where it is absent. User-supplied issuer files carry no LEI, so the
+  fallback path stays live and `data/share-classes.js` is not deleted.
+- Add LEI to the synthetic fixtures in `scripts/mkfixtures.py`, with one pair
+  sharing an LEI under different tickers, so `verify.js` can prove the grouping
+  works and fail if it regresses.
+- Keep the existing test that fails when a known pair appears as two rows.
+
 ## Roadmap after the pipeline
 
 Build in this order. Each one is justified by what it costs versus what it adds.
