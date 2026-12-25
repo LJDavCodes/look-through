@@ -1,0 +1,83 @@
+name: Build SEC holdings (manual)
+
+# Builds N-PORT holdings for every fund in pipeline/funds.txt into data/holdings.
+#
+# Two runs, on purpose:
+#   1. Run with "commit" left unticked. Read the size and count in the log.
+#   2. If the size is acceptable, run again with "commit" ticked. Only then is
+#      data/holdings committed to main.
+#
+# The build uses the SEC_IDENTITY secret. Nothing is committed by default.
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Commit data/holdings to main. Leave unticked to check size first.'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: holdings-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r pipeline/requirements.txt
+
+      - name: Build every fund in the universe
+        env:
+          SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
+        run: |
+          python3 pipeline/holdings.py \
+            --out data/holdings \
+            --manifest data/holdings/manifest.json \
+            --sleep 0.5
+
+      - name: Report size and count
+        run: |
+          count=$(find data/holdings -name '*.json' ! -name manifest.json | wc -l)
+          echo "fund files: $count"
+          echo "size on disk:"
+          du -sh data/holdings
+          echo "bytes: $(du -sb data/holdings | cut -f1)"
+          if [ "$count" -lt 1 ]; then
+            echo "::error::no fund files were written"
+            exit 1
+          fi
+
+      - name: Keep the output as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: holdings-build
+          path: data/holdings
+          retention-days: 14
+
+      - name: Commit data/holdings
+        if: ${{ inputs.commit }}
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/holdings
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "data: N-PORT holdings $(date -u +%Y-%m-%d)"
+            git push
+          fi
