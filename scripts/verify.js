@@ -30,6 +30,9 @@ global.document = {
   addEventListener(){},
 };
 global.window = {};
+// the fund list and share-class list are separate data files, loaded as the page loads them
+eval(fs.readFileSync(path.join(ROOT, 'data', 'known-funds.js'), 'utf8'));
+eval(fs.readFileSync(path.join(ROOT, 'data', 'share-classes.js'), 'utf8'));
 global.FileReader = function(){};
 
 eval(code);
@@ -124,8 +127,8 @@ for (const [k, v] of Object.entries(funds)) {
   if (v.error) { console.error(`PARSE FAIL ${k}: ${v.error}`); process.exit(1); }
 }
 
-// CO001 has no file and is marked as a single stock, so it is a direct holding.
-const res = LT.lookThrough(PORT, funds, { CO001: true });
+// CO001 has no file and is not on the known-fund list, so it is held directly by default.
+const res = LT.lookThrough(PORT, funds, {});
 
 /* ---- build the reference exposure ---- */
 const refDollars = new Map();
@@ -160,6 +163,19 @@ for (const t of allTickers) {
     fails++;
     if (fails <= 8) console.log(`  MISMATCH ${t}: reference ${a.toFixed(2)} vs tool ${b.toFixed(2)}`);
   }
+}
+
+/* ---- known funds are not companies; unknown tickers are held directly and labelled ---- */
+{
+  const r = LT.lookThrough([{ ticker: 'FXAIX', value: 10000 }, { ticker: 'AAPL', value: 5000 }], {}, {});
+  const fundOk = !r.companies.some(c => c.ticker === 'FXAIX') &&
+                 r.pending.some(p => p.ticker === 'FXAIX') &&
+                 r.coverage.M === 1 && r.coverage.N === 0;
+  const directOk = r.companies.some(c => c.ticker === 'AAPL' && c.via.direct) &&
+                   r.direct.some(d => d.ticker === 'AAPL');
+  if (!fundOk) { fails++; console.log('FUND TEST FAIL: FXAIX (known fund, no file) must be pending, not a company'); }
+  if (!directOk) { fails++; console.log('FUND TEST FAIL: AAPL (not a known fund, no file) must be held directly'); }
+  console.log(`known-fund default test: ${fundOk && directOk ? 'PASS' : 'FAIL'}`);
 }
 
 /* ---- share classes: a known pair must never appear as two rows ---- */
