@@ -1,0 +1,118 @@
+name: Probe holdings (manual)
+
+# Runs the N-PORT holdings pipeline against a few funds and prints a summary
+# to the log. Nothing is committed. This exists so the pipeline can be tried
+# without a local machine: GitHub's runners can reach sec.gov, and the
+# SEC_IDENTITY secret is already configured here.
+#
+# Run it from the Actions tab: pick this workflow, press "Run workflow".
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'How many funds to fetch'
+        required: true
+        default: '5'
+      tickers:
+        description: 'Optional: specific tickers, comma separated (e.g. VOO,QQQM,VXUS). Overrides the universe file.'
+        required: false
+        default: ''
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r pipeline/requirements.txt
+
+      - name: Show the versions actually installed
+        # The pyarrow ceiling is load-bearing: 27 removed the kwargs that
+        # edgartools passes. If this job ever fails oddly, check here first.
+        run: pip show edgartools pyarrow | grep -E '^(Name|Version)'
+
+      - name: Build an optional ticker list
+        id: universe
+        run: |
+          if [ -n "${{ github.event.inputs.tickers }}" ]; then
+            echo "${{ github.event.inputs.tickers }}" | tr ',' '\n' | tr -d ' ' | grep -v '^$' > /tmp/funds.txt
+            echo "file=/tmp/funds.txt" >> "$GITHUB_OUTPUT"
+            echo "Using tickers from input:"
+            cat /tmp/funds.txt
+          else
+            echo "file=pipeline/funds.txt" >> "$GITHUB_OUTPUT"
+            echo "Using pipeline/funds.txt"
+          fi
+
+      - name: Fetch holdings
+        env:
+          SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
+        run: |
+          python3 pipeline/holdings.py \
+            --limit "${{ github.event.inputs.limit }}" \
+            --universe "${{ steps.universe.outputs.file }}" \
+            --out /tmp/probe_out \
+            --manifest /tmp/probe_out/manifest.json
+
+      - name: Summarise what came back
+        # One line per fund. Deliberately does not print holdings themselves:
+        # the point is to check dates, names, counts and non-equity handling.
+        run: |
+          python3 - <<'PY'
+          import json, glob, os
+          files = sorted(f for f in glob.glob('/tmp/probe_out/*.json')
+                         if not f.endswith('manifest.json'))
+          if not files:
+              print("No fund files were written.")
+              raise SystemExit(1)
+
+          print(f"{'TICKER':<8} {'AS OF':<12} {'HOLDINGS':>9}  SERIES NAME")
+          print("-" * 78)
+          dates = {}
+          for f in files:
+              r = json.load(open(f))
+              t = r.get('ticker', os.path.basename(f)[:-5])
+              as_of = str(r.get('as_of') or '(none)')
+              dates[as_of] = dates.get(as_of, 0) + 1
+              n = len(r.get('holdings') or [])
+              name = (r.get('series') or r.get('name') or '')[:38]
+              print(f"{t:<8} {as_of:<12} {n:>9}  {name}")
+              ne = r.get('non_equity') or {}
+              if ne:
+                  print(f"{'':<8} non-equity: {json.dumps(ne.get('by_category', ne))[:120]}")
+              for note in (r.get('notes') or [])[:3]:
+                  print(f"{'':<8} note: {note[:110]}")
+
+          print()
+          print("AS-OF DATES ACROSS THESE FUNDS:")
+          for d, c in sorted(dates.items()):
+              print(f"  {d}: {c} fund(s)")
+          if len(dates) > 1:
+              print("  Dates differ. The page must show each fund's own date, "
+                    "not one figure for the portfolio.")
+
+          m = '/tmp/probe_out/manifest.json'
+          if os.path.exists(m):
+              man = json.load(open(m))
+              print()
+              print(f"built {man.get('built')}, failed {man.get('failed')}")
+              for fail in (man.get('failures') or [])[:5]:
+                  print("  FAIL", fail)
+          PY
+
+      - name: Keep the output as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-output
+          path: /tmp/probe_out
+          retention-days: 7
