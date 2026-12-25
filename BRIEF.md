@@ -227,6 +227,39 @@ estimated. The coverage line still states what share of the portfolio was looked
 through. Nothing about the user's holdings is uploaded: the pipeline publishes
 fund data, and the join still happens in the browser.
 
+## First real pipeline run — 2026-12-25
+
+Run on GitHub Actions (`probe-holdings.yml`, run 51863436417) against the
+author's own three-fund portfolio. Built 3, failed 0. edgartools 6.8.0 with
+pyarrow 26.0.1, so the `<27` ceiling held.
+
+    TICKER   AS OF        HOLDINGS  SERIES NAME
+    QQQM     2026-08-31        102  Invesco NASDAQ 100 ETF
+    VOO      2026-09-30        505  VANGUARD 500 INDEX FUND
+    VXUS     2026-10-31       8824  VANGUARD TOTAL INTERNATIONAL STOCK IND
+
+**Three funds, three different as-of dates.** On the run date that is 116, 86
+and 55 days old, spanning 61 days between the oldest and newest. This is not an
+edge case; it is what an ordinary three-fund portfolio looks like. The page
+cannot state one freshness figure, and the per-fund date cannot be a footnote.
+A combined weight computed across these three is a measurement taken at three
+different moments, and the user has to be told that.
+
+**For QQQM the user-file route is far fresher than the pipeline.** Invesco
+publishes a daily holdings export; N-PORT gives 2026-08-31. That is the
+strongest argument yet for keeping both paths and making the file upload
+visible rather than hiding it behind the pipeline.
+
+**Non-equity categories are wider than DE and STIV.** VXUS returned EP (54),
+DFE (144) and DBT (3) alongside DE (60) and STIV (2). The pipeline excludes
+them correctly, because it counts only `EC` as a holding rather than
+blacklisting known non-equity codes — the right way round. Keep it that way:
+an allow-list of one code cannot be surprised by a category nobody has seen.
+Do not switch to excluding named categories.
+
+**Series names resolve.** `general_info.series_name` gives real fund names, so
+the "ETF Shares" problem from the first probe is gone.
+
 ## Open gap: LEI is carried but not used
 
 `pipeline/holdings.py` reads `lei` from N-PORT and writes it into its output.
