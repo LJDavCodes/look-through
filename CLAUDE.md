@@ -42,9 +42,18 @@ message.** This has already happened once here — see BRIEF.md on the ticker bu
 Every finance tool is dark mode, neon red/green, dense grid. This one is not,
 on purpose: a terminal says *act fast*, this says *read this carefully*.
 
-- Newsreader for headings, Public Sans for body, tabular monospace for figures
-- Warm paper `#fbfaf7` as the base — not white, never black
-- One accent `#3a5a40`, used sparingly enough that it still means something
+**DESIGN.md is authoritative.** Read it before any visual change; the summary
+below is a reminder, not a spec.
+
+- IBM Plex Sans for text, IBM Plex Mono for figures. Mono means "measured
+  quantity" and is never used for small labels
+- Near-white `#FCFCFB` as the base — not cream, never black
+- One accent `#1F5C4D`, and it appears **only on a difference**: the corrected
+  figure, a combined overlapping weight, a weight bar. Never on a heading,
+  a button border or a divider. If colour appears, it means "this is the part
+  you did not know"
+- No tracked-out ALL-CAPS labels, no middle-dot meta strings, no arrow glyphs
+  on links. These are the tells DESIGN.md bans
 - **No red/green anywhere.** This shows composition, not gains and losses.
   Trading colors would import exactly the mental model the tool exists to break.
 - Warnings in muted amber. A missing file is a gap in evidence, not a crisis.
@@ -74,6 +83,11 @@ two different header layouts.
 - **Name.** Working name only. Throughline, Plumbline and TrueWeight were all
   checked and are taken; Plumbline is already finance software. Decide when
   someone other than the author needs to find it.
-- **Vanguard and State Street holdings formats are unverified.** Get one real
-  file from each before writing their parsers. Do not infer the format.
+- **Issuer holdings files are not a reliable input.** Checked directly on
+  2026-12-25: only iShares publishes a downloadable holdings CSV on its fund
+  pages. State Street gates holdings behind a terms agreement requiring the
+  visitor to declare an investor type. Vanguard's investor fund pages publish
+  characteristics and sector weights but no holdings file and no export.
+  Do not write Vanguard or State Street parsers; there is nothing to parse.
+  See BRIEF.md "Holdings source" for what replaces them.
 - Headerless and credit-card-style exports are unhandled.
