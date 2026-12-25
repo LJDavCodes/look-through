@@ -115,6 +115,11 @@
   .foot p{margin:0 0 .75rem}
   .foot strong{color:var(--ink);font-weight:600}
 
+  details.how{margin:1rem 0 0;font-size:.875rem;color:var(--ink-soft)}
+  details.how summary{cursor:pointer;color:var(--ink);text-decoration:underline;text-underline-offset:3px;list-style:none}
+  details.how summary::-webkit-details-marker{display:none}
+  details.how p{margin:.6rem 0 0;max-width:64ch}
+
   /* narrow screens: tables reflow into labelled rows, never scroll sideways */
   @media (max-width:600px){
     .wrap{padding:32px 18px 64px}
@@ -139,6 +144,7 @@
   <p class="lede">
     If you hold several index funds, you own the same companies many times over. No single fund's
     page shows that. Add your holdings and each fund's published holdings file, and this adds them up.
+    This produces a look-through: the companies behind your funds, each listed once.
     Everything runs in this browser. Nothing is uploaded.
   </p>
 
@@ -480,6 +486,8 @@ AAPL, 2200"></textarea>
         : '<span class="cname">'+esc(c.ticker)+'</span>';
     };
     var barW=function(v,max){return Math.max(2, max? v/max*100 : 0);};
+    var top5Dollars=res.companies.slice(0,5).reduce(function(a,c){return a+c.dollars;},0);
+    var restDollars=res.companies.slice(20).reduce(function(a,c){return a+c.dollars;},0);
 
     /* gaps are collected first; the block is placed above or below the hero */
     var gaps=[];
@@ -507,10 +515,10 @@ AAPL, 2200"></textarea>
        the true figure when one of these is present, so they render above it. */
     var major = !!((res.unmatchedFiles && res.unmatchedFiles.length) || res.unresolved.length);
     if(res.nonEquity>0.005*total){
-      gaps.push('<strong>'+money(res.nonEquity)+' is not company stock.</strong>'+
-        'Cash, bonds, futures and similar positions inside your funds, or parts of a fund its file did '+
-        'not account for. It is excluded from every company and sector row. Those percentages are still '+
-        'measured against your full '+money(total)+', so they add up to less than 100%.');
+      gaps.push('<strong>'+money(res.nonEquity)+' is non-equity: not company stock.</strong>'+
+        'Non-equity means cash, bonds, futures and similar positions inside your funds, or parts of a fund '+
+        'its file did not account for. It is excluded from every company and sector row. Those percentages '+
+        'are still measured against your full '+money(total)+', so they add up to less than 100%.');
     }
     if(res.leakage.length){
       var nl=res.leakage.length;
@@ -570,10 +578,12 @@ AAPL, 2200"></textarea>
       h.push('<dl class="gap">');
       if(showsGap){
         h.push('<div class="gap-item"><dt>through '+esc(shownFund)+' alone</dt>'+
-          '<dd class="fig-shown">'+pct(shownPct)+'</dd></div>');
+          '<dd class="fig-shown">'+pct(shownPct)+
+          '<span class="combo" style="display:block">'+money(shownDollars)+' of '+money(total)+'</span></dd></div>');
       }
       h.push('<div class="gap-item"><dt>across all your funds</dt>'+
-        '<dd class="fig-true" id="hero-true">'+pct(truePct)+'</dd></div>');
+        '<dd class="fig-true" id="hero-true">'+pct(truePct)+
+        '<span class="combo" style="display:block">'+money(top.dollars)+' of '+money(total)+'</span></dd></div>');
       h.push('</dl>');
       if(!via.length){
         h.push('<p class="hero-via">Held directly. No supplied fund contains it.</p>');
@@ -592,10 +602,17 @@ AAPL, 2200"></textarea>
 
     h.push('<p class="summary">Across '+money(total)+': <span class="fig">'+res.companies.length+
       '</span> compan'+(res.companies.length===1?'y':'ies')+', top five <span class="fig">'+
-      pct(res.top5,1)+'</span>. '+fundWord(res.fundsUsed)+' unwrapped'+
+      pct(res.top5,1)+'</span> ('+money(top5Dollars)+'). '+fundWord(res.fundsUsed)+' unwrapped'+
       (res.directCount? ', '+posWord(res.directCount)+' held directly' : '')+
-      '. Concentration index <span class="fig">'+Math.round(res.hhi).toLocaleString()+
+      '. Weight is a company\'s share of your whole portfolio. Concentration index <span class="fig">'+
+      Math.round(res.hhi).toLocaleString()+
       '</span>: the sum of squared percentage weights, where 10,000 means one holding.</p>');
+    h.push('<details class="how"><summary>How this was calculated</summary>'+
+      '<p>Denominator: your whole portfolio, '+money(total)+'. Each company\'s weight is its dollars divided '+
+      'by that total, in percent. The index squares every weight and adds them up, so one company at 100% '+
+      'scores 10,000.</p>'+
+      '<p>Excluded: non-equity positions inside your funds (cash, bonds, futures). They never count toward '+
+      'a company, so they appear only in the whole-portfolio total.</p></details>');
 
     /* minor gaps and the no-gap notes sit after the hero */
     if(!major) h.push(gapsHtml);
@@ -614,7 +631,8 @@ AAPL, 2200"></textarea>
       res.overlaps.forEach(function(c){
         var cv=viaOf(c);
         var detail=cv.map(function(v){
-          return esc(v)+' <span class="fig">'+pct(c.via[v]/total*100,2)+'</span>';
+          return esc(v)+' <span class="fig">'+pct(c.via[v]/total*100,2)+'</span> '+
+            '<span class="combo">'+money(c.via[v])+'</span>';
         }).join(', ');
         h.push('<tr><td data-label="Company">'+nameCell(c)+'</td>'+
           '<td class="num" data-label="Combined">'+pct(c.pct)+
@@ -624,6 +642,13 @@ AAPL, 2200"></textarea>
       });
       h.push('</tbody></table>');
     }
+    h.push('<details class="how"><summary>How this was calculated</summary>'+
+      '<p>Denominator: your whole portfolio, '+money(total)+'. Combined is a company\'s total dollars across '+
+      'all your funds plus any direct holding, divided by that total. Each fund figure is only that fund\'s '+
+      'dollars for the company, divided by the same total, so direct holdings are not in those figures.</p>'+
+      '<p>Shown: companies reached through two or more funds, largest combined first, at most 12. '+
+      'Excluded: non-equity positions inside funds (cash, bonds, futures), which never count toward a company.</p>'+
+      '</details>');
 
     /* every company, largest first */
     h.push('<h2>Everything you own</h2>');
@@ -641,7 +666,8 @@ AAPL, 2200"></textarea>
     if(res.companies.length>20){
       h.push('<p class="note">Showing the largest 20 of '+res.companies.length+' companies. The other '+
         (res.companies.length-20)+' make up '+
-        pct(res.companies.slice(20).reduce(function(a,b){return a+b.pct;},0),1)+' of the portfolio.</p>');
+        pct(res.companies.slice(20).reduce(function(a,b){return a+b.pct;},0),1)+' ('+money(restDollars)+
+        ') of the portfolio.</p>');
     }
 
     /* sectors */
@@ -657,6 +683,12 @@ AAPL, 2200"></textarea>
         '<td class="num" data-label="Value">'+money(s.dollars)+'</td></tr>');
     });
     h.push('</tbody></table>');
+    h.push('<details class="how"><summary>How this was calculated</summary>'+
+      '<p>Denominator: your whole portfolio, '+money(total)+'. Each company\'s dollars are grouped under the '+
+      'sector its fund file gives. A company with no sector in any file is grouped as Unclassified. Direct '+
+      'holdings are grouped the same way.</p>'+
+      '<p>Excluded: non-equity positions inside funds (cash, bonds, futures). Because of that, sector '+
+      'weights add up to less than 100% whenever non-equity is present.</p></details>');
 
     var out=document.getElementById('out');
     out.innerHTML=h.join('');
@@ -668,12 +700,12 @@ AAPL, 2200"></textarea>
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if(heroTrue && !reduce && typeof requestAnimationFrame==='function'){
         var start=null, DUR=500;
-        heroTrue.textContent=pct(anim.from);
+        heroTrue.firstChild.textContent=pct(anim.from);
         var step=function(ts){
           if(start===null) start=ts;
           var t=Math.min(1,(ts-start)/DUR);
           var e=1-Math.pow(1-t,3);
-          heroTrue.textContent= t<1
+          heroTrue.firstChild.textContent= t<1
             ? (anim.from+(anim.to-anim.from)*e).toFixed(2)+'%'
             : pct(anim.to);
           if(t<1) requestAnimationFrame(step);
