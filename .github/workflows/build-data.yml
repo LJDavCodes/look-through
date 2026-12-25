@@ -33,9 +33,11 @@ jobs:
       - name: Build fundamentals JSON
         env:
           # The SEC requires a contact string in the User-Agent and throttles
-          # requests without one. This is not a secret; it is published contact
-          # info. Set it as a repository variable, not a secret.
-          SEC_IDENTITY: ${{ vars.SEC_IDENTITY }}
+          # requests without one. It is stored as a repository SECRET, not a
+          # variable: this repo is public and workflow logs are public, and
+          # secret values are masked in logs. Create it under Settings >
+          # Secrets and variables > Actions > Secrets.
+          SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
         run: python pipeline/build.py --out data --manifest data/manifest.json
 
       - name: Check something was actually produced
