@@ -3,8 +3,12 @@ name: Build fundamentals data
 # Fundamentals change quarterly, so a nightly rebuild is more current than the
 # data is. This is what lets the site stay static with no runtime server.
 on:
-  schedule:
-    - cron: '17 7 * * *'      # 07:17 UTC daily, off the hour to avoid queue spikes
+  # TODO: restore this schedule once pipeline/build.py produces real output.
+  # build.py is a skeleton, so the nightly run fails its output check every
+  # night until it writes real company files. Until then, run it by hand.
+  #
+  # schedule:
+  #   - cron: '17 7 * * *'    # 07:17 UTC daily, off the hour to avoid queue spikes
   workflow_dispatch:           # lets you run it by hand from the Actions tab
 
 permissions:
