@@ -10,7 +10,7 @@ with sync_playwright() as p:
     pg.fill('#port','VOO, 40000\nCO001, 5000')
     pg.set_input_files('#file', [f'{ROOT}/testfiles/BROAD_holdings.csv'])
     pg.wait_for_timeout(1200)
-    pg.click('#run'); pg.wait_for_timeout(900)
+    pg.wait_for_timeout(900)  # results update as holdings are typed
     out=pg.inner_text('#out')
     print('--- first 700 chars ---'); print(out[:700])
     print('\nCHECK did not match any holding :', 'did not match any holding' in out)

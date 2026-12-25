@@ -20,7 +20,7 @@ with sync_playwright() as p:
     pg.set_input_files('#file', FILES)
     pg.wait_for_timeout(1500)
 
-    pg.click('#run')
+    # results update as holdings are typed; no button to click
     pg.wait_for_timeout(1200)
 
     out = pg.inner_text('#out')
