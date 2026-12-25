@@ -175,6 +175,12 @@ for (const t of allTickers) {
                    r.direct.some(d => d.ticker === 'AAPL');
   if (!fundOk) { fails++; console.log('FUND TEST FAIL: FXAIX (known fund, no file) must be pending, not a company'); }
   if (!directOk) { fails++; console.log('FUND TEST FAIL: AAPL (not a known fund, no file) must be held directly'); }
+  // the five-letter X rule: ZQKJX is not on the list, and must still be a fund awaiting its file
+  const xr = LT.lookThrough([{ ticker: 'ZQKJX', value: 10000 }, { ticker: 'ZQKJY', value: 5000 }], {}, {});
+  const xOk = xr.pending.some(p => p.ticker === 'ZQKJX') && !xr.companies.some(c => c.ticker === 'ZQKJX') &&
+              xr.direct.some(d => d.ticker === 'ZQKJY');
+  if (!xOk) { fails++; console.log('FUND TEST FAIL: unlisted five-letter ticker ending in X must be a fund (ZQKJX); ZQKJY must be held directly'); }
+  console.log(`five-letter X rule test: ${xOk ? 'PASS' : 'FAIL'}`);
   console.log(`known-fund default test: ${fundOk && directOk ? 'PASS' : 'FAIL'}`);
 }
 

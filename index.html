@@ -429,9 +429,13 @@ AAPL, 2200"></textarea>
      overrides: ticker -> 'fund' | 'stock', set by the correction boxes. */
   var KNOWN_FUNDS = {};
   (window.LT_KNOWN_FUNDS || []).forEach(function(t){ KNOWN_FUNDS[t] = true; });
+  /* US mutual fund tickers are five letters ending in X. The list cannot keep up with
+     every fund, so this pattern also counts as a fund. See data/known-funds.js. */
+  var MUTUAL_FUND_TICKER = /^[A-Z]{4}X$/;
   function kindOf(t, overrides){
     if(overrides && overrides[t]) return overrides[t];
-    return Object.prototype.hasOwnProperty.call(KNOWN_FUNDS, t) ? "fund" : "stock";
+    if(Object.prototype.hasOwnProperty.call(KNOWN_FUNDS, t)) return "fund";
+    return MUTUAL_FUND_TICKER.test(t) ? "fund" : "stock";
   }
 
   /* ---------- look-through ---------- */
@@ -623,7 +627,9 @@ AAPL, 2200"></textarea>
     }
     /* major gaps: a holding with no file, a file that matched nothing, or a file that could not be read.
        The hero understates the true figure when one of these is present, so they render above it. */
-    var major = !!((res.unmatchedFiles && res.unmatchedFiles.length) || res.unresolved.length || res.pending.length || res.dataMissing);
+    /* the hero names the top company: if that company is held directly, it could be a fund, so the gap goes above */
+    var topDirect = !!(top && top.via.direct && res.direct.length);
+    var major = !!((res.unmatchedFiles && res.unmatchedFiles.length) || res.unresolved.length || res.pending.length || res.dataMissing || topDirect);
     if(res.nonEquity>0.005*total){
       gaps.push('<strong>'+money(res.nonEquity)+' is non-equity: not company stock.</strong>'+
         'Non-equity means cash, bonds, futures and similar positions inside your funds, or parts of a fund '+
