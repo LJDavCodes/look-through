@@ -190,6 +190,11 @@ filing covering the total stock market fund whose share classes include VTI:
     Period of report   2026-09-30
     Age on 2026-12-25  86 days
 
+VOO (series VANGUARD 500 INDEX FUND, same trust, read 2026-12-25 through
+edgartools 6.7.0): filing date 2026-11-27, period 2026-09-30, age 86 days,
+58 days from period end to filing. The accession number for this filing was
+not recorded.
+
 So Vanguard's most recent *public* holdings were a quarter-end, almost three
 months old. The form is titled "Monthly Portfolio Investments Report", but the
 latest publicly available period was not a month-end. Do not read the form's
