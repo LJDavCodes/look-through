@@ -4,19 +4,20 @@ This replaces asking the user to download a holdings file per fund. See
 BRIEF.md "Holdings source" for why that step was dropped.
 
 Every registered mutual fund and ETF files Form NPORT-P with the SEC monthly,
-disclosing its complete portfolio. edgartools parses it into typed objects.
+disclosing its complete portfolio. edgartools parses it into a DataFrame.
 
-STATUS: not yet run. sec.gov was unreachable where this was written, so nothing
-below has touched a real filing. The call signatures come from the edgartools
-documentation rather than from memory, which makes them likely but not
-confirmed. Every line marked VERIFY is a claim to check against a real response
-before trusting output. Print one portfolio and read it before writing code
-that depends on its shape.
+STATUS: field names verified against edgartools 6.7.0 and a live VOO filing.
+Read on 2026-12-25: report date 2026-09-30 (86 days earlier), 518 rows
+(505 EC, 11 DE, 2 STIV).
+Not yet verified: the filing date field value, the LEI for share-class pairs,
+and a run across the whole universe. See BRIEF.md.
+
+Dependency: edgartools 6.7.0 needs pyarrow below 27. See pipeline/requirements.txt.
 
 FIRST JOB, before any of this matters: measure the real lag. Pull the latest
 NPORT-P for VOO and SPY, print the report date against today, and record the
 figure in BRIEF.md. The freshness disclosure on the page depends on that
-number, and it must not be estimated.
+number, and it must not be estimated. VOO is measured; SPY is not yet.
 """
 
 from __future__ import annotations
@@ -24,9 +25,18 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
+
+# Asset category EC is common equity. Every other category is non-equity and is
+# reported as a separate total, never attributed to a company. VOO has EC, DE
+# (derivatives) and STIV (short-term investment vehicles) rows.
+EQUITY_CATEGORY = "EC"
+
+# An LEI is 20 characters of letters and digits. Anything else is treated as missing.
+LEI_RE = re.compile(r"^[A-Z0-9]{20}$")
 
 
 def read_universe(path: Path) -> list[str]:
@@ -46,49 +56,112 @@ def read_universe(path: Path) -> list[str]:
     return out
 
 
+def _text(x) -> str | None:
+    """A cleaned string, or None for empty and placeholder values (N/A, NaN)."""
+    if x is None:
+        return None
+    s = str(x).strip()
+    return None if s in ("", "N/A", "NA", "nan", "NaN", "None") else s
+
+
+def _lei(x) -> str | None:
+    s = _text(x)
+    return s.upper() if s and LEI_RE.match(s.upper()) else None
+
+
+def _num(x) -> float | None:
+    """A float from a number, Decimal or string. NaN and bad values become None."""
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return None if v != v else v
+
+
 def build_one(ticker: str) -> dict:
     """Fetch one fund's holdings. Returns a record with notes explaining
     anything missing. Never raises for ordinary data gaps: one bad filing
     must not kill the run."""
-    from edgar import Fund                      # VERIFY import path
+    from edgar import Fund
 
     rec = {
         "ticker": ticker,
-        "name": "",
-        "as_of": None,          # the filing's own report date, NOT today
-        "filed": None,
+        "series": "",           # the fund's series name, e.g. the ETF's own name
+        "as_of": None,          # the filing's report period, NOT today
+        "filed": None,          # the date the SEC received the filing
         "source": "SEC Form NPORT-P",
-        "holdings": [],
+        "pct_sum": None,        # sum of pct_value across all rows; shown, not corrected
+        "holdings": [],         # equity rows only (asset_category EC)
+        "non_equity": {"count": 0, "value_usd": 0.0, "by_category": {}, "rows": []},
         "notes": [],
     }
 
     try:
-        fund = Fund(ticker)                     # VERIFY accepts a plain ticker
-        rec["name"] = getattr(fund, "name", "") or ""
+        fund = Fund(ticker)
     except Exception as e:
         rec["notes"].append(f"fund lookup failed: {type(e).__name__}: {e}")
         return rec
 
     try:
-        portfolio = fund.get_portfolio()        # VERIFY method name and return type
+        # get_portfolio() does this same call internally. Calling it here gives the
+        # report object too, so the dates come from the same filing as the holdings.
+        report = fund.get_latest_report(form="NPORT-P")
     except Exception as e:
-        rec["notes"].append(f"portfolio unavailable: {type(e).__name__}: {e}")
+        rec["notes"].append(f"report unavailable: {type(e).__name__}: {e}")
+        return rec
+    if report is None:
+        rec["notes"].append("no NPORT-P report found for this fund")
         return rec
 
-    # VERIFY everything below against a printed portfolio before relying on it.
-    # Expected per holding: name, ticker or other identifier, value, percentage
-    # of net assets, asset category. Field names are NOT guessed here on
-    # purpose — read them off a real object and fill them in.
-    #
-    # Two rules that must survive implementation:
-    #   1. Non-equity positions (bonds, cash, derivatives) are kept separate
-    #      and never attributed to a company. The page reports them as a
-    #      distinct figure.
-    #   2. as_of is the filing's report date. Never today's date, and never
-    #      the date the pipeline ran.
+    general = getattr(report, "general_info", None)
+    rec["series"] = _text(getattr(general, "series_name", None)) or ""
+    rec["as_of"] = _text(getattr(report, "reporting_period", None))
+    filing = getattr(report, "filing", None)
+    rec["filed"] = _text(getattr(filing, "filing_date", None))
 
-    rec["notes"].append("holdings extraction not implemented: field names "
-                        "must be read from a real N-PORT response first")
+    try:
+        df = report.investment_data()
+    except Exception as e:
+        rec["notes"].append(f"holdings unavailable: {type(e).__name__}: {e}")
+        return rec
+    if df is None or len(df) == 0:
+        rec["notes"].append("report has no investment rows")
+        return rec
+
+    pct_total = 0.0
+    ne = rec["non_equity"]
+    for row in df.to_dict("records"):
+        pct = _num(row.get("pct_value"))
+        value = _num(row.get("value_usd"))
+        category = _text(row.get("asset_category")) or "UNKNOWN"
+        if pct is not None:
+            pct_total += pct
+
+        if category == EQUITY_CATEGORY:
+            rec["holdings"].append({
+                "name": _text(row.get("name")),
+                "title": _text(row.get("title")),
+                "ticker": _text(row.get("ticker")),
+                "cusip": _text(row.get("cusip")),
+                "lei": _lei(row.get("lei")),
+                "value_usd": value,
+                "pct_value": pct,
+            })
+        else:
+            ne["count"] += 1
+            ne["value_usd"] += value or 0.0
+            ne["by_category"][category] = ne["by_category"].get(category, 0) + 1
+            ne["rows"].append({
+                "name": _text(row.get("name")),
+                "asset_category": category,
+                "value_usd": value,
+                "pct_value": pct,
+            })
+
+    ne["value_usd"] = round(ne["value_usd"], 2)
+    rec["pct_sum"] = round(pct_total, 4)
+    if not rec["holdings"]:
+        rec["notes"].append("no equity rows in this filing")
     return rec
 
 
@@ -105,10 +178,10 @@ def main() -> int:
     identity = os.environ.get("SEC_IDENTITY", "").strip()
     if not identity:
         print("ERROR: SEC_IDENTITY is not set. Set it to 'Your Name your@email' "
-              "as a repository variable (not a secret).", file=sys.stderr)
+              "as a repository secret.", file=sys.stderr)
         return 2
 
-    from edgar import set_identity               # VERIFY import path
+    from edgar import set_identity
     set_identity(identity)
 
     tickers = read_universe(Path(args.universe))

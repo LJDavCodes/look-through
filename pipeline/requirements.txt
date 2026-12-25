@@ -1,3 +1,8 @@
 # Pinned loosely; bump deliberately, not automatically.
 edgartools>=6.7.0        # MIT — SEC EDGAR filings and XBRL financials
 financetoolkit>=2.0.0    # MIT — ratios, valuation and performance metrics
+# Pinned below 27 on purpose. edgartools 6.7.0 calls pa.concat_tables(..., mode=...).
+# pyarrow 27.0.0 removed the **kwargs that accepted that argument, so 27 fails with
+# "unexpected keyword argument 'mode'". pyarrow 23.0.1 through 26.0.1 accept it.
+# Do not raise this ceiling until edgartools stops passing mode.
+pyarrow>=23.0.1,<27
