@@ -115,6 +115,15 @@
   .foot p{margin:0 0 .75rem}
   .foot strong{color:var(--ink);font-weight:600}
 
+  .coverage{font-size:1.0625rem;margin:0 0 1.25rem;padding-bottom:1rem;border-bottom:1px solid var(--rule)}
+  .coverage-sub{display:block;font-size:.9375rem;color:var(--ink-soft);margin-top:.35rem}
+  .fileid{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
+  .fname{font-weight:500}
+  .dup{display:block;width:100%;color:var(--caution);font-size:.875rem}
+  .checkhead{font-size:1rem;font-weight:600;margin:1.25rem 0 .25rem}
+  ul.checks{list-style:none;padding:0;margin:.5rem 0 0}
+  ul.checks li{padding:8px 0;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+  ul.checks label{display:inline;font-weight:400;font-size:.9375rem;margin:0}
   details.how{margin:1rem 0 0;font-size:.875rem;color:var(--ink-soft)}
   details.how summary{cursor:pointer;color:var(--ink);text-decoration:underline;text-underline-offset:3px;list-style:none}
   details.how summary::-webkit-details-marker{display:none}
@@ -155,7 +164,7 @@
 QQQ, 6000
 IWR, 3500
 AAPL, 2200"></textarea>
-    <p class="note">Commas, tabs or spaces all work. A broker CSV export can be pasted here too.</p>
+    <p class="note">Commas, tabs or spaces all work. A broker CSV export can be pasted here too. Results update as you type.</p>
   </section>
 
   <section class="block" aria-labelledby="h-files">
@@ -172,10 +181,11 @@ AAPL, 2200"></textarea>
     <label for="file">Choose files</label>
     <input type="file" id="file" multiple accept=".csv,.txt">
     <ul class="files" id="filelist"></ul>
+    <div id="checklist"></div>
   </section>
 
   <div class="actions">
-    <button id="run" type="button">Unwrap my portfolio</button>
+    <button id="run" type="button">Update results</button>
     <button id="demo" type="button" class="ghost">Load an example</button>
   </div>
 
@@ -279,6 +289,12 @@ AAPL, 2200"></textarea>
     if(hr<0) return {error:"no header row found — is this a holdings export?"};
     var header = rows[hr];
     var find = colFinder(header);
+    /* the fund name is on the first preamble line, above the real header */
+    var fundName = null;
+    if(hr>0){
+      var first = (rows[0]||[]).map(function(x){return String(x).trim();}).filter(function(x){return x!=="";})[0];
+      if(first && !/as of/i.test(first)) fundName = first;
+    }
 
     var iTick  = find([/^ticker$/,/^symbol$/,/^holding ticker/,/ticker/,/symbol/]);
     var iName  = find([/^name$/,/^security name/,/^holding name/,/^description$/,/security/,/^issuer/,/name/]);
@@ -336,6 +352,7 @@ AAPL, 2200"></textarea>
 
     return {
       filename: filename,
+      fundName: fundName,
       equities: equities,
       other: other,
       equityPct: eqPct,
@@ -390,17 +407,34 @@ AAPL, 2200"></textarea>
     return Object.keys(m).map(function(k){return {ticker:k, value:m[k]};});
   }
 
-  /* ---------- look-through ---------- */
-  function lookThrough(holdings, funds){
+  /* ---------- share classes that are one company ----------
+     Each member of a known pair is shown as one row under the joined label. */
+  var PAIR_LABEL = {};
+  [["GOOGL","GOOG"],["BRK.A","BRK.B"],["FOXA","FOX"],["NWSA","NWS"]].forEach(function(group){
+    var label = group.join(" + ");
+    group.forEach(function(t){ PAIR_LABEL[t] = label; });
+  });
+  function rowKey(t){
+    return Object.prototype.hasOwnProperty.call(PAIR_LABEL, t) ? PAIR_LABEL[t] : t;
+  }
+
+  /* ---------- look-through ----------
+     singles: tickers the user has marked as single stocks (no fund file needed).
+     A holding with no file and not marked is pending: it is counted nowhere in
+     the company, sector or overlap figures, and it is named in the coverage line. */
+  function lookThrough(holdings, funds, singles){
+    singles = singles || {};
     var total = holdings.reduce(function(a,b){return a+b.value;},0);
-    var companies={};   // ticker -> {name,sector,dollars,via:{fund:dollars}}
-    var unresolved=[];  // holdings with no matching file
+    var companies={};   // row key -> {ticker,name,sector,dollars,via:{fund:dollars}}
+    var pending=[];     // holdings with no fund file and not marked as single stocks
+    var unresolved=[];  // holdings whose file could not be read
     var nonEquity=0;    // dollars inside funds that are cash/bonds/etc
     var leakage=[];     // funds whose weights do not sum near 100
 
     function add(tick, name, sector, dollars, viaFund){
-      if(!companies[tick]) companies[tick]={ticker:tick,name:name,sector:sector,dollars:0,via:{}};
-      var c=companies[tick];
+      var key=rowKey(tick);
+      if(!companies[key]) companies[key]={ticker:key,name:name,sector:sector,dollars:0,via:{}};
+      var c=companies[key];
       c.dollars += dollars;
       if(!c.name && name) c.name=name;
       if(!c.sector && sector) c.sector=sector;
@@ -418,16 +452,23 @@ AAPL, 2200"></textarea>
         // any part of the fund not accounted for at all
         var missing = 100 - f.totalPct;
         if(missing>0.5) nonEquity += h.value*(missing/100);
-      } else {
-        // treat as a direct company holding
+      } else if(f && f.error){
+        // a file that cannot be read: counted as a single position, and reported as a gap
         add(h.ticker, "", "", h.value, "direct");
-        if(f && f.error) unresolved.push({ticker:h.ticker, reason:f.error, value:h.value});
+        unresolved.push({ticker:h.ticker, reason:f.error, value:h.value});
+      } else if(singles[h.ticker]){
+        add(h.ticker, "", "", h.value, "direct");
+      } else {
+        pending.push({ticker:h.ticker, value:h.value});
       }
     });
 
     var list = Object.keys(companies).map(function(k){return companies[k];});
     list.forEach(function(c){ c.pct = total? c.dollars/total*100 : 0; });
-    list.sort(function(a,b){return b.dollars-a.dollars;});
+    // stable order: dollars, then ticker, so the same input always gives the same rows
+    list.sort(function(a,b){
+      return (b.dollars-a.dollars) || (a.ticker<b.ticker?-1:(a.ticker>b.ticker?1:0));
+    });
 
     // sectors
     var sectors={};
@@ -437,7 +478,9 @@ AAPL, 2200"></textarea>
     });
     var sectorList=Object.keys(sectors).map(function(k){
       return {sector:k, dollars:sectors[k], pct: total? sectors[k]/total*100:0};
-    }).sort(function(a,b){return b.dollars-a.dollars;});
+    }).sort(function(a,b){
+      return (b.dollars-a.dollars) || (a.sector<b.sector?-1:(a.sector>b.sector?1:0));
+    });
 
     // overlap: companies reached through more than one fund
     var overlaps = list.filter(function(c){
@@ -447,12 +490,21 @@ AAPL, 2200"></textarea>
     var top5 = list.slice(0,5).reduce(function(a,b){return a+b.pct;},0);
     var hhi  = list.reduce(function(a,b){return a+b.pct*b.pct;},0);
 
+    // coverage: every holding that is a fund (has a file, or is not a marked single stock)
+    var fundHoldings = holdings.filter(function(h){ return funds[h.ticker] || !singles[h.ticker]; });
+    var looked = fundHoldings.filter(function(h){ return funds[h.ticker] && !funds[h.ticker].error; });
+    var coverage = {
+      M: fundHoldings.length,
+      N: looked.length,
+      X: total ? looked.reduce(function(a,h){return a+h.value;},0)/total*100 : 0
+    };
+
     return {
       total: total, companies: list, sectors: sectorList, overlaps: overlaps,
-      unresolved: unresolved, nonEquity: nonEquity, leakage: leakage,
-      top5: top5, hhi: hhi,
+      unresolved: unresolved, pending: pending, nonEquity: nonEquity, leakage: leakage,
+      top5: top5, hhi: hhi, coverage: coverage,
       fundsUsed: holdings.filter(function(h){return funds[h.ticker] && !funds[h.ticker].error;}).length,
-      directCount: holdings.filter(function(h){return !funds[h.ticker];}).length
+      directCount: holdings.filter(function(h){return !funds[h.ticker] && singles[h.ticker];}).length
     };
   }
 
@@ -489,8 +541,36 @@ AAPL, 2200"></textarea>
     var top5Dollars=res.companies.slice(0,5).reduce(function(a,c){return a+c.dollars;},0);
     var restDollars=res.companies.slice(20).reduce(function(a,c){return a+c.dollars;},0);
 
+    /* coverage line: the one place fund counts appear, with one denominator */
+    var cov=res.coverage;
+    var pendingSorted=res.pending.slice().sort(function(a,b){
+      return (b.value-a.value) || (a.ticker<b.ticker?-1:(a.ticker>b.ticker?1:0));
+    });
+    var covHtml='<p class="coverage">';
+    if(cov.M===0){
+      covHtml+='No funds to unwrap. Every holding is marked as a single stock.';
+    } else {
+      covHtml+='<span class="fig">'+cov.N+'</span> of <span class="fig">'+cov.M+'</span> funds unwrapped '+
+        '— <span class="fig">'+pct(cov.X,1)+'</span> of your money looked through.';
+    }
+    if(pendingSorted.length){
+      covHtml+='<span class="coverage-sub">Not unwrapped yet: '+pendingSorted.map(function(p){
+        return esc(p.ticker)+' ('+pct(total? p.value/total*100 : 0,1)+')';
+      }).join(', ')+'. All percentages on this page use your whole portfolio as the denominator.</span>';
+    } else if(cov.M>0){
+      covHtml+='<span class="coverage-sub">All percentages on this page use your whole portfolio as the denominator.</span>';
+    }
+    covHtml+='</p>';
+    h.push(covHtml);
+
     /* gaps are collected first; the block is placed above or below the hero */
     var gaps=[];
+    if(res.pending.length){
+      gaps.push('<strong>Some holdings have no fund file yet.</strong>'+
+        'They are not counted in any company, sector or overlap figure, so the figures below understate '+
+        'your exposure until their files are added. Add them in the checklist under the file list, or mark a '+
+        'single stock there.');
+    }
     if(res.unmatchedFiles && res.unmatchedFiles.length){
       var nu=res.unmatchedFiles.length;
       gaps.push('<strong>'+nu+' fund file'+(nu===1?'':'s')+' did not match any holding, so '+
@@ -511,9 +591,9 @@ AAPL, 2200"></textarea>
         '<br>These were counted as single positions, not unwrapped. Every figure on this page '+
         'understates your exposure to the companies inside them.');
     }
-    /* major gaps: a file that matched nothing or could not be read. The hero understates
-       the true figure when one of these is present, so they render above it. */
-    var major = !!((res.unmatchedFiles && res.unmatchedFiles.length) || res.unresolved.length);
+    /* major gaps: a holding with no file, a file that matched nothing, or a file that could not be read.
+       The hero understates the true figure when one of these is present, so they render above it. */
+    var major = !!((res.unmatchedFiles && res.unmatchedFiles.length) || res.unresolved.length || res.pending.length);
     if(res.nonEquity>0.005*total){
       gaps.push('<strong>'+money(res.nonEquity)+' is non-equity: not company stock.</strong>'+
         'Non-equity means cash, bonds, futures and similar positions inside your funds, or parts of a fund '+
@@ -543,12 +623,11 @@ AAPL, 2200"></textarea>
     } else if(res.fundsUsed===0){
       gh.push('<h2 id="gaps">What this is missing</h2>');
       gh.push('<div class="flag"><strong>No funds were unwrapped.</strong>Every position was counted as a '+
-        'company held directly. If any of them is a fund or ETF, add its holdings file above. Until then, '+
+        'single stock. If any of them is a fund or ETF, add its holdings file above. Until then, '+
         'the figures describe the fund tickers, not the companies inside them.</div>');
     } else {
       gh.push('<h2 id="gaps">What this is missing</h2>');
-      gh.push('<p class="note">No gaps found. '+fundWord(res.fundsUsed)+' read, with weights summing to about '+
-        '100%. '+posWord(res.directCount)+' counted as held directly.</p>');
+      gh.push('<p class="note">No gaps found. Weights sum to about 100% in every file read.</p>');
     }
     var gapsHtml=gh.join('');
 
@@ -586,7 +665,7 @@ AAPL, 2200"></textarea>
         '<span class="combo" style="display:block">'+money(top.dollars)+' of '+money(total)+'</span></dd></div>');
       h.push('</dl>');
       if(!via.length){
-        h.push('<p class="hero-via">Held directly. No supplied fund contains it.</p>');
+        h.push('<p class="hero-via">Held directly, marked as a single stock.</p>');
       } else if(showsGap){
         h.push('<p class="hero-via">Held through '+listOf(via.map(esc))+', '+money(top.dollars)+
           ' of your '+money(total)+'.</p>');
@@ -597,22 +676,24 @@ AAPL, 2200"></textarea>
       h.push('</section>');
       if(showsGap) anim={from:shownPct, to:truePct};
     } else {
-      h.push('<p class="note">No companies were found in the supplied holdings.</p>');
+      h.push('<p class="note">No company is looked through yet. Add a fund file below to see what you own.</p>');
     }
 
-    h.push('<p class="summary">Across '+money(total)+': <span class="fig">'+res.companies.length+
-      '</span> compan'+(res.companies.length===1?'y':'ies')+', top five <span class="fig">'+
-      pct(res.top5,1)+'</span> ('+money(top5Dollars)+'). '+fundWord(res.fundsUsed)+' unwrapped'+
-      (res.directCount? ', '+posWord(res.directCount)+' held directly' : '')+
-      '. Weight is a company\'s share of your whole portfolio. Concentration index <span class="fig">'+
-      Math.round(res.hhi).toLocaleString()+
-      '</span>: the sum of squared percentage weights, where 10,000 means one holding.</p>');
-    h.push('<details class="how"><summary>How this was calculated</summary>'+
-      '<p>Denominator: your whole portfolio, '+money(total)+'. Each company\'s weight is its dollars divided '+
-      'by that total, in percent. The index squares every weight and adds them up, so one company at 100% '+
-      'scores 10,000.</p>'+
-      '<p>Excluded: non-equity positions inside your funds (cash, bonds, futures). They never count toward '+
-      'a company, so they appear only in the whole-portfolio total.</p></details>');
+    if(top){
+      h.push('<p class="summary">Across '+money(total)+': <span class="fig">'+res.companies.length+
+        '</span> compan'+(res.companies.length===1?'y':'ies')+', top five <span class="fig">'+
+        pct(res.top5,1)+'</span> ('+money(top5Dollars)+').'+
+        (res.directCount? ' '+posWord(res.directCount)+' marked as single stock.' : '')+
+        ' Weight is a company\'s share of your whole portfolio. Concentration index <span class="fig">'+
+        Math.round(res.hhi).toLocaleString()+
+        '</span>: the sum of squared percentage weights, where 10,000 means one holding.</p>');
+      h.push('<details class="how"><summary>How this was calculated</summary>'+
+        '<p>Denominator: your whole portfolio, '+money(total)+'. Each company\'s weight is its dollars divided '+
+        'by that total, in percent. The index squares every weight and adds them up, so one company at 100% '+
+        'scores 10,000.</p>'+
+        '<p>Excluded: non-equity positions inside your funds (cash, bonds, futures), and holdings with no fund '+
+        'file yet. Neither counts toward a company, so they appear only in the whole-portfolio total.</p></details>');
+    }
 
     /* minor gaps and the no-gap notes sit after the hero */
     if(!major) h.push(gapsHtml);
@@ -647,7 +728,7 @@ AAPL, 2200"></textarea>
       'all your funds plus any direct holding, divided by that total. Each fund figure is only that fund\'s '+
       'dollars for the company, divided by the same total, so direct holdings are not in those figures.</p>'+
       '<p>Shown: companies reached through two or more funds, largest combined first, at most 12. '+
-      'Excluded: non-equity positions inside funds (cash, bonds, futures), which never count toward a company.</p>'+
+      'Excluded: non-equity positions inside funds (cash, bonds, futures), and holdings with no fund file yet.</p>'+
       '</details>');
 
     /* every company, largest first */
@@ -687,8 +768,8 @@ AAPL, 2200"></textarea>
       '<p>Denominator: your whole portfolio, '+money(total)+'. Each company\'s dollars are grouped under the '+
       'sector its fund file gives. A company with no sector in any file is grouped as Unclassified. Direct '+
       'holdings are grouped the same way.</p>'+
-      '<p>Excluded: non-equity positions inside funds (cash, bonds, futures). Because of that, sector '+
-      'weights add up to less than 100% whenever non-equity is present.</p></details>');
+      '<p>Excluded: non-equity positions inside funds (cash, bonds, futures), and holdings with no fund file yet. '+
+      'Because of that, sector weights add up to less than 100% whenever either is present.</p></details>');
 
     var out=document.getElementById('out');
     out.innerHTML=h.join('');
@@ -718,10 +799,12 @@ AAPL, 2200"></textarea>
 
   /* ---------- wiring ---------- */
   var fundFiles = {};   // ticker -> parsed
-  var fileNames = [];
+  var fileNames = [];   // {ticker, name}: ticker is a first guess and can be corrected
+  var singles = {};     // ticker -> true when the user marks it as a single stock (no file needed)
+  var portEl = document.getElementById('port');
 
   /* Filenames vary wildly between issuers, so this is only ever a first guess.
-     The user can correct it, and an unmatched file is reported loudly. */
+     The user can correct it, and the fund name read from inside the file is shown beside it. */
   var FILEWORDS = /^(HOLDINGS|HOLDING|FUND|FUNDS|DAILY|DETAIL|DETAILS|EXPORT|DATA|ETF|US|USD|LIST|PORTFOLIO|POSITIONS|AS|OF)$/;
   function guessTicker(filename){
     var base = filename.replace(/\.[^.]+$/,"");
@@ -738,18 +821,83 @@ AAPL, 2200"></textarea>
     return base.slice(0,8).toUpperCase();
   }
 
+  /* Holdings with no file yet: the checklist. Each row can be marked as a single stock. */
+  function renderChecklist(holdings){
+    var box=document.getElementById('checklist');
+    if(!holdings.length){ box.innerHTML=''; return; }
+    var need=holdings.filter(function(h){ return !fundFiles[h.ticker]; });
+    if(!need.length){
+      box.innerHTML='<p class="note">Every holding has a fund file or is marked as a single stock.</p>';
+      return;
+    }
+    box.innerHTML='<h3 class="checkhead">Still needing a file</h3>'+
+      '<p class="note">Add the file above, or tick a holding that is a single stock.</p>'+
+      '<ul class="checks">'+need.map(function(h){
+        var t=esc(h.ticker);
+        return '<li><span class="cname">'+t+'</span>'+
+          '<label><input type="checkbox" class="single" data-t="'+t+'"'+(singles[h.ticker]?' checked':'')+'> '+
+          'Single stock, no file needed</label></li>';
+      }).join('')+'</ul>';
+    Array.prototype.forEach.call(box.querySelectorAll('.single'), function(cb){
+      cb.addEventListener('change', function(){
+        var t=cb.getAttribute('data-t');
+        if(cb.checked) singles[t]=true; else delete singles[t];
+        compute();
+      });
+    });
+  }
+
+  /* One place that turns the inputs into results. It runs as holdings are typed,
+     as each file is added or corrected, and when a single-stock box changes. */
+  function compute(){
+    var out=document.getElementById('out');
+    var pr=readPortfolio(portEl.value);
+    if(!portEl.value.trim()){
+      out.innerHTML='<p class="note">Add your holdings to begin.</p>';
+      renderChecklist([]);
+      return;
+    }
+    if(!pr.holdings.length){
+      out.innerHTML='<div class="flag bad"><strong>No holdings read</strong>'+
+        'Each line needs a ticker and a dollar value, like <code>VOO, 14000</code>.'+
+        (pr.problems.length? '<br><br>'+pr.problems.slice(0,6).map(esc).join('<br>') : '')+
+        '</div>';
+      renderChecklist([]);
+      return;
+    }
+    var res = lookThrough(pr.holdings, fundFiles, singles);
+
+    /* A supplied file whose ticker matches no holding is silently useless.
+       That is the one failure that would make every figure wrong while
+       looking completely fine, so it is surfaced before anything else. */
+    var held = {};
+    pr.holdings.forEach(function(h){ held[h.ticker]=true; });
+    res.unmatchedFiles = fileNames.filter(function(f){ return !held[f.ticker]; });
+    res.filesSupplied = fileNames.length;
+
+    render(res, fundFiles, pr.problems);
+    renderChecklist(pr.holdings);
+  }
+
   function showFiles(){
     var ul=document.getElementById('filelist');
+    var counts={};
+    fileNames.forEach(function(f){ counts[f.ticker]=(counts[f.ticker]||0)+1; });
     ul.innerHTML = fileNames.map(function(f,i){
       var p=fundFiles[f.ticker];
+      var fname = p && p.fundName ? p.fundName : 'Fund name not found in this file';
       var meta = p && !p.error
-        ? p.equities.length+' holdings · '+p.basis
+        ? p.equities.length+' holdings, '+(p.basis==='weight'?'weights as published by the issuer':'weights worked out from market value')
         : '<span style="color:var(--bad)">'+esc(p?p.error:'unreadable')+'</span>';
-      return '<li><span>'+
+      var dup = counts[f.ticker]>1
+        ? '<span class="dup">Another file also reads as '+esc(f.ticker)+'. Only the last one is used. Correct a ticker.</span>'
+        : '';
+      return '<li><span class="fileid">'+
         '<input type="text" class="tickedit" data-i="'+i+'" value="'+esc(f.ticker)+'" '+
         'style="width:76px;padding:3px 6px;font-weight:600;text-transform:uppercase" '+
-        'aria-label="Ticker for '+esc(f.name)+'"> '+
-        '<span class="note">'+esc(f.name)+'</span></span>'+
+        'aria-label="Ticker for '+esc(f.name)+'">'+
+        '<span class="fname">'+esc(fname)+'</span>'+
+        '<span class="note">File: '+esc(f.name)+'</span>'+dup+'</span>'+
         '<span class="meta">'+meta+'</span></li>';
     }).join('');
     Array.prototype.forEach.call(ul.querySelectorAll('.tickedit'), function(inp){
@@ -759,19 +907,21 @@ AAPL, 2200"></textarea>
         var neu=inp.value.trim().toUpperCase();
         if(!neu || neu===old){ inp.value=old; return; }
         fundFiles[neu]=fundFiles[old];
-        if(neu!==old) delete fundFiles[old];
+        delete fundFiles[old];
         fileNames[i].ticker=neu;
         showFiles();
+        compute();
       });
     });
   }
 
   function ingest(name, text){
     var parsed = readFund(text, name);
-    var ticker = guessTicker(name, parsed);
+    var ticker = guessTicker(name);
     fundFiles[ticker]=parsed;
     fileNames.push({ticker:ticker, name:name});
     showFiles();
+    compute();
   }
 
   var drop=document.getElementById('drop'), fileInput=document.getElementById('file');
@@ -792,36 +942,20 @@ AAPL, 2200"></textarea>
     });
   }
 
-  document.getElementById('run').addEventListener('click',function(){
-    var pr = readPortfolio(document.getElementById('port').value);
-    if(!pr.holdings.length){
-      document.getElementById('out').innerHTML =
-        '<div class="flag bad"><strong>No holdings read</strong>'+
-        'Each line needs a ticker and a dollar value, like <code>VOO, 14000</code>.'+
-        (pr.problems.length? '<br><br>'+pr.problems.slice(0,6).map(esc).join('<br>') : '')+
-        '</div>';
-      return;
-    }
-    var res = lookThrough(pr.holdings, fundFiles);
-
-    /* A supplied file whose ticker matches no holding is silently useless.
-       That is the one failure that would make every figure wrong while
-       looking completely fine, so it is surfaced before anything else. */
-    var held = {};
-    pr.holdings.forEach(function(h){ held[h.ticker]=true; });
-    res.unmatchedFiles = fileNames.filter(function(f){ return !held[f.ticker]; });
-    res.filesSupplied = fileNames.length;
-
-    render(res, fundFiles, pr.problems);
+  /* results update as the holdings are typed (short pause, so partial lines are not read mid-keystroke) */
+  var typingTimer=null;
+  portEl.addEventListener('input',function(){
+    clearTimeout(typingTimer);
+    typingTimer=setTimeout(compute,250);
   });
+  document.getElementById('run').addEventListener('click',compute);
 
   document.getElementById('demo').addEventListener('click',function(){
-    document.getElementById('port').value="VOO, 14000\nQQQ, 6000\nIWR, 3500\nAAPL, 2200";
-    document.getElementById('out').innerHTML =
-      '<div class="flag"><strong>Example holdings loaded</strong>'+
-      'Now add the holdings files for VOO, QQQ and IWR from the issuers\' sites, then press '+
-      'Unwrap. Without them this cannot show overlap, and it will say so rather than guess.</div>';
+    portEl.value="VOO, 14000\nQQQ, 6000\nIWR, 3500\nAAPL, 2200";
+    compute();
   });
+
+  renderChecklist([]);
 
   /* expose for tests */
   window.__LT__ = {parseCSV:parseCSV, num:num, findHeader:findHeader,

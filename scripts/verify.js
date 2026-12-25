@@ -124,7 +124,8 @@ for (const [k, v] of Object.entries(funds)) {
   if (v.error) { console.error(`PARSE FAIL ${k}: ${v.error}`); process.exit(1); }
 }
 
-const res = LT.lookThrough(PORT, funds);
+// CO001 has no file and is marked as a single stock, so it is a direct holding.
+const res = LT.lookThrough(PORT, funds, { CO001: true });
 
 /* ---- build the reference exposure ---- */
 const refDollars = new Map();
@@ -160,6 +161,48 @@ for (const t of allTickers) {
     if (fails <= 8) console.log(`  MISMATCH ${t}: reference ${a.toFixed(2)} vs tool ${b.toFixed(2)}`);
   }
 }
+
+/* ---- share classes: a known pair must never appear as two rows ---- */
+const PAIR_CSV = [
+  'Example Share Class Fund',
+  'Fund Holdings as of,"Dec 19, 2026"',
+  '',
+  'Ticker,Name,Sector,Asset Class,Market Value,Weight (%)',
+  'GOOGL,ALPHABET INC CLASS A,Communication,Equity,3000,3.00',
+  'GOOG,ALPHABET INC CLASS C,Communication,Equity,2400,2.40',
+  'BRK.B,BERKSHIRE HATHAWAY INC CLASS B,Financials,Equity,1500,1.50',
+  'BRK.A,BERKSHIRE HATHAWAY INC CLASS A,Financials,Equity,900,0.90',
+  'AAPL,APPLE INC,Information Technology,Equity,4000,4.00',
+  'CASH,CASH,Cash,Cash,88200,88.20',
+].join('\n');
+const pairFund = LT.readFund(PAIR_CSV, 'PAIRFUND_holdings.csv');
+let pairFails = 0;
+if (pairFund.error) {
+  pairFails++;
+  console.log('PAIR TEST FAIL: could not read fixture: ' + pairFund.error);
+} else {
+  const pr = LT.lookThrough([{ ticker: 'PAIRFUND', value: 10000 }], { PAIRFUND: pairFund }, {});
+  const tickers = pr.companies.map(c => c.ticker);
+  for (const t of ['GOOGL', 'GOOG', 'BRK.A', 'BRK.B']) {
+    if (tickers.includes(t)) {
+      pairFails++;
+      console.log('PAIR TEST FAIL: ' + t + ' appears as its own row');
+    }
+  }
+  // 10,000 at 3.00 + 2.40 = 540; 10,000 at 1.50 + 0.90 = 240
+  for (const [label, dollars] of [['GOOGL + GOOG', 540], ['BRK.A + BRK.B', 240]]) {
+    const row = pr.companies.find(c => c.ticker === label);
+    if (!row) {
+      pairFails++;
+      console.log('PAIR TEST FAIL: no merged row ' + label);
+    } else if (Math.abs(row.dollars - dollars) > 0.01) {
+      pairFails++;
+      console.log(`PAIR TEST FAIL: ${label} is $${row.dollars.toFixed(2)}, expected $${dollars}`);
+    }
+  }
+  console.log(`share-class roll-up test: ${pairFails === 0 ? 'PASS' : 'FAIL'} (${pr.companies.length} rows)`);
+}
+fails += pairFails;
 
 console.log('');
 console.log('=== LOOK-THROUGH VERIFICATION ===');
