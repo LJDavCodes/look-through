@@ -869,11 +869,12 @@ AAPL, 2200"></textarea>
       var t=tokens[i].toUpperCase();
       if(/^[A-Z]{1,5}$/.test(t) && !FILEWORDS.test(t)) return t;
     }
-    for(i=0;i<tokens.length;i++){
-      var u=tokens[i].toUpperCase();
-      if(!FILEWORDS.test(u)) return u.slice(0,8);
-    }
-    return base.slice(0,8).toUpperCase();
+    /* Nothing in the filename looks like a ticker. Return nothing rather than
+       a plausible-looking wrong answer: Invesco's export is named
+       invesco_nasdaq_100_etf-Complete_Holdings.csv, which contains the issuer
+       but not the ticker, and guessing "INVESCO" reads as a ticker while
+       being none. An empty box asks; a wrong box misleads. */
+    return "";
   }
 
   /* Holdings with no file yet. Two optional lists, each row with a correction box:
@@ -958,44 +959,54 @@ AAPL, 2200"></textarea>
   function showFiles(){
     var ul=document.getElementById('filelist');
     var counts={};
-    fileNames.forEach(function(f){ counts[f.ticker]=(counts[f.ticker]||0)+1; });
+    fileNames.forEach(function(f){ if(f.ticker) counts[f.ticker]=(counts[f.ticker]||0)+1; });
     ul.innerHTML = fileNames.map(function(f,i){
-      var p=fundFiles[f.ticker];
-      var fname = p && p.fundName ? p.fundName : 'Fund name not found in this file';
+      var p=f.parsed;
+      var fname = p && p.fundName ? p.fundName : 'Fund name not given in this file';
       var meta = p && !p.error
         ? p.equities.length+' holdings, '+(p.basis==='weight'?'weights as published by the issuer':'weights worked out from market value')
         : '<span style="color:var(--bad)">'+esc(p?p.error:'unreadable')+'</span>';
-      var dup = counts[f.ticker]>1
-        ? '<span class="dup">Another file also reads as '+esc(f.ticker)+'. Only the last one is used. Correct a ticker.</span>'
-        : '';
+      var flag = '';
+      if(!f.ticker){
+        flag = '<span class="dup">No ticker in this filename. Type the fund\'s ticker to use this file.</span>';
+      } else if(counts[f.ticker]>1){
+        flag = '<span class="dup">Another file also reads as '+esc(f.ticker)+'. Only the last one is used. Correct a ticker.</span>';
+      }
       return '<li><span class="fileid">'+
         '<input type="text" class="tickedit" data-i="'+i+'" value="'+esc(f.ticker)+'" '+
+        'placeholder="ticker" '+
         'style="width:76px;padding:3px 6px;font-weight:600;text-transform:uppercase" '+
         'aria-label="Ticker for '+esc(f.name)+'">'+
         '<span class="fname">'+esc(fname)+'</span>'+
-        '<span class="note">File: '+esc(f.name)+'</span>'+dup+'</span>'+
+        '<span class="note">File: '+esc(f.name)+'</span>'+flag+'</span>'+
         '<span class="meta">'+meta+'</span></li>';
     }).join('');
     Array.prototype.forEach.call(ul.querySelectorAll('.tickedit'), function(inp){
       inp.addEventListener('change', function(){
         var i=+inp.getAttribute('data-i');
-        var old=fileNames[i].ticker;
-        var neu=inp.value.trim().toUpperCase();
-        if(!neu || neu===old){ inp.value=old; return; }
-        fundFiles[neu]=fundFiles[old];
-        delete fundFiles[old];
-        fileNames[i].ticker=neu;
+        var neu=inp.value.trim().toUpperCase().replace(/[^A-Z0-9.\-]/g,"");
+        if(neu===fileNames[i].ticker){ inp.value=fileNames[i].ticker; return; }
+        fileNames[i].ticker=neu;      // "" is allowed: it means "not yet known"
+        rebuildFundFiles();
         showFiles();
         compute();
       });
     });
   }
 
+  /* fileNames is the single source of truth. fundFiles is derived from it, so
+     a file with no ticker yet cannot collide with another, and correcting a
+     ticker can never strand a file's parsed data. */
+  function rebuildFundFiles(){
+    fundFiles = {};
+    fileNames.forEach(function(f){
+      if(f.ticker) fundFiles[f.ticker] = f.parsed;   // later file wins
+    });
+  }
+
   function ingest(name, text){
-    var parsed = readFund(text, name);
-    var ticker = guessTicker(name);
-    fundFiles[ticker]=parsed;
-    fileNames.push({ticker:ticker, name:name});
+    fileNames.push({ticker: guessTicker(name), name: name, parsed: readFund(text, name)});
+    rebuildFundFiles();
     showFiles();
     compute();
   }
