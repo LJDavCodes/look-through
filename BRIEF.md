@@ -181,11 +181,35 @@ a filing, not a daily feed, and carries a lag that issuer files do not.
 Morningstar's own disclosure on comparable data reads: "It is possible that a
 fund's portfolio could be up to eight months old at the time of publication."
 
-**Verify before building:** the exact public lag on N-PORT — how old the latest
-publicly available filing is for a common fund — has not been measured here,
-because sec.gov was unreachable. Pull the latest NPORT-P for VOO and SPY, print
-the report date against today, and record the real figure in this file. The
-freshness claim on the page depends on that number, so do not estimate it.
+**Measured 2026-12-25 on EDGAR, and the answer is not uniform.**
+
+Vanguard Index Funds (CIK 0000036405), accession 0000036405-26-000663, the
+filing covering the total stock market fund whose share classes include VTI:
+
+    Filing date        2026-11-27
+    Period of report   2026-09-30
+    Age on 2026-12-25  86 days
+
+So Vanguard's most recent *public* holdings were a quarter-end, almost three
+months old. The form is titled "Monthly Portfolio Investments Report", but the
+latest publicly available period was not a month-end. Do not read the form's
+name as a freshness guarantee.
+
+iShares, Inc. (CIK 0000930667) filed NPORT-P on 2026-12-23, 2026-11-23 and
+2026-10-23 — a monthly cadence. The period of report on those was not opened
+and is **unconfirmed**; check it before relying on iShares being fresher.
+
+**What this means for the design.** Freshness varies by filer, so the tool
+cannot state one. Every fund must carry its own as-of date taken from its
+filing, shown next to its figures, and the page must flag when the dates across
+a portfolio differ materially — a portfolio mixing 86-day-old and 25-day-old
+holdings is being compared across different moments, and the user should know.
+This is what Investatis does: "SEC Form N-PORT: VOO (2026-06-30) QQQM
+(2026-05-31) SCHD (2026-05-31)".
+
+An 86-day lag is also a real argument for keeping the user-file path prominent
+rather than hiding it. Someone who wants current holdings for an iShares fund
+can still supply the issuer CSV.
 
 **Both paths stay.** Pipeline-supplied holdings become the default so the tool
 works with zero effort. User-supplied files remain supported for funds the
