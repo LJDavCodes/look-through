@@ -120,6 +120,8 @@
   .fileid{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
   .fname{font-weight:500}
   .direct-note{display:block;font-size:.8125rem;color:var(--ink-soft);margin-top:2px}
+  ul.sources{list-style:none;padding:0;margin:10px 0;font-size:.875rem;color:var(--ink-soft)}
+  ul.sources li{margin:4px 0}
   .dup{display:block;width:100%;color:var(--caution);font-size:.875rem}
   .checkhead{font-size:1rem;font-weight:600;margin:1.25rem 0 .25rem}
   ul.checks{list-style:none;padding:0;margin:.5rem 0 0}
@@ -565,6 +567,14 @@ AAPL, 2200"></textarea>
     var top5Dollars=res.companies.slice(0,5).reduce(function(a,c){return a+c.dollars;},0);
     var restDollars=res.companies.slice(20).reduce(function(a,c){return a+c.dollars;},0);
 
+    /* funds measured a month or more apart: said plainly, above everything else */
+    if(res.dateSpread){
+      var ds=res.dateSpread;
+      h.push('<div class="flag"><strong>These funds were measured on different dates.</strong> '+
+        'Their latest holdings run from '+esc(ds.from)+' to '+esc(ds.to)+', '+ds.days+' days apart. '+
+        'Each fund shows its own date below. The totals on this page combine those dates.</div>');
+    }
+
     /* coverage line: the one place fund counts appear, with one denominator */
     var cov=res.coverage;
     var pendingSorted=res.pending.slice().sort(function(a,b){
@@ -586,6 +596,25 @@ AAPL, 2200"></textarea>
     }
     covHtml+='</p>';
     h.push(covHtml);
+
+    /* where each fund's numbers came from, and how old they are */
+    if(res.pipeError) h.push('<p class="note">'+esc(res.pipeError)+'</p>');
+    if(res.sources && Object.keys(res.sources).length){
+      h.push('<ul class="sources">'+Object.keys(res.sources).sort().map(function(t){
+        var s=res.sources[t];
+        var label = s.name ? '<span class="fname">'+esc(s.name)+'</span> ' : '';
+        var what;
+        if(s.kind==='file'){
+          what='your uploaded file, which does not state its date';
+          if(s.secAsOf) what+='. The SEC filing for this fund is also available (as of '+esc(s.secAsOf)+'); your file is used';
+        } else if(s.kind==='sec'){
+          what='SEC filing, <span class="fig">as of '+esc(s.asOf||'unknown')+'</span>'+(s.filed?', filed '+esc(s.filed):'');
+        } else {
+          what='SEC filing could not be loaded, so this fund is not unwrapped';
+        }
+        return '<li><span class="cname">'+esc(t)+'</span> '+label+what+'.</li>';
+      }).join('')+'</ul>');
+    }
 
     /* gaps are collected first; the block is placed above or below the hero */
     var gaps=[];
@@ -885,7 +914,7 @@ AAPL, 2200"></textarea>
     if(!holdings.length){ box.innerHTML=''; return; }
     var awaiting=[], directList=[];
     holdings.forEach(function(h){
-      if(fundFiles[h.ticker]) return;
+      if(lastFunds[h.ticker]) return;
       if(kindOf(h.ticker, overrides)==="fund") awaiting.push(h.ticker);
       else directList.push(h.ticker);
     });
@@ -926,6 +955,93 @@ AAPL, 2200"></textarea>
 
   /* One place that turns the inputs into results. It runs as holdings are typed,
      as each file is added or corrected, and when a correction box changes. */
+  /* ---------- SEC filings from the pipeline (data/holdings) ---------- */
+  var pipeIndex = null;   // tickers the pipeline has built, from data/holdings/manifest.json
+  var pipeFunds = {};     // ticker -> fund in the same shape readFund returns
+  var pipeAsked = {};     // ticker -> true once a fetch has started, so each fund is fetched once
+  var pipeFailed = {};    // ticker -> reason, when a filing could not be loaded
+  var pipeError = "";     // set when the index cannot load (for example, the page opened as a local file)
+  var lastFunds = {};     // the funds the last results were computed from
+
+  if(typeof location!=='undefined' && location.protocol==='file:'){
+    // browsers do not let a local page fetch files, so say so instead of failing quietly
+    pipeIndex = {};
+    pipeError = 'SEC filings cannot load from a local file. Open this page from a web address to use them.';
+  } else {
+    fetch('data/holdings/manifest.json')
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(m){
+        pipeIndex = {};
+        (m.funds||[]).forEach(function(t){ pipeIndex[t]=true; });
+        compute();
+      }, function(e){
+        pipeIndex = {};
+        pipeError = 'SEC filings are not available here ('+e.message+').';
+      });
+  }
+
+  /* A fund is fetched the first time its ticker is held, never all at once */
+  function requestFund(t){
+    if(pipeAsked[t] || !pipeIndex || !pipeIndex[t]) return;
+    pipeAsked[t]=true;
+    fetch('data/holdings/'+encodeURIComponent(t)+'.json')
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(j){ pipeFunds[t]=fromPipeline(j, t); compute(); },
+            function(e){ pipeFailed[t]=e.message; compute(); });
+  }
+
+  /* A pipeline JSON file, reshaped to match what readFund returns. Every holding is kept. */
+  function fromPipeline(j, t){
+    var equities = (j.holdings||[]).map(function(h){
+      var key = h.ticker || h.cusip || h.name || 'UNLISTED';
+      return {ticker:String(key).toUpperCase(), name:h.name||'', sector:'', cls:'EC',
+              weight:null, mv:h.value_usd, pct:Number(h.pct_value)||0, lei:h.lei||null};
+    });
+    var other = ((j.non_equity && j.non_equity.rows)||[]).map(function(r){
+      return {ticker:'', name:r.name||'', sector:'', cls:r.asset_category||'', weight:null,
+              mv:r.value_usd, pct:Number(r.pct_value)||0};
+    });
+    var eq = equities.reduce(function(a,e){return a+e.pct;},0);
+    var ot = other.reduce(function(a,e){return a+e.pct;},0);
+    return {filename:t+'.json', fundName:j.series||'', equities:equities, other:other,
+            equityPct:eq, otherPct:ot, totalPct:eq+ot, basis:'weight', badRows:0,
+            asOf:j.as_of||null, filed:j.filed||null};
+  }
+
+  /* For each held fund: the uploaded file if there is one, otherwise the SEC filing.
+     An uploaded file always wins, and the page says when a filing also exists. */
+  function effectiveFunds(holdings){
+    var funds={}, sources={};
+    holdings.forEach(function(h){
+      var t=h.ticker;
+      if(fundFiles[t]){
+        funds[t]=fundFiles[t];
+        sources[t]={kind:'file', name:fundFiles[t].fundName||''};
+        if(pipeFunds[t]) sources[t].secAsOf=pipeFunds[t].asOf;
+      } else if(pipeFunds[t]){
+        funds[t]=pipeFunds[t];
+        sources[t]={kind:'sec', name:pipeFunds[t].fundName, asOf:pipeFunds[t].asOf, filed:pipeFunds[t].filed};
+      } else {
+        if(pipeFailed[t]) sources[t]={kind:'failed'};
+        requestFund(t);
+      }
+    });
+    return {funds:funds, sources:sources};
+  }
+
+  /* The spread of SEC filing dates across this portfolio, or null when they are within about a month */
+  function dateSpread(sources){
+    var dates=[];
+    Object.keys(sources).forEach(function(t){
+      var s=sources[t];
+      if(s.kind==='sec' && s.asOf) dates.push(s.asOf);
+    });
+    if(dates.length<2) return null;
+    dates.sort();
+    var days=Math.round((Date.parse(dates[dates.length-1])-Date.parse(dates[0]))/86400000);
+    return days>31 ? {from:dates[0], to:dates[dates.length-1], days:days} : null;
+  }
+
   function compute(){
     var out=document.getElementById('out');
     var pr=readPortfolio(portEl.value);
@@ -942,7 +1058,12 @@ AAPL, 2200"></textarea>
       renderChecklist([]);
       return;
     }
-    var res = lookThrough(pr.holdings, fundFiles, overrides);
+    var eff = effectiveFunds(pr.holdings);
+    lastFunds = eff.funds;
+    var res = lookThrough(pr.holdings, eff.funds, overrides);
+    res.sources = eff.sources;
+    res.dateSpread = dateSpread(eff.sources);
+    res.pipeError = pipeError;
 
     /* A supplied file whose ticker matches no holding is silently useless.
        That is the one failure that would make every figure wrong while
@@ -952,7 +1073,7 @@ AAPL, 2200"></textarea>
     res.unmatchedFiles = fileNames.filter(function(f){ return !held[f.ticker]; });
     res.filesSupplied = fileNames.length;
 
-    render(res, fundFiles, pr.problems);
+    render(res, lastFunds, pr.problems);
     renderChecklist(pr.holdings);
   }
 
