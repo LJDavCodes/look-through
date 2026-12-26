@@ -38,40 +38,66 @@ EQUITY_CATEGORY = "EC"
 # An LEI is 20 characters of letters and digits. Anything else is treated as missing.
 LEI_RE = re.compile(r"^[A-Z0-9]{20}$")
 
-# Funds the pipeline cannot cover, with the reason. They are not retried each month.
-# Every entry must say what was checked and when.
-NOT_COVERED = {
-    "GLD": ("SPDR Gold Trust is a commodity trust. On 2026-12-26 the pipeline found "
-            "no NPORT-P report for it, so it is not retried. Confirm on EDGAR before relying on this."),
-}
+# The SEC's own list of fund tickers, with each ticker's series ID. Every fund
+# that files N-PORT under a ticker is in it. Ticker to series ID is taken from
+# this file, not from a ticker lookup, so the pipeline does not guess.
+SERIES_MAP_URL = "https://www.sec.gov/files/company_tickers_mf.json"
 
 # Status of each fund record. The page and the guard both read it.
 #   ok                 holdings found
 #   no_company_stock   a resolved fund whose filing has no company stock (bond, cash)
-#   not_covered        a fund type the pipeline cannot cover; see NOT_COVERED
+#   not_covered        no series for this ticker in the SEC's fund list, so this source
+#                      has no holdings for it. Not retried as an error.
 #   error              the fund or its filing could not be read; see notes
 
+NOT_COVERED_REASON = (
+    "not in the SEC's fund ticker list, so this source has no holdings for it. "
+    "Commodity trusts such as GLD and unit investment trusts such as SPY file no N-PORT, "
+    "and some funds are missing from the list."
+)
 
-def read_universe(path: Path) -> list[tuple[str, str]]:
-    """Funds to build, one per line: "TICKER" or "TICKER SERIES_ID".
-    The series ID is used for the lookup when a ticker does not resolve
-    (for example SPLG). The ticker is still the key in the output.
-    Start from data/known-funds.js; those are the funds the page already recognises."""
+
+def load_series_map(identity: str, local: str | None = None) -> dict[str, str]:
+    """Ticker to series ID, from the SEC's company_tickers_mf.json. A local copy can be
+    passed for testing. Refuses to build from a file that looks wrong, so a bad download
+    cannot mark every fund as not covered."""
+    if local:
+        raw = json.loads(Path(local).read_text(encoding="utf-8"))
+    else:
+        import urllib.request
+        # The SEC asks automated clients to identify themselves. This is the same
+        # identity the build already sends with its requests.
+        req = urllib.request.Request(SERIES_MAP_URL, headers={"User-Agent": identity})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            raw = json.loads(r.read().decode("utf-8"))
+    fields = raw.get("fields") or []
+    if "seriesId" not in fields or "symbol" not in fields:
+        raise SystemExit(f"series map has an unexpected layout: fields {fields!r}")
+    si, ti = fields.index("seriesId"), fields.index("symbol")
+    out = {}
+    for row in raw.get("data") or []:
+        sid, sym = row[si], row[ti]
+        if sid and sym:
+            out.setdefault(str(sym).upper(), str(sid))
+    if len(out) < 1000:
+        raise SystemExit(f"series map has only {len(out)} tickers; refusing to build from it")
+    return out
+
+
+def read_universe(path: Path) -> list[str]:
+    """Fund tickers to build, one per line. Start from data/known-funds.js;
+    those are the funds the page already recognises."""
     if not path.exists():
         raise SystemExit(
             f"universe file not found: {path}\n"
-            "One line per fund: TICKER, or TICKER SERIES_ID. Seed it from data/known-funds.js."
+            "One fund ticker per line. Seed it from data/known-funds.js."
         )
     out, seen = [], set()
     for line in path.read_text(encoding="utf-8").splitlines():
-        parts = line.split("#", 1)[0].split()
-        if not parts:
-            continue
-        t = parts[0].upper()
-        lookup = parts[1] if len(parts) > 1 else t
-        if t not in seen:
+        t = line.split("#", 1)[0].strip().upper()
+        if t and t not in seen:
             seen.add(t)
-            out.append((t, lookup))
+            out.append(t)
     return out
 
 
@@ -97,9 +123,9 @@ def _num(x) -> float | None:
     return None if v != v else v
 
 
-def build_one(ticker: str, lookup: str | None = None) -> dict:
-    """Fetch one fund's holdings. Returns a record with a status and notes explaining
-    anything missing. Never raises for ordinary data gaps: one bad filing
+def build_one(ticker: str, series_id: str | None) -> dict:
+    """Fetch one fund's holdings by series ID. Returns a record with a status and notes
+    explaining anything missing. Never raises for ordinary data gaps: one bad filing
     must not kill the run."""
     from edgar import Fund
 
@@ -118,13 +144,13 @@ def build_one(ticker: str, lookup: str | None = None) -> dict:
         "notes": [],
     }
 
-    if ticker in NOT_COVERED:
+    if not series_id:
         rec["status"] = "not_covered"
-        rec["reason"] = NOT_COVERED[ticker]
+        rec["reason"] = NOT_COVERED_REASON
         return rec
 
     try:
-        fund = Fund(lookup or ticker)
+        fund = Fund(series_id)
     except Exception as e:
         rec["reason"] = f"fund lookup failed: {type(e).__name__}"
         rec["notes"].append(f"fund lookup failed: {type(e).__name__}: {e}")
@@ -210,6 +236,8 @@ def main() -> int:
     ap.add_argument("--manifest", default="data/holdings/manifest.json")
     ap.add_argument("--universe", default="pipeline/funds.txt")
     ap.add_argument("--limit", type=int, default=0, help="build only N, for testing")
+    ap.add_argument("--series-map", default="",
+                    help="read the ticker list from a local file instead of the SEC, for testing")
     ap.add_argument("--sleep", type=float, default=0.2,
                     help="seconds between EDGAR requests; be a good citizen")
     args = ap.parse_args()
@@ -226,15 +254,16 @@ def main() -> int:
     tickers = read_universe(Path(args.universe))
     if args.limit:
         tickers = tickers[: args.limit]
+    series_map = load_series_map(identity, args.series_map or None)
     print(f"building holdings for {len(tickers)} funds")
 
     outdir = Path(args.out)
     outdir.mkdir(parents=True, exist_ok=True)
 
     built, failed, statuses = [], [], {}
-    for i, (t, lookup) in enumerate(tickers, 1):
+    for i, t in enumerate(tickers, 1):
         try:
-            rec = build_one(t, lookup)
+            rec = build_one(t, series_map.get(t))
         except Exception as e:
             print(f"  [{i}/{len(tickers)}] {t}: HARD FAIL {type(e).__name__}: {e}")
             failed.append({"ticker": t, "error": f"{type(e).__name__}: {e}"})

@@ -391,6 +391,13 @@ Three states, shown on the page:
 - Resolved, no company stock: the filing is read and holds only non-equity rows (bond funds, cash). 11 funds in this build, including BND. Shown plainly, kept out of company figures, not a gap.
 - Not read or not covered: the fund could not be read, or the pipeline cannot cover its type.
 
-GLD: the build found no NPORT-P report ("no NPORT-P report found for this fund"). It is listed as not covered in pipeline/holdings.py (NOT_COVERED), so the monthly run does not retry it. Not yet checked on EDGAR. Confirm there that a commodity trust files no N-PORT before relying on this.
+Ticker to series ID now comes from the SEC's own file, company_tickers_mf.json (about 28,700 fund tickers). The pipeline downloads it on each run and maps each ticker to its series ID. It does not rely on a ticker lookup, which is what failed for SPLG.
 
-SPLG: the ticker lookup failed (CompanyNotFoundError). edgartools resolves a ticker through SEC's mutual-fund ticker file, then its company ticker file. SPLG is in neither, so the lookup fails. Fix: a line in pipeline/funds.txt can give the series ID after the ticker ("SPLG S000000000"). The series ID is not yet known. Find it on EDGAR for SPLG and add it. Not yet verified: sec.gov is unreachable from the build sandbox, so this needs a run on your Mac or in Actions.
+Not covered by this source. A ticker absent from that file gets status not_covered, with a plain reason. The page reads it as "not covered by this tool" and offers a file upload, not an error. Examples:
+- SPY: a unit investment trust. Not in the SEC list, so no N-PORT here.
+- GLD: a commodity trust. Not in the SEC list, so no N-PORT here.
+- SPLG: missing from the SEC list, though its sibling funds in SPDR Series Trust (CIK 1064642) are present. A gap in the SEC's file, not a fund type. Stays not covered until the SEC adds it.
+
+Reported by the project owner from the SEC file, 2026-12-26: SPLG, GLD and SPY are absent. Not re-checked from the build sandbox, because sec.gov is blocked there. The download and mapping run on your Mac or in Actions. The series mapping test uses a local copy and a mock fund client.
+
+Open: a series ID passed to edgartools has not yet been tested against a live fund. If a mapped fund fails to resolve by series ID, that will show as status error with the message in its notes.
