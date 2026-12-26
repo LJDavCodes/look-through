@@ -7,6 +7,7 @@ with sync_playwright() as p:
     errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(f'file://{ROOT}/index.html'); pg.wait_for_timeout(900)
     # holdings name VOO, but the file supplied is IVV -> must not silently pass
+    pg.click('#paste-toggle')
     pg.fill('#port','VOO, 40000\nCO001, 5000')
     pg.set_input_files('#file', [f'{ROOT}/testfiles/BROAD_holdings.csv'])
     pg.wait_for_timeout(1200)

@@ -16,6 +16,8 @@ with sync_playwright() as p:
     pg.goto(f'file://{ROOT}/index.html')
     pg.wait_for_timeout(1200)
 
+    pg.click('#paste-toggle')
+
     pg.fill('#port', 'BROAD, 40000\nGROWTH, 25000\nTECH, 12000\nNARROW, 8000\nCO001, 5000')
     pg.set_input_files('#file', FILES)
     pg.wait_for_timeout(1500)

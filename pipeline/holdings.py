@@ -94,7 +94,8 @@ def read_universe(path: Path) -> list[str]:
         )
     out, seen = [], set()
     for line in path.read_text(encoding="utf-8").splitlines():
-        t = line.split("#", 1)[0].strip().upper()
+        words = line.split("#", 1)[0].split()
+        t = words[0].upper() if words else ""
         if t and t not in seen:
             seen.add(t)
             out.append(t)
@@ -123,7 +124,7 @@ def _num(x) -> float | None:
     return None if v != v else v
 
 
-def build_one(ticker: str, series_id: str | None) -> dict:
+def build_one(ticker: str, series_id: str | None = None) -> dict:
     """Fetch one fund's holdings by series ID. Returns a record with a status and notes
     explaining anything missing. Never raises for ordinary data gaps: one bad filing
     must not kill the run."""
