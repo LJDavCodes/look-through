@@ -144,29 +144,39 @@ def build_one(ticker: str, series_id: str | None) -> dict:
         "notes": [],
     }
 
-    if not series_id:
-        rec["status"] = "not_covered"
-        rec["reason"] = NOT_COVERED_REASON
-        return rec
+    # The SEC's fund list is tried first, then the direct ticker lookup. The list is
+    # a supplement: it does not remove a fund that the ticker lookup can still find.
+    # SPY and MDY are unit investment trusts, absent from the list, and resolve by ticker.
+    report = None
+    outcome = "lookup"  # becomes "unreadable" or "no_report" when a fund resolved but gave no usable filing
+    for key in dict.fromkeys(k for k in (series_id, ticker) if k):
+        try:
+            fund = Fund(key)
+        except Exception as e:
+            rec["notes"].append(f"fund lookup failed for {key}: {type(e).__name__}")
+            continue
+        try:
+            r = fund.get_latest_report(form="NPORT-P")
+        except Exception as e:
+            rec["notes"].append(f"report unavailable via {key}: {type(e).__name__}: {e}")
+            outcome = "unreadable"
+            continue
+        if r is None:
+            rec["notes"].append(f"no NPORT-P report found via {key}")
+            outcome = "no_report"
+            continue
+        report = r  # the same filing gives the holdings and the dates
+        break
 
-    try:
-        fund = Fund(series_id)
-    except Exception as e:
-        rec["reason"] = f"fund lookup failed: {type(e).__name__}"
-        rec["notes"].append(f"fund lookup failed: {type(e).__name__}: {e}")
-        return rec
-
-    try:
-        # get_portfolio() does this same call internally. Calling it here gives the
-        # report object too, so the dates come from the same filing as the holdings.
-        report = fund.get_latest_report(form="NPORT-P")
-    except Exception as e:
-        rec["reason"] = "filing could not be read"
-        rec["notes"].append(f"report unavailable: {type(e).__name__}: {e}")
-        return rec
     if report is None:
-        rec["reason"] = "no NPORT-P filing found"
-        rec["notes"].append("no NPORT-P report found for this fund")
+        if outcome == "unreadable":
+            rec["reason"] = "filing could not be read"
+        elif outcome == "no_report":
+            rec["status"] = "not_covered"
+            rec["reason"] = "no NPORT-P filing found for this fund"
+        else:
+            rec["status"] = "not_covered"
+            rec["reason"] = NOT_COVERED_REASON
         return rec
 
     general = getattr(report, "general_info", None)
