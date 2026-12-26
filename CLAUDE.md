@@ -18,7 +18,17 @@ This file is the short version plus the rules.
 - `scripts/negative.py` — confirms a mismatched file warns instead of silently
   passing.
 - `scripts/mkfiles.py` — builds issuer-format test CSVs from real holdings data.
-- `pipeline/build.py` — **skeleton only**, untested. See its header.
+- `pipeline/holdings.py` — fetches fund holdings from SEC Form N-PORT and
+  writes one JSON per series into `data/holdings/`. Working and proven.
+- `pipeline/make_universe.py` — chooses which funds to build, ranked by net
+  assets from the SEC's quarterly N-PORT dataset. Writes `funds.txt` and
+  `series_aliases.json`.
+- `pipeline/guard_holdings.py` — refuses a data commit on a large size change,
+  a fund-count drop, or widespread read failures. A deliberate change passes by
+  giving a reason, never by raising the limit.
+- `pipeline/build.py` — fundamentals. **Skeleton only**, untested.
+- The site is served at `ljdavcodes.github.io/look-through`. It must be served
+  over HTTP, not opened from disk: a `file://` page cannot fetch the data.
 
 ## Rules
 
@@ -84,6 +94,8 @@ two different header layouts.
 - **Name.** Working name only. Throughline, Plumbline and TrueWeight were all
   checked and are taken; Plumbline is already finance software. Decide when
   someone other than the author needs to find it.
+- **Fund coverage is 514 series / ~2,000 tickers.** Widen it by re-running
+  `make-universe.yml` with a larger count. See BRIEF.md "Fund universe".
 - **Issuer holdings files are not a reliable input.** Checked directly on
   2026-12-25: only iShares publishes a downloadable holdings CSV on its fund
   pages. State Street gates holdings behind a terms agreement requiring the

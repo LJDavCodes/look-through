@@ -260,6 +260,71 @@ Do not switch to excluding named categories.
 **Series names resolve.** `general_info.series_name` gives real fund names, so
 the "ETF Shares" problem from the first probe is gone.
 
+## Fund universe — how it is chosen, 2026-12-26
+
+**The problem.** The SEC's ticker-to-series file carries no popularity signal,
+so there is nothing in it to rank by. Ranking issuers by how many funds they
+run is a bad proxy: of 6,072 ETF-like tickers across 268 issuers, the second
+largest by fund count has 334 funds and is not a household name. Plenty of
+issuers ship hundreds of niche products nobody holds.
+
+**The source.** The SEC publishes N-PORT as a quarterly structured dataset
+(`2026q3_nport.zip`, 462 MB). Its `FUND_REPORTED_INFO.tsv` is 4.5 MB and
+carries `SERIES_ID` and `NET_ASSETS` for all 13,200 series. Ranking by net
+assets is objective, comes from the filings, and needs no third-party AUM
+table to scrape or cite. `pipeline/make_universe.py` reads only that table;
+the 952 MB holdings table in the same archive is never extracted.
+
+**One file per series, not per ticker.** Share classes of a series hold the
+same portfolio. VTI and VTSAX were storing the same 3,517 holdings twice, VXUS
+and VTIAX the same 8,824. The build now stores each portfolio once and
+`pipeline/series_aliases.json` points every other class at it: 514 files cover
+1,998 tickers.
+
+**Nothing that works is dropped.** Every ticker already in `funds.txt` is kept
+whatever its rank. This earned itself immediately: 14 kept tickers fell outside
+the top 500, including **SPY** — it files no N-PORT, so it has no net-assets
+row to rank by, and a pure ranking would have silently dropped one of the most
+widely held ETFs there is. GLD, MDY and SPLG are in the same position.
+
+**Result:** 514 series, 282,766 equity rows, 29 MB, 438 ok / 74 no company
+stock / 2 not covered / 0 errors. Search index: 12,101 companies.
+
+To widen it, re-run `make-universe.yml` with a larger count. Expect the size
+guard to need a reason; that is the point of it.
+
+## Stored shape: non-equity is totals, not rows
+
+The pipeline once stored every non-equity position. At 84 funds that was
+**86,187 bond and cash rows against 82,686 equity rows** — more than half the
+bytes, for data nothing read one by one. IUSB alone carried 18,368 rows to
+produce a single figure. The page uses one percentage and a per-category
+breakdown, both aggregates.
+
+`non_equity` is now `count`, `value_usd`, `pct_value` and a `by_category` map
+of the same three. This halved the store before the universe grew, which is
+most of why 6× the funds cost only 3.5× the bytes.
+
+The page still reads the old row shape when present, so data and code can be
+updated in either order. Verified identical on BND, IUSB, VOO and VXUS before
+committing.
+
+**Do not reintroduce per-row non-equity storage** without a feature that reads
+it. Naming individual bond positions is not something the page does or has been
+asked for.
+
+## The size guard, and its door
+
+`pipeline/guard_holdings.py` refuses a commit when total size moves more than
+50%, the fund count falls, or more than a quarter of funds fail to read. It has
+fired twice in anger and was right both times: dropping non-equity rows (53%
+down) and expanding the universe (250% up).
+
+The fix for a deliberate change is **a stated reason**, not a higher limit. The
+reason is printed into the run log, so a build that skipped the size check
+always carries its justification. The waiver is narrow and tested: with a
+reason supplied, a build that also drops a fund still fails.
+
 ## Open gap: LEI is carried but not used
 
 `pipeline/holdings.py` reads `lei` from N-PORT and writes it into its output.
