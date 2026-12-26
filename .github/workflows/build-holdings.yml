@@ -66,6 +66,29 @@ jobs:
             --manifest data/holdings/manifest.json \
             --sleep 0.5
 
+      - name: Remove files the universe no longer covers
+        # A ticker that becomes a share-class alias stops getting its own file,
+        # but the old one stays on disk and is still served at its URL. Stale
+        # holdings reachable by a guessable path is the confident-wrong-answer
+        # failure mode, so anything the manifest does not list is deleted.
+        # Runs before the size report and the guard, so both see the true set.
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, sys
+          man = json.load(open('data/holdings/manifest.json'))
+          keep = set(man['funds'])
+          if len(keep) < 1:
+              sys.exit("manifest lists no funds; refusing to prune")
+          removed = []
+          for f in glob.glob('data/holdings/*.json'):
+              if os.path.basename(f) == 'manifest.json':
+                  continue
+              if os.path.basename(f)[:-5] not in keep:
+                  os.remove(f); removed.append(os.path.basename(f))
+          print(f"pruned {len(removed)} file(s) not in the manifest"
+                + (": " + ", ".join(sorted(removed)) if removed else ""))
+          PY
+
       - name: Report size and count
         run: |
           count=$(find data/holdings -name '*.json' ! -name manifest.json | wc -l)
