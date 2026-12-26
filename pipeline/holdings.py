@@ -206,7 +206,7 @@ def main() -> int:
             continue
 
         (outdir / f"{t}.json").write_text(
-            json.dumps(rec, indent=1), encoding="utf-8"
+            json.dumps(rec, separators=(",", ":")), encoding="utf-8"
         )
         n = len(rec["holdings"])
         state = f"{n} holdings" if n else f"{len(rec['notes'])} note(s), no holdings"
@@ -223,7 +223,7 @@ def main() -> int:
         "source": "SEC Form NPORT-P via edgartools (MIT)",
         "note": "as_of on each fund is that filing's report date, not this run's date",
     }
-    Path(args.manifest).write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    Path(args.manifest).write_text(json.dumps(manifest, separators=(",", ":")), encoding="utf-8")
 
     print(f"\nbuilt {len(built)}, failed {len(failed)}")
     if built and len(failed) > len(built) * 0.25:

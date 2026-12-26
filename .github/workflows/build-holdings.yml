@@ -12,8 +12,8 @@ name: Build SEC holdings (manual)
 on:
   # Monthly, not nightly. N-PORT is filed monthly, so a nightly run mostly rewrites
   # identical data. Day 15 at 07:17 UTC, so a month's filings have had time to appear.
-  # Scheduled runs build and upload the output but never commit: the commit box
-  # is only ever set by hand.
+  # A scheduled run commits automatically, but only after pipeline/guard_holdings.py
+  # passes. A guard failure commits nothing and fails the run loudly.
   schedule:
     - cron: '17 7 15 * *'
 
@@ -47,6 +47,12 @@ jobs:
       - name: Install dependencies
         run: pip install -r pipeline/requirements.txt
 
+      - name: Keep the previous committed build aside
+        # The guard compares the new build with this copy, so it must be taken before the build overwrites it.
+        run: |
+          rm -rf /tmp/prev_holdings
+          if [ -d data/holdings ]; then cp -r data/holdings /tmp/prev_holdings; fi
+
       - name: Build every fund in the universe
         env:
           SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
@@ -75,6 +81,11 @@ jobs:
             exit 1
           fi
 
+      - name: Guard against a bad build
+        # Fails the run, and so commits nothing, if the funds, failures or size look wrong.
+        if: ${{ inputs.commit || github.event_name == 'schedule' }}
+        run: python3 pipeline/guard_holdings.py --new data/holdings --prev /tmp/prev_holdings
+
       - name: Keep the output as an artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -84,7 +95,8 @@ jobs:
           retention-days: 14
 
       - name: Commit data/holdings
-        if: ${{ inputs.commit }}
+        # Runs for a ticked box, or for a scheduled run that passed the guard above.
+        if: ${{ inputs.commit || github.event_name == 'schedule' }}
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
