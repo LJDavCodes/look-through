@@ -117,5 +117,27 @@ jobs:
             echo "No changes to commit."
           else
             git commit -m "data: N-PORT holdings $(date -u +%Y-%m-%d)"
-            git push
+
+            # The build takes ~40 minutes, so main has often moved on by now and
+            # a bare push is rejected. Rebase onto whatever landed and retry.
+            # The data commit touches only data/, so a rebase over code or docs
+            # commits applies cleanly. A conflict means another build committed
+            # data while this one ran; that is not something to resolve blindly,
+            # so fail and leave it to a person.
+            for attempt in 1 2 3; do
+              if git push; then
+                echo "pushed on attempt $attempt"
+                exit 0
+              fi
+              echo "push rejected, rebasing onto origin/${GITHUB_REF_NAME} (attempt $attempt)"
+              git fetch origin "$GITHUB_REF_NAME"
+              if ! git rebase "origin/${GITHUB_REF_NAME}"; then
+                git rebase --abort || true
+                echo "HARD FAIL: data commit conflicts with origin/${GITHUB_REF_NAME}."
+                echo "Another build probably committed data while this one ran."
+                exit 1
+              fi
+            done
+            echo "HARD FAIL: could not push after 3 attempts."
+            exit 1
           fi
