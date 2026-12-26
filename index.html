@@ -1531,8 +1531,14 @@ AAPL, 2200"></textarea>
   renderChecklist([]);
 
   /* expose for tests */
+  // seriesOf and the two counts are exported so scripts/served.py can check
+  // share-class resolution against the real data. They are read as functions,
+  // not values, because the index loads asynchronously after the page does.
   window.__LT__ = {parseCSV:parseCSV, num:num, findHeader:findHeader, fromPipeline:fromPipeline,
-                   readFund:readFund, readPortfolio:readPortfolio, lookThrough:lookThrough};
+                   readFund:readFund, readPortfolio:readPortfolio, lookThrough:lookThrough,
+                   seriesOf:seriesOf,
+                   indexSize:function(){ return pipeIndex ? Object.keys(pipeIndex).length : 0; },
+                   aliasCount:function(){ return Object.keys(pipeAlias).length; }};
 })();
 </script>
 </body>

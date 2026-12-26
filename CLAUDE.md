@@ -14,7 +14,12 @@ This file is the short version plus the rules.
 - `scripts/verify.js` — extracts the shipped `<script>` from `index.html` and
   checks its output against that reference. Run it after any parser change.
 - `scripts/shot.py` — drives the real page in Chromium, uploading files through
-  the actual file input.
+  the actual file input. Loads from `file://`, so it cannot reach
+  `data/holdings`; it only tests the uploaded-file path.
+- `scripts/served.py` — serves the repo and drives the page over HTTP, which is
+  the only way to test share-class aliases and anything else that fetches the
+  pipeline data. Checks that a typed ticker resolves to the series file that
+  holds it, and that the page discloses the redirect instead of relabelling.
 - `scripts/negative.py` — confirms a mismatched file warns instead of silently
   passing.
 - `scripts/mkfiles.py` — builds issuer-format test CSVs from real holdings data.
