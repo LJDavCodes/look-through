@@ -1135,7 +1135,7 @@ AAPL, 2200"></textarea>
         });
         if(findEl.value) renderSuggest(findEl.value);
       }, function(e){
-        setStatus('Search could not load ('+e.message+'). Use "or paste a list" below.');
+        setStatus('Search could not load ('+why(e)+'). Use "or paste a list" below.');
       });
   }
   if(typeof fetch==='function' && typeof location!=='undefined' && location.protocol!=='file:'){
@@ -1233,7 +1233,7 @@ AAPL, 2200"></textarea>
         compute();
       }, function(e){
         pipeIndex = {};
-        pipeError = 'SEC filings are not available here ('+e.message+').';
+        pipeError = 'SEC filings are not available here ('+why(e)+').';
       });
   }
 
@@ -1254,7 +1254,14 @@ AAPL, 2200"></textarea>
         }
         compute();
       },
-      function(e){ pipeFailed[t]={kind:'error', reason:e.message}; compute(); });
+      function(e){ pipeFailed[t]={kind:'error', reason:why(e)}; compute(); });
+  }
+
+  /* A rejected fetch does not always carry a .message. Reading one blindly
+     turns a recoverable gap into a dead page, so every reason goes through here. */
+  function why(e){
+    if(!e) return 'no reason given';
+    return e.message || e.statusText || String(e);
   }
 
   /* A pipeline JSON file, reshaped to match what readFund returns. Every holding is kept. */
@@ -1267,23 +1274,44 @@ AAPL, 2200"></textarea>
       return {ticker:String(key).toUpperCase(), name:h.name||'', sector:'', cls:'EC',
               weight:null, mv:h.value_usd, pct: hasPct ? Number(h.pct_value) : 0, lei:h.lei||null};
     });
-    var other = ((j.non_equity && j.non_equity.rows)||[]).map(function(r){
+    /* Non-equity is only ever used as totals: one percentage and a per-category
+       breakdown. The pipeline therefore ships aggregates, not rows — there were
+       86,187 bond and cash rows across 84 funds, more than the equity rows, and
+       nothing read them individually. Older files carry `rows`; both are
+       handled so data and page can be updated in either order. */
+    var ne = j.non_equity || {};
+    var neRows = ne.rows || null;
+    var other = (neRows||[]).map(function(r){
       return {ticker:'', name:r.name||'', sector:'', cls:r.asset_category||'', weight:null,
               mv:r.value_usd, pct:Number(r.pct_value)||0};
     });
     var eq = equities.reduce(function(a,e){return a+e.pct;},0);
-    var ot = other.reduce(function(a,e){return a+e.pct;},0);
+    var ot = neRows ? other.reduce(function(a,e){return a+e.pct;},0)
+                    : (Number(ne.pct_value)||0);
     // what a fund with no company stock holds, by SEC asset category, largest first
     var CATEGORY_LABEL = {DBT:'debt securities', STIV:'money market and short-term holdings',
       'ABS-MBS':'mortgage-backed securities', 'ABS-CBDO':'collateralized bond obligations',
       'ABS-O':'other asset-backed securities', DE:'derivatives'};
     var byCat = {};
-    ((j.non_equity && j.non_equity.rows)||[]).forEach(function(r){
-      var c = r.asset_category || 'other';
+    function bucket(c){
+      c = c || 'other';
       byCat[c] = byCat[c] || {code:c, label: CATEGORY_LABEL[c] || ('category '+c), pct:0, value:0};
-      byCat[c].pct += Number(r.pct_value)||0;
-      byCat[c].value += Number(r.value_usd)||0;
-    });
+      return byCat[c];
+    }
+    if(neRows){                                  // older shape: sum the rows
+      neRows.forEach(function(r){
+        var b = bucket(r.asset_category);
+        b.pct   += Number(r.pct_value)||0;
+        b.value += Number(r.value_usd)||0;
+      });
+    } else {                                     // current shape: already aggregated
+      Object.keys(ne.by_category||{}).forEach(function(c){
+        var v = ne.by_category[c], b = bucket(c);
+        // by_category was once a bare count; accept both
+        b.pct   += (v && typeof v === 'object') ? (Number(v.pct_value)||0)  : 0;
+        b.value += (v && typeof v === 'object') ? (Number(v.value_usd)||0) : 0;
+      });
+    }
     var categories = Object.keys(byCat).map(function(k){return byCat[k];})
                        .sort(function(a,b){return b.value-a.value;});
     return {filename:t+'.json', fundName:j.series||'', equities:equities, other:other,
@@ -1476,7 +1504,7 @@ AAPL, 2200"></textarea>
   renderChecklist([]);
 
   /* expose for tests */
-  window.__LT__ = {parseCSV:parseCSV, num:num, findHeader:findHeader,
+  window.__LT__ = {parseCSV:parseCSV, num:num, findHeader:findHeader, fromPipeline:fromPipeline,
                    readFund:readFund, readPortfolio:readPortfolio, lookThrough:lookThrough};
 })();
 </script>

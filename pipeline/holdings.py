@@ -148,7 +148,8 @@ def build_one(ticker: str, series_id: str | None = None) -> dict:
         "pct_sum": None,        # sum of pct_value across all rows; shown, not corrected
         "weight_missing": 0,    # equity rows with no pct_value; each keeps its value_usd
         "holdings": [],         # equity rows only (asset_category EC)
-        "non_equity": {"count": 0, "value_usd": 0.0, "by_category": {}, "rows": []},
+        # Totals only, no rows: see the comment where these are filled in.
+        "non_equity": {"count": 0, "value_usd": 0.0, "pct_value": 0.0, "by_category": {}},
         "notes": [],
     }
 
@@ -234,17 +235,26 @@ def build_one(ticker: str, series_id: str | None = None) -> dict:
                 rec["weight_missing"] += 1
             rec["holdings"].append(item)
         else:
+            # Non-equity is only ever read as totals: one percentage for the fund
+            # and a per-category breakdown. Individual rows are not kept. There
+            # were 86,187 of them across 84 funds, more than the equity rows and
+            # over half the stored bytes, and nothing read them one by one.
+            # IUSB alone carried 18,368 bond rows to produce a single figure.
             ne["count"] += 1
             ne["value_usd"] += value or 0.0
-            ne["by_category"][category] = ne["by_category"].get(category, 0) + 1
-            ne["rows"].append({
-                "name": _text(row.get("name")),
-                "asset_category": category,
-                "value_usd": value,
-                "pct_value": pct,
-            })
+            ne["pct_value"] += pct or 0.0
+            cat = ne["by_category"].setdefault(
+                category, {"count": 0, "value_usd": 0.0, "pct_value": 0.0}
+            )
+            cat["count"] += 1
+            cat["value_usd"] += value or 0.0
+            cat["pct_value"] += pct or 0.0
 
     ne["value_usd"] = round(ne["value_usd"], 2)
+    ne["pct_value"] = round(ne["pct_value"], 4)
+    for cat in ne["by_category"].values():
+        cat["value_usd"] = round(cat["value_usd"], 2)
+        cat["pct_value"] = round(cat["pct_value"], 4)
     rec["pct_sum"] = round(pct_total, 4)
     if rec["holdings"]:
         rec["status"] = "ok"
