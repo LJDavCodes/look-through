@@ -10,6 +10,13 @@ name: Build SEC holdings (manual)
 # The build uses the SEC_IDENTITY secret. Nothing is committed by default.
 
 on:
+  # Monthly, not nightly. N-PORT is filed monthly, so a nightly run mostly rewrites
+  # identical data. Day 15 at 07:17 UTC, so a month's filings have had time to appear.
+  # Scheduled runs build and upload the output but never commit: the commit box
+  # is only ever set by hand.
+  schedule:
+    - cron: '17 7 15 * *'
+
   workflow_dispatch:
     inputs:
       commit:
@@ -56,6 +63,13 @@ jobs:
           echo "size on disk:"
           du -sh data/holdings
           echo "bytes: $(du -sb data/holdings | cut -f1)"
+          python3 - <<'PY'
+          import glob, json
+          files = [f for f in glob.glob('data/holdings/*.json') if not f.endswith('manifest.json')]
+          rows = sum(len(json.load(open(f))['holdings']) for f in files)
+          nowt = sum(1 for f in files for h in json.load(open(f))['holdings'] if h.get('pct_value') is None)
+          print(f"equity rows: {rows}; rows with no weight (value kept): {nowt}")
+          PY
           if [ "$count" -lt 1 ]; then
             echo "::error::no fund files were written"
             exit 1

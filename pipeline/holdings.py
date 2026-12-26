@@ -91,6 +91,7 @@ def build_one(ticker: str) -> dict:
         "filed": None,          # the date the SEC received the filing
         "source": "SEC Form NPORT-P",
         "pct_sum": None,        # sum of pct_value across all rows; shown, not corrected
+        "weight_missing": 0,    # equity rows with no pct_value; each keeps its value_usd
         "holdings": [],         # equity rows only (asset_category EC)
         "non_equity": {"count": 0, "value_usd": 0.0, "by_category": {}, "rows": []},
         "notes": [],
@@ -138,15 +139,18 @@ def build_one(ticker: str) -> dict:
             pct_total += pct
 
         if category == EQUITY_CATEGORY:
-            rec["holdings"].append({
-                "name": _text(row.get("name")),
-                "title": _text(row.get("title")),
+            # Four fields per holding. Dollar value is kept only when the filing
+            # gave no weight, so the row is never lost. Every row is kept.
+            item = {
                 "ticker": _text(row.get("ticker")),
-                "cusip": _text(row.get("cusip")),
+                "name": _text(row.get("name")),
                 "lei": _lei(row.get("lei")),
-                "value_usd": value,
                 "pct_value": pct,
-            })
+            }
+            if pct is None:
+                item["value_usd"] = value
+                rec["weight_missing"] += 1
+            rec["holdings"].append(item)
         else:
             ne["count"] += 1
             ne["value_usd"] += value or 0.0

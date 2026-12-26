@@ -609,6 +609,8 @@ AAPL, 2200"></textarea>
           if(s.secAsOf) what+='. The SEC filing for this fund is also available (as of '+esc(s.secAsOf)+'); your file is used';
         } else if(s.kind==='sec'){
           what='SEC filing, <span class="fig">as of '+esc(s.asOf||'unknown')+'</span>'+(s.filed?', filed '+esc(s.filed):'');
+          if(s.unweighted) what+='. '+s.unweighted+' holding'+(s.unweighted===1?' has':'s have')+
+            ' no weight in the filing, so '+(s.unweighted===1?'it is':'they are')+' left out of company shares';
         } else {
           what='SEC filing could not be loaded, so this fund is not unwrapped';
         }
@@ -992,10 +994,13 @@ AAPL, 2200"></textarea>
 
   /* A pipeline JSON file, reshaped to match what readFund returns. Every holding is kept. */
   function fromPipeline(j, t){
+    var unweighted = 0;   // holdings the filing gave no weight for: kept, but they carry no share
     var equities = (j.holdings||[]).map(function(h){
-      var key = h.ticker || h.cusip || h.name || 'UNLISTED';
+      var key = h.ticker || h.name || 'UNLISTED';
+      var hasPct = h.pct_value!=null;
+      if(!hasPct) unweighted++;
       return {ticker:String(key).toUpperCase(), name:h.name||'', sector:'', cls:'EC',
-              weight:null, mv:h.value_usd, pct:Number(h.pct_value)||0, lei:h.lei||null};
+              weight:null, mv:h.value_usd, pct: hasPct ? Number(h.pct_value) : 0, lei:h.lei||null};
     });
     var other = ((j.non_equity && j.non_equity.rows)||[]).map(function(r){
       return {ticker:'', name:r.name||'', sector:'', cls:r.asset_category||'', weight:null,
@@ -1005,7 +1010,7 @@ AAPL, 2200"></textarea>
     var ot = other.reduce(function(a,e){return a+e.pct;},0);
     return {filename:t+'.json', fundName:j.series||'', equities:equities, other:other,
             equityPct:eq, otherPct:ot, totalPct:eq+ot, basis:'weight', badRows:0,
-            asOf:j.as_of||null, filed:j.filed||null};
+            asOf:j.as_of||null, filed:j.filed||null, unweighted:unweighted};
   }
 
   /* For each held fund: the uploaded file if there is one, otherwise the SEC filing.
@@ -1020,7 +1025,8 @@ AAPL, 2200"></textarea>
         if(pipeFunds[t]) sources[t].secAsOf=pipeFunds[t].asOf;
       } else if(pipeFunds[t]){
         funds[t]=pipeFunds[t];
-        sources[t]={kind:'sec', name:pipeFunds[t].fundName, asOf:pipeFunds[t].asOf, filed:pipeFunds[t].filed};
+        sources[t]={kind:'sec', name:pipeFunds[t].fundName, asOf:pipeFunds[t].asOf, filed:pipeFunds[t].filed,
+                    unweighted:pipeFunds[t].unweighted};
       } else {
         if(pipeFailed[t]) sources[t]={kind:'failed'};
         requestFund(t);
