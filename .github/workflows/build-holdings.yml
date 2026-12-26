@@ -23,6 +23,10 @@ on:
         description: 'Commit data/holdings to main. Leave unticked to check size first.'
         type: boolean
         default: false
+      size_change_reason:
+        description: 'Only if the size check should be waived: why. Every other guard still applies.'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -84,7 +88,10 @@ jobs:
       - name: Guard against a bad build
         # Fails the run, and so commits nothing, if the funds, failures or size look wrong.
         if: ${{ inputs.commit || github.event_name == 'schedule' }}
-        run: python3 pipeline/guard_holdings.py --new data/holdings --prev /tmp/prev_holdings
+        run: |
+          python3 pipeline/guard_holdings.py \
+            --new data/holdings --prev /tmp/prev_holdings \
+            --size-change-reason "${{ github.event.inputs.size_change_reason }}"
 
       - name: Build the search index from the holdings
         # Rebuilt from the same files on every run, so the page's search never

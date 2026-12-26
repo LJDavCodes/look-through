@@ -56,7 +56,15 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--new", required=True, help="the build just made")
     ap.add_argument("--prev", required=True, help="the previous committed build, copied aside")
+    # A deliberate change can legitimately move the size past the limit: dropping a
+    # stored field, or widening the fund universe. The way through is to say why,
+    # not to raise the limit. The reason is printed into the run log, so a build
+    # that skipped this check always carries its justification with it.
+    ap.add_argument("--size-change-reason", default="",
+                    help="waive the size check only, giving the reason. Every other "
+                         "check still applies.")
     args = ap.parse_args()
+    reason = args.size_change_reason.strip()
 
     new_files, empty, new_size = tally(Path(args.new))
     n = len(new_files)
@@ -75,8 +83,14 @@ def main() -> int:
         if n < len(prev_files):
             problems.append(f"fund count fell from {len(prev_files)} to {n}")
         if prev_size and abs(new_size - prev_size) / prev_size > MAX_SIZE_CHANGE:
-            problems.append(f"total size changed from {prev_size:,} to {new_size:,} bytes; "
-                            f"the limit is {MAX_SIZE_CHANGE:.0%}")
+            moved = f"total size changed from {prev_size:,} to {new_size:,} bytes"
+            if reason:
+                print(f"SIZE CHECK WAIVED: {moved} "
+                      f"(limit {MAX_SIZE_CHANGE:.0%}). Reason given: {reason}")
+            else:
+                problems.append(f"{moved}; the limit is {MAX_SIZE_CHANGE:.0%}. "
+                                f"If this change is deliberate, re-run with a reason "
+                                f"rather than raising the limit.")
 
     if problems:
         for p in problems:
