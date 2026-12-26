@@ -666,6 +666,11 @@ AAPL, 2200"></textarea>
           if(s.secAsOf) what+='. The SEC filing for this fund is also available (as of '+esc(s.secAsOf)+'); your file is used';
         } else if(s.kind==='sec'){
           what='SEC filing, <span class="fig">as of '+esc(s.asOf||'unknown')+'</span>'+(s.filed?', filed '+esc(s.filed):'');
+          /* The portfolio can come from another share class of the same series.
+             It is the same holdings, but the user typed a different ticker, so
+             say where the figures came from rather than quietly relabelling. */
+          if(s.viaSeries) what+='. Filed under <span class="fig">'+esc(s.viaSeries)+
+            '</span>, another share class of the same fund, which holds the same portfolio';
           if(s.unweighted) what+='. '+s.unweighted+' holding'+(s.unweighted===1?' has':'s have')+
             ' no weight in the filing, so '+(s.unweighted===1?'it is':'they are')+' left out of company shares';
         } else if(s.kind==='nostock'){
@@ -1218,6 +1223,7 @@ AAPL, 2200"></textarea>
   var pipeAsked = {};     // ticker -> true once a fetch has started, so each fund is fetched once
   var pipeFailed = {};    // ticker -> reason, when a filing could not be loaded
   var pipeError = "";     // set when the index cannot load (for example, the page opened as a local file)
+  var pipeAlias = {};     // share class -> the series ticker whose file holds the portfolio
   var lastFunds = {};     // the funds the last results were computed from
 
   if(typeof location!=='undefined' && location.protocol==='file:'){
@@ -1235,13 +1241,30 @@ AAPL, 2200"></textarea>
         pipeIndex = {};
         pipeError = 'SEC filings are not available here ('+why(e)+').';
       });
+
+    /* Share classes of one series hold the same portfolio, so the pipeline
+       stores it once and this maps every other class onto it: VTI onto VTSAX,
+       VXUS onto VTIAX. Missing aliases are not an error — a ticker simply
+       resolves to itself — so a failure here is left quiet. */
+    fetch('pipeline/series_aliases.json')
+      .then(function(r){ return r.ok ? r.json() : {}; })
+      .then(function(a){ pipeAlias = a || {}; compute(); }, function(){});
   }
 
   /* A fund is fetched the first time its ticker is held, never all at once */
+  function seriesOf(t){
+    /* The file is stored under one ticker per series. A share class resolves to
+       it, but only if that series was actually built. */
+    if(pipeIndex && pipeIndex[t]) return t;
+    var a = pipeAlias[t];
+    return (a && pipeIndex && pipeIndex[a]) ? a : null;
+  }
+
   function requestFund(t){
-    if(pipeAsked[t] || !pipeIndex || !pipeIndex[t]) return;
+    var src = seriesOf(t);
+    if(pipeAsked[t] || !src) return;
     pipeAsked[t]=true;
-    fetch('data/holdings/'+encodeURIComponent(t)+'.json')
+    fetch('data/holdings/'+encodeURIComponent(src)+'.json')
       .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
       .then(function(j){
         // records from before the status field: a record with nothing in it counts as not read
@@ -1250,7 +1273,11 @@ AAPL, 2200"></textarea>
           pipeFailed[t]={kind: j.status==='not_covered' ? 'notcovered' : 'error',
                          reason: j.reason || (j.notes||[])[0] || 'the filing could not be read'};
         } else {
-          pipeFunds[t]=fromPipeline(j, t);
+          var f = fromPipeline(j, t);
+          /* Keep the ticker the user typed. If the portfolio came from another
+             share class, say so rather than silently relabelling their holding. */
+          if(src !== t) f.viaSeries = src;
+          pipeFunds[t]=f;
         }
         compute();
       },
@@ -1331,7 +1358,7 @@ AAPL, 2200"></textarea>
         sources[t]={kind:'file', name:fundFiles[t].fundName||''};
         if(pipeFunds[t]) sources[t].secAsOf=pipeFunds[t].asOf;
       } else if(isCommodity(t) && overrides[t]!=='stock' &&
-                !(COMMODITY[t].filesNport && pipeIndex && pipeIndex[t])){
+                !(COMMODITY[t].filesNport && seriesOf(t))){
         // categorised by the hand list, not a filing: the whole value is non-equity
         funds[t]={fundName:'', equities:[], other:[], equityPct:0, otherPct:100, totalPct:100, badRows:0};
         sources[t]={kind:'commodity', name:'', filesNport:COMMODITY[t].filesNport};
@@ -1339,7 +1366,7 @@ AAPL, 2200"></textarea>
         var pf=pipeFunds[t];
         funds[t]=pf;
         sources[t]={kind: pf.noCompanyStock ? 'nostock' : 'sec', name:pf.fundName, asOf:pf.asOf, filed:pf.filed,
-                    unweighted:pf.unweighted, categories:pf.categories};
+                    unweighted:pf.unweighted, categories:pf.categories, viaSeries:pf.viaSeries||null};
       } else {
         if(pipeFailed[t]) sources[t]=Object.assign({name:''}, pipeFailed[t]);
         requestFund(t);
