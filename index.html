@@ -448,7 +448,9 @@ AAPL, 2200"></textarea>
     var pending=[];     // known funds with no file yet: counted nowhere
     var direct=[];      // holdings with no file, treated as held directly
     var unresolved=[];  // holdings whose file could not be read
-    var nonEquity=0;    // dollars inside funds that are cash/bonds/etc
+    var nonEquity=0;    // dollars inside funds that hold company stock but also hold cash/bonds/etc
+    var noStock=0;      // dollars in funds that hold no company stock at all: not company figures, not a gap
+    var noStockCount=0; // how many resolved funds hold no company stock
     var leakage=[];     // funds whose weights do not sum near 100
 
     function add(tick, name, sector, dollars, viaFund){
@@ -468,10 +470,15 @@ AAPL, 2200"></textarea>
         f.equities.forEach(function(e){
           add(e.ticker, e.name, e.sector, h.value*(e.pct/100), h.ticker);
         });
-        nonEquity += h.value*(f.otherPct/100);
-        // any part of the fund not accounted for at all
-        var missing = 100 - f.totalPct;
-        if(missing>0.5) nonEquity += h.value*(missing/100);
+        if(!f.equities.length){
+          noStock += h.value;
+          noStockCount++;
+        } else {
+          nonEquity += h.value*(f.otherPct/100);
+          // any part of the fund not accounted for at all
+          var missing = 100 - f.totalPct;
+          if(missing>0.5) nonEquity += h.value*(missing/100);
+        }
       } else if(f && f.error){
         // a file that cannot be read: counted as held directly, and reported as a gap
         add(h.ticker, "", "", h.value, "direct");
@@ -528,7 +535,8 @@ AAPL, 2200"></textarea>
       top5: top5, hhi: hhi, coverage: coverage,
       dataMissing: !(window.LT_KNOWN_FUNDS && window.LT_SHARE_CLASS_PAIRS),
       fundsUsed: holdings.filter(function(h){return funds[h.ticker] && !funds[h.ticker].error;}).length,
-      directCount: direct.length
+      directCount: direct.length,
+      noStock: noStock, noStockCount: noStockCount
     };
   }
 
@@ -586,6 +594,9 @@ AAPL, 2200"></textarea>
     } else {
       covHtml+='<span class="fig">'+cov.N+'</span> of <span class="fig">'+cov.M+'</span> funds unwrapped '+
         '— <span class="fig">'+pct(cov.X,1)+'</span> of your money looked through.';
+      if(res.noStockCount){
+        covHtml+=' Of those, '+res.noStockCount+(res.noStockCount===1?' holds':' hold')+' no company stock.';
+      }
     }
     if(pendingSorted.length){
       covHtml+='<span class="coverage-sub">Not unwrapped yet: '+pendingSorted.map(function(p){
@@ -611,8 +622,17 @@ AAPL, 2200"></textarea>
           what='SEC filing, <span class="fig">as of '+esc(s.asOf||'unknown')+'</span>'+(s.filed?', filed '+esc(s.filed):'');
           if(s.unweighted) what+='. '+s.unweighted+' holding'+(s.unweighted===1?' has':'s have')+
             ' no weight in the filing, so '+(s.unweighted===1?'it is':'they are')+' left out of company shares';
+        } else if(s.kind==='nostock'){
+          // resolved and read: a plain statement of what the fund holds, not a gap
+          what='SEC filing, <span class="fig">as of '+esc(s.asOf||'unknown')+'</span>'+(s.filed?', filed '+esc(s.filed):'')+
+            '. This fund holds no company stock. It holds '+
+            (s.categories||[]).map(function(c){return esc(c.label)+' '+pct(c.pct,1)+' ('+money(c.value)+')';}).join(', ')+
+            ', all kept out of company figures';
+        } else if(s.kind==='notcovered'){
+          what='not covered by this tool ('+esc(s.reason)+'). Upload its holdings file to unwrap it';
         } else {
-          what='SEC filing could not be loaded, so this fund is not unwrapped';
+          what='SEC filing could not be read ('+esc(s.reason||'unknown reason')+'), so this fund is not unwrapped. '+
+            'Upload its holdings file to unwrap it';
         }
         return '<li><span class="cname">'+esc(t)+'</span> '+label+what+'.</li>';
       }).join('')+'</ul>');
@@ -988,8 +1008,18 @@ AAPL, 2200"></textarea>
     pipeAsked[t]=true;
     fetch('data/holdings/'+encodeURIComponent(t)+'.json')
       .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-      .then(function(j){ pipeFunds[t]=fromPipeline(j, t); compute(); },
-            function(e){ pipeFailed[t]=e.message; compute(); });
+      .then(function(j){
+        // records from before the status field: a record with nothing in it counts as not read
+        var legacyEmpty = (j.status===undefined) && !(j.holdings||[]).length && !((j.non_equity||{}).count);
+        if(j.status==='error' || j.status==='not_covered' || legacyEmpty){
+          pipeFailed[t]={kind: j.status==='not_covered' ? 'notcovered' : 'error',
+                         reason: j.reason || (j.notes||[])[0] || 'the filing could not be read'};
+        } else {
+          pipeFunds[t]=fromPipeline(j, t);
+        }
+        compute();
+      },
+      function(e){ pipeFailed[t]={kind:'error', reason:e.message}; compute(); });
   }
 
   /* A pipeline JSON file, reshaped to match what readFund returns. Every holding is kept. */
@@ -1008,9 +1038,23 @@ AAPL, 2200"></textarea>
     });
     var eq = equities.reduce(function(a,e){return a+e.pct;},0);
     var ot = other.reduce(function(a,e){return a+e.pct;},0);
+    // what a fund with no company stock holds, by SEC asset category, largest first
+    var CATEGORY_LABEL = {DBT:'debt securities', STIV:'money market and short-term holdings',
+      'ABS-MBS':'mortgage-backed securities', 'ABS-CBDO':'collateralized bond obligations',
+      'ABS-O':'other asset-backed securities', DE:'derivatives'};
+    var byCat = {};
+    ((j.non_equity && j.non_equity.rows)||[]).forEach(function(r){
+      var c = r.asset_category || 'other';
+      byCat[c] = byCat[c] || {code:c, label: CATEGORY_LABEL[c] || ('category '+c), pct:0, value:0};
+      byCat[c].pct += Number(r.pct_value)||0;
+      byCat[c].value += Number(r.value_usd)||0;
+    });
+    var categories = Object.keys(byCat).map(function(k){return byCat[k];})
+                       .sort(function(a,b){return b.value-a.value;});
     return {filename:t+'.json', fundName:j.series||'', equities:equities, other:other,
             equityPct:eq, otherPct:ot, totalPct:eq+ot, basis:'weight', badRows:0,
-            asOf:j.as_of||null, filed:j.filed||null, unweighted:unweighted};
+            asOf:j.as_of||null, filed:j.filed||null, unweighted:unweighted,
+            noCompanyStock: equities.length===0, categories:categories};
   }
 
   /* For each held fund: the uploaded file if there is one, otherwise the SEC filing.
@@ -1024,11 +1068,12 @@ AAPL, 2200"></textarea>
         sources[t]={kind:'file', name:fundFiles[t].fundName||''};
         if(pipeFunds[t]) sources[t].secAsOf=pipeFunds[t].asOf;
       } else if(pipeFunds[t]){
-        funds[t]=pipeFunds[t];
-        sources[t]={kind:'sec', name:pipeFunds[t].fundName, asOf:pipeFunds[t].asOf, filed:pipeFunds[t].filed,
-                    unweighted:pipeFunds[t].unweighted};
+        var pf=pipeFunds[t];
+        funds[t]=pf;
+        sources[t]={kind: pf.noCompanyStock ? 'nostock' : 'sec', name:pf.fundName, asOf:pf.asOf, filed:pf.filed,
+                    unweighted:pf.unweighted, categories:pf.categories};
       } else {
-        if(pipeFailed[t]) sources[t]={kind:'failed'};
+        if(pipeFailed[t]) sources[t]=Object.assign({name:''}, pipeFailed[t]);
         requestFund(t);
       }
     });

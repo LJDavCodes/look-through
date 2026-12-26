@@ -6,7 +6,8 @@ failed check when any check fails. The workflow then commits nothing.
 
 Checks:
   1. The new build has fund files at all.
-  2. No more than 25% of funds have no holdings (a failed fund).
+  2. No more than 25% of funds failed to read (status error). Funds with
+     no company stock are not failures.
   3. The fund count has not dropped below the previous build.
   4. Total size has not changed by more than 50% from the previous build.
 
@@ -31,14 +32,24 @@ def fund_files(folder: Path) -> dict[str, Path]:
     return {p.stem: p for p in folder.glob("*.json") if p.name != "manifest.json"}
 
 
+def is_failure(rec: dict) -> bool:
+    """A failed fund is one the pipeline could not read. A fund with no company
+    stock is a correct result, not a failure. Records from before the status
+    field existed count as failed only when they have no holdings and no
+    non-equity rows at all."""
+    if "status" in rec:
+        return rec["status"] == "error"
+    return not rec.get("holdings") and not (rec.get("non_equity") or {}).get("count")
+
+
 def tally(folder: Path) -> tuple[dict[str, Path], list[str], int]:
     files = fund_files(folder)
-    empty = []
+    failed = []
     for ticker, path in files.items():
-        if not json.loads(path.read_text(encoding="utf-8")).get("holdings"):
-            empty.append(ticker)
+        if is_failure(json.loads(path.read_text(encoding="utf-8"))):
+            failed.append(ticker)
     size = sum(p.stat().st_size for p in files.values())
-    return files, empty, size
+    return files, failed, size
 
 
 def main() -> int:
@@ -54,7 +65,7 @@ def main() -> int:
     if n == 0:
         problems.append("no fund files were written")
     elif len(empty) / n > MAX_FAILED_SHARE:
-        problems.append(f"{len(empty)} of {n} funds ({len(empty) / n:.0%}) have no holdings; "
+        problems.append(f"{len(empty)} of {n} funds ({len(empty) / n:.0%}) failed to read; "
                         f"the limit is {MAX_FAILED_SHARE:.0%}")
 
     prev_files, _, prev_size = tally(Path(args.prev))
@@ -73,7 +84,7 @@ def main() -> int:
         print("Nothing was committed. Check the build log before trying again.")
         return 1
 
-    print(f"guard passed: {n} funds, {new_size:,} bytes, {len(empty)} with no holdings")
+    print(f"guard passed: {n} funds, {new_size:,} bytes, {len(empty)} failed to read")
     return 0
 
 

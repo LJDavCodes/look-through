@@ -381,3 +381,16 @@ needed — the ones on GitHub are all under 3 stars.
 - Whether a user will tolerate downloading a holdings file per fund is the real
   product risk, and no amount of code answers it. The first person who tries it
   will.
+
+## Fund coverage findings (2026-12-26)
+
+From the committed build f6e181b, 84 funds, 18 MB.
+
+Three states, shown on the page:
+- Unwrapped: the filing holds company stock.
+- Resolved, no company stock: the filing is read and holds only non-equity rows (bond funds, cash). 11 funds in this build, including BND. Shown plainly, kept out of company figures, not a gap.
+- Not read or not covered: the fund could not be read, or the pipeline cannot cover its type.
+
+GLD: the build found no NPORT-P report ("no NPORT-P report found for this fund"). It is listed as not covered in pipeline/holdings.py (NOT_COVERED), so the monthly run does not retry it. Not yet checked on EDGAR. Confirm there that a commodity trust files no N-PORT before relying on this.
+
+SPLG: the ticker lookup failed (CompanyNotFoundError). edgartools resolves a ticker through SEC's mutual-fund ticker file, then its company ticker file. SPLG is in neither, so the lookup fails. Fix: a line in pipeline/funds.txt can give the series ID after the ticker ("SPLG S000000000"). The series ID is not yet known. Find it on EDGAR for SPLG and add it. Not yet verified: sec.gov is unreachable from the build sandbox, so this needs a run on your Mac or in Actions.

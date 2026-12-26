@@ -38,21 +38,40 @@ EQUITY_CATEGORY = "EC"
 # An LEI is 20 characters of letters and digits. Anything else is treated as missing.
 LEI_RE = re.compile(r"^[A-Z0-9]{20}$")
 
+# Funds the pipeline cannot cover, with the reason. They are not retried each month.
+# Every entry must say what was checked and when.
+NOT_COVERED = {
+    "GLD": ("SPDR Gold Trust is a commodity trust. On 2026-12-26 the pipeline found "
+            "no NPORT-P report for it, so it is not retried. Confirm on EDGAR before relying on this."),
+}
 
-def read_universe(path: Path) -> list[str]:
-    """Fund tickers to build, one per line. Start from data/known-funds.js;
-    those are the funds the page already recognises."""
+# Status of each fund record. The page and the guard both read it.
+#   ok                 holdings found
+#   no_company_stock   a resolved fund whose filing has no company stock (bond, cash)
+#   not_covered        a fund type the pipeline cannot cover; see NOT_COVERED
+#   error              the fund or its filing could not be read; see notes
+
+
+def read_universe(path: Path) -> list[tuple[str, str]]:
+    """Funds to build, one per line: "TICKER" or "TICKER SERIES_ID".
+    The series ID is used for the lookup when a ticker does not resolve
+    (for example SPLG). The ticker is still the key in the output.
+    Start from data/known-funds.js; those are the funds the page already recognises."""
     if not path.exists():
         raise SystemExit(
             f"universe file not found: {path}\n"
-            "One fund ticker per line. Seed it from data/known-funds.js."
+            "One line per fund: TICKER, or TICKER SERIES_ID. Seed it from data/known-funds.js."
         )
     out, seen = [], set()
     for line in path.read_text(encoding="utf-8").splitlines():
-        t = line.split("#", 1)[0].strip().upper()
-        if t and t not in seen:
+        parts = line.split("#", 1)[0].split()
+        if not parts:
+            continue
+        t = parts[0].upper()
+        lookup = parts[1] if len(parts) > 1 else t
+        if t not in seen:
             seen.add(t)
-            out.append(t)
+            out.append((t, lookup))
     return out
 
 
@@ -78,14 +97,16 @@ def _num(x) -> float | None:
     return None if v != v else v
 
 
-def build_one(ticker: str) -> dict:
-    """Fetch one fund's holdings. Returns a record with notes explaining
+def build_one(ticker: str, lookup: str | None = None) -> dict:
+    """Fetch one fund's holdings. Returns a record with a status and notes explaining
     anything missing. Never raises for ordinary data gaps: one bad filing
     must not kill the run."""
     from edgar import Fund
 
     rec = {
         "ticker": ticker,
+        "status": "error",      # set below: ok, no_company_stock, not_covered or error
+        "reason": "",           # plain reason, set for not_covered and error
         "series": "",           # the fund's series name, e.g. the ETF's own name
         "as_of": None,          # the filing's report period, NOT today
         "filed": None,          # the date the SEC received the filing
@@ -97,9 +118,15 @@ def build_one(ticker: str) -> dict:
         "notes": [],
     }
 
+    if ticker in NOT_COVERED:
+        rec["status"] = "not_covered"
+        rec["reason"] = NOT_COVERED[ticker]
+        return rec
+
     try:
-        fund = Fund(ticker)
+        fund = Fund(lookup or ticker)
     except Exception as e:
+        rec["reason"] = f"fund lookup failed: {type(e).__name__}"
         rec["notes"].append(f"fund lookup failed: {type(e).__name__}: {e}")
         return rec
 
@@ -108,9 +135,11 @@ def build_one(ticker: str) -> dict:
         # report object too, so the dates come from the same filing as the holdings.
         report = fund.get_latest_report(form="NPORT-P")
     except Exception as e:
+        rec["reason"] = "filing could not be read"
         rec["notes"].append(f"report unavailable: {type(e).__name__}: {e}")
         return rec
     if report is None:
+        rec["reason"] = "no NPORT-P filing found"
         rec["notes"].append("no NPORT-P report found for this fund")
         return rec
 
@@ -164,8 +193,14 @@ def build_one(ticker: str) -> dict:
 
     ne["value_usd"] = round(ne["value_usd"], 2)
     rec["pct_sum"] = round(pct_total, 4)
-    if not rec["holdings"]:
-        rec["notes"].append("no equity rows in this filing")
+    if rec["holdings"]:
+        rec["status"] = "ok"
+    elif ne["count"]:
+        # resolved and read correctly: the fund simply holds no company stock
+        rec["status"] = "no_company_stock"
+        rec["reason"] = "the filing holds no company stock"
+    else:
+        rec["reason"] = "filing has no investment rows"
     return rec
 
 
@@ -196,10 +231,10 @@ def main() -> int:
     outdir = Path(args.out)
     outdir.mkdir(parents=True, exist_ok=True)
 
-    built, failed = [], []
-    for i, t in enumerate(tickers, 1):
+    built, failed, statuses = [], [], {}
+    for i, (t, lookup) in enumerate(tickers, 1):
         try:
-            rec = build_one(t)
+            rec = build_one(t, lookup)
         except Exception as e:
             print(f"  [{i}/{len(tickers)}] {t}: HARD FAIL {type(e).__name__}: {e}")
             failed.append({"ticker": t, "error": f"{type(e).__name__}: {e}"})
@@ -209,15 +244,17 @@ def main() -> int:
             json.dumps(rec, separators=(",", ":")), encoding="utf-8"
         )
         n = len(rec["holdings"])
-        state = f"{n} holdings" if n else f"{len(rec['notes'])} note(s), no holdings"
+        state = f"{rec['status']}, {n} holdings" + (f" ({rec['reason']})" if rec["reason"] else "")
         print(f"  [{i}/{len(tickers)}] {t}: {state}")
         built.append(t)
+        statuses[rec["status"]] = statuses.get(rec["status"], 0) + 1
         time.sleep(args.sleep)
 
     manifest = {
         "built": len(built),
         "failed": len(failed),
         "failures": failed,
+        "status_counts": statuses,
         "funds": sorted(built),
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "source": "SEC Form NPORT-P via edgartools (MIT)",
