@@ -391,13 +391,41 @@ Three states, shown on the page:
 - Resolved, no company stock: the filing is read and holds only non-equity rows (bond funds, cash). 11 funds in this build, including BND. Shown plainly, kept out of company figures, not a gap.
 - Not read or not covered: the fund could not be read, or the pipeline cannot cover its type.
 
-Ticker to series ID now comes from the SEC's own file, company_tickers_mf.json (about 28,700 fund tickers). The pipeline downloads it on each run and maps each ticker to its series ID. It does not rely on a ticker lookup, which is what failed for SPLG.
+Ticker resolution is two steps, and both are load-bearing. The pipeline tries
+the SEC's own file, `company_tickers_mf.json` (about 28,700 fund tickers), for
+a series ID. **If the ticker is not in that file it falls back to the direct
+ticker lookup.** The fallback is not a nicety: see below.
 
-Not covered by this source. A ticker absent from that file gets status not_covered, with a plain reason. The page reads it as "not covered by this tool" and offers a file upload, not an error. Examples:
-- SPY: a unit investment trust. Not in the SEC list, so no N-PORT here.
-- GLD: a commodity trust. Not in the SEC list, so no N-PORT here.
-- SPLG: missing from the SEC list, though its sibling funds in SPDR Series Trust (CIK 1064642) are present. A gap in the SEC's file, not a fund type. Stays not covered until the SEC adds it.
+**Absence from the SEC file does not mean the fund is uncoverable.** This was
+got wrong once and shipped as a regression, so it is written down.
 
-Reported by the project owner from the SEC file, 2026-12-26: SPLG, GLD and SPY are absent. Not re-checked from the build sandbox, because sec.gov is blocked there. The download and mapping run on your Mac or in Actions. The series mapping test uses a local copy and a mock fund client.
+On 2026-12-26 the mapping file was made the sole route, replacing the ticker
+lookup. The reasoning was that SPY and MDY are absent from the file, therefore
+N-PORT could not cover them. The build disproved it: SPY went 503 holdings to
+0, MDY 400 to 0, exactly the 903-row drop in that run. Both had been resolving
+by ticker and returning full holdings all along. The change fixed nothing and
+broke two funds, one of them among the most widely held ETFs there is.
 
-Open: a series ID passed to edgartools has not yet been tested against a live fund. If a mapped fund fails to resolve by series ID, that will show as status error with the message in its notes.
+Fixed in d2ec9df by making the file a first try and the ticker lookup a
+fallback. The following build matched the committed data exactly: 84 funds,
+82,686 rows, no fund losing a single row.
+
+**Verified status of the awkward cases, from real builds:**
+
+- **SPY** — covered. 503 holdings, resolved through the ticker fallback.
+  A unit investment trust and absent from the SEC file, and covered anyway.
+- **MDY** — covered. 400 holdings, same route.
+- **GLD** — not covered. "no NPORT-P report found for this fund". A commodity
+  trust, not a registered investment company, so it files no N-PORT. This one
+  is genuinely structural; do not keep retrying it.
+- **SPLG** — not covered. `CompanyNotFoundError` from both routes. Absent from
+  the SEC file although every sibling in SPDR Series Trust (CIK 1064642) is
+  present, so it looks like a gap in the SEC's data rather than a fund type.
+
+A fund that resolves by neither route gets status `not_covered` with a plain
+reason, and the page offers a file upload rather than showing an error.
+
+**Rule for anyone changing resolution again:** run the build without committing
+and compare per-fund holding counts against the committed data. No fund may
+lose rows. The per-fund counts are printed in the build log, so this needs no
+artifact download. SPY is the pinned regression case.
