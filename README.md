@@ -19,10 +19,16 @@ diversified index funds. It is:
 
 ## Use it
 
-1. Open `index.html`.
-2. Enter your holdings, one per line: `VOO, 14000`
-3. Download each fund's holdings file from its issuer and drop it in.
-4. Press Unwrap.
+Open the live page: https://ljdavcodes.github.io/look-through/
+
+The page must be served from that web address. It does not work when opened
+as a file from your disk: the search cannot load its index. The paste box
+still works from a file.
+
+1. Search for a fund or company, then enter its dollar value, like `14000`.
+   Or press "or paste a list" and enter one per line: `VOO, 14000`
+2. Download each fund's holdings file from its issuer and drop it in.
+3. Results update as you type.
 
 Any fund you don't supply a file for is reported as unresolved, never guessed.
 

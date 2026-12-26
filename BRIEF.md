@@ -415,9 +415,11 @@ fallback. The following build matched the committed data exactly: 84 funds,
 - **SPY** — covered. 503 holdings, resolved through the ticker fallback.
   A unit investment trust and absent from the SEC file, and covered anyway.
 - **MDY** — covered. 400 holdings, same route.
-- **GLD** — not covered. "no NPORT-P report found for this fund". A commodity
-  trust, not a registered investment company, so it files no N-PORT. This one
-  is genuinely structural; do not keep retrying it.
+- **GLD** — permanently uncoverable. SPDR Gold Trust (CIK 1222333) has zero
+  N-PORT filings ever. It files 10-K, 10-Q, 8-K, FWP and 424I as an operating
+  company, not a registered investment company. Confirmed on EDGAR by the
+  project owner. `pipeline/holdings.py` lists it in `PERMANENTLY_UNCOVERABLE`,
+  so the monthly run skips it without a lookup. Do not retry it.
 - **SPLG** — not covered. `CompanyNotFoundError` from both routes. Absent from
   the SEC file although every sibling in SPDR Series Trust (CIK 1064642) is
   present, so it looks like a gap in the SEC's data rather than a fund type.

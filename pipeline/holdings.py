@@ -50,6 +50,13 @@ SERIES_MAP_URL = "https://www.sec.gov/files/company_tickers_mf.json"
 #                      has no holdings for it. Not retried as an error.
 #   error              the fund or its filing could not be read; see notes
 
+# Funds confirmed on EDGAR as never filing N-PORT. They are skipped before any
+# lookup, so the monthly run does not retry them.
+PERMANENTLY_UNCOVERABLE = {
+    "GLD": ("SPDR Gold Trust (CIK 1222333) has no N-PORT filings. It files 10-K, 10-Q, "
+            "8-K, FWP and 424I as an operating company, not as a registered investment company."),
+}
+
 NOT_COVERED_REASON = (
     "not in the SEC's fund ticker list, so this source has no holdings for it. "
     "Commodity trusts such as GLD and unit investment trusts such as SPY file no N-PORT, "
@@ -145,6 +152,11 @@ def build_one(ticker: str, series_id: str | None = None) -> dict:
         "notes": [],
     }
 
+    if ticker in PERMANENTLY_UNCOVERABLE:
+        rec["status"] = "not_covered"
+        rec["reason"] = PERMANENTLY_UNCOVERABLE[ticker]
+        return rec
+
     # The SEC's fund list is tried first, then the direct ticker lookup. The list is
     # a supplement: it does not remove a fund that the ticker lookup can still find.
     # SPY and MDY are unit investment trusts, absent from the list, and resolve by ticker.
@@ -182,6 +194,10 @@ def build_one(ticker: str, series_id: str | None = None) -> dict:
 
     general = getattr(report, "general_info", None)
     rec["series"] = _text(getattr(general, "series_name", None)) or ""
+    if not rec["series"]:
+        # Some funds (unit investment trusts such as SPY and MDY) file no series name.
+        # The fund's entity name is the next best name; the ticker is the last resort.
+        rec["series"] = _text(getattr(fund, "name", None)) or ""
     rec["as_of"] = _text(getattr(report, "reporting_period", None))
     filing = getattr(report, "filing", None)
     rec["filed"] = _text(getattr(filing, "filing_date", None))
