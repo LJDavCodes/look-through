@@ -410,6 +410,13 @@ Fixed in d2ec9df by making the file a first try and the ticker lookup a
 fallback. The following build matched the committed data exactly: 84 funds,
 82,686 rows, no fund losing a single row.
 
+**Commodity products are a hand-maintained list**, `data/commodity-funds.js`.
+They count as non-equity and hold no company stock. The page says the label
+comes from that list and not from a filing. Which commodity each holds is left
+out: it drifts and changes no figure. The trusts and pools on the list file no
+N-PORT. PDBC is a registered fund and does file it, so the page uses its filing
+if the pipeline ever builds one. An uploaded file always wins.
+
 **Verified status of the awkward cases, from real builds:**
 
 - **SPY** — covered. 503 holdings, resolved through the ticker fallback.

@@ -233,6 +233,7 @@ AAPL, 2200"></textarea>
 
 <script src="data/known-funds.js"></script>
 <script src="data/share-classes.js"></script>
+<script src="data/commodity-funds.js"></script>
 <script>
 (function(){
   "use strict";
@@ -457,6 +458,10 @@ AAPL, 2200"></textarea>
      overrides: ticker -> 'fund' | 'stock', set by the correction boxes. */
   var KNOWN_FUNDS = {};
   (window.LT_KNOWN_FUNDS || []).forEach(function(t){ KNOWN_FUNDS[t] = true; });
+  /* commodity products, from a hand-maintained list: funds with no company stock */
+  var COMMODITY = window.LT_COMMODITY_FUNDS || {};
+  function isCommodity(t){ return Object.prototype.hasOwnProperty.call(COMMODITY, t); }
+  Object.keys(COMMODITY).forEach(function(t){ KNOWN_FUNDS[t] = true; });
   /* US mutual fund tickers are five letters ending in X. The list cannot keep up with
      every fund, so this pattern also counts as a fund. See data/known-funds.js. */
   var MUTUAL_FUND_TICKER = /^[A-Z]{4}X$/;
@@ -559,7 +564,7 @@ AAPL, 2200"></textarea>
       total: total, companies: list, sectors: sectorList, overlaps: overlaps,
       unresolved: unresolved, pending: pending, direct: direct, nonEquity: nonEquity, leakage: leakage,
       top5: top5, hhi: hhi, coverage: coverage,
-      dataMissing: !(window.LT_KNOWN_FUNDS && window.LT_SHARE_CLASS_PAIRS),
+      dataMissing: !(window.LT_KNOWN_FUNDS && window.LT_SHARE_CLASS_PAIRS && window.LT_COMMODITY_FUNDS),
       fundsUsed: holdings.filter(function(h){return funds[h.ticker] && !funds[h.ticker].error;}).length,
       directCount: direct.length,
       noStock: noStock, noStockCount: noStockCount
@@ -643,6 +648,7 @@ AAPL, 2200"></textarea>
           ? (r.secAsOf ? 'your uploaded file, no date (SEC filing as of <span class="fig">'+esc(r.secAsOf)+'</span>)'
                        : 'your uploaded file, no date')
           : (r.kind==='sec'||r.kind==='nostock') ? '<span class="fig">'+esc(r.asOf||'unknown')+'</span>'
+          : r.kind==='commodity' ? 'no filing, from a hand-maintained list'
           : 'not read';
         h.push('<tr><td><span class="cname">'+esc(r.t)+'</span> '+esc(r.name)+'</td>'+
           '<td class="num fig">'+money(r.value)+'</td><td class="num fig">'+pct(r.share,1)+'</td><td>'+asOf+'</td></tr>');
@@ -668,6 +674,11 @@ AAPL, 2200"></textarea>
             '. This fund holds no company stock. It holds '+
             (s.categories||[]).map(function(c){return esc(c.label)+' '+pct(c.pct,1)+' ('+money(c.value)+')';}).join(', ')+
             ', all kept out of company figures';
+        } else if(s.kind==='commodity'){
+          what='commodity product. This comes from a hand-maintained list in this tool, not from an SEC filing. '+
+            'It holds no company stock, so its value counts as non-equity';
+          if(!s.filesNport) what+='. Commodity trusts and pools are not registered investment companies, '+
+            'so they file no N-PORT';
         } else if(s.kind==='notcovered'){
           what='not covered by this tool ('+esc(s.reason)+'). Upload its holdings file to unwrap it';
         } else {
@@ -720,10 +731,12 @@ AAPL, 2200"></textarea>
        The hero understates the true figure when one of these is present, so they render above it. */
     /* the hero is never a directly held company, so a direct holding does not move the gap above it */
     var major = !!((res.unmatchedFiles && res.unmatchedFiles.length) || res.unresolved.length || res.pending.length || res.dataMissing);
-    if(res.nonEquity>0.005*total){
-      gaps.push('<strong>'+money(res.nonEquity)+' is non-equity: not company stock.</strong>'+
-        'Non-equity means cash, bonds, futures and similar positions inside your funds, or parts of a fund '+
-        'its file did not account for. It is excluded from every company and sector row. Those percentages '+
+    // cash and bonds inside equity funds, plus whole funds that hold no company stock
+    var outside = res.nonEquity + res.noStock;
+    if(outside>0.005*total){
+      gaps.push('<strong>'+money(outside)+' is non-equity: not company stock.</strong>'+
+        'Non-equity means cash, bonds, commodities, futures and similar positions inside your funds, whole '+
+        'funds with no company stock, or parts of a fund its file did not account for. It is excluded from every company and sector row. Those percentages '+
         'are still measured against your full '+money(total)+', so they add up to less than 100%.');
     }
     if(res.leakage.length){
@@ -1111,6 +1124,15 @@ AAPL, 2200"></textarea>
         searchIndex = (j.entries||[]).map(function(e){
           return {t:e.t, n:e.n, k:e.k, U:String(e.n).toUpperCase()};
         });
+        // listed commodity products, found by ticker and never named by what they hold
+        var have = {};
+        searchIndex.forEach(function(e){
+          have[e.t]=true;
+          if(isCommodity(e.t) && e.n===e.t){ e.n='Commodity product'; e.U='COMMODITY PRODUCT'; }
+        });
+        Object.keys(COMMODITY).forEach(function(t){
+          if(!have[t]) searchIndex.push({t:t, n:'Commodity product', k:'fund', U:'COMMODITY PRODUCT'});
+        });
         if(findEl.value) renderSuggest(findEl.value);
       }, function(e){
         setStatus('Search could not load ('+e.message+'). Use "or paste a list" below.');
@@ -1280,6 +1302,11 @@ AAPL, 2200"></textarea>
         funds[t]=fundFiles[t];
         sources[t]={kind:'file', name:fundFiles[t].fundName||''};
         if(pipeFunds[t]) sources[t].secAsOf=pipeFunds[t].asOf;
+      } else if(isCommodity(t) && overrides[t]!=='stock' &&
+                !(COMMODITY[t].filesNport && pipeIndex && pipeIndex[t])){
+        // categorised by the hand list, not a filing: the whole value is non-equity
+        funds[t]={fundName:'', equities:[], other:[], equityPct:0, otherPct:100, totalPct:100, badRows:0};
+        sources[t]={kind:'commodity', name:'', filesNport:COMMODITY[t].filesNport};
       } else if(pipeFunds[t]){
         var pf=pipeFunds[t];
         funds[t]=pf;

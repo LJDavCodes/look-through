@@ -33,6 +33,7 @@ global.window = {};
 // the fund list and share-class list are separate data files, loaded as the page loads them
 eval(fs.readFileSync(path.join(ROOT, 'data', 'known-funds.js'), 'utf8'));
 eval(fs.readFileSync(path.join(ROOT, 'data', 'share-classes.js'), 'utf8'));
+eval(fs.readFileSync(path.join(ROOT, 'data', 'commodity-funds.js'), 'utf8'));
 global.FileReader = function(){};
 
 eval(code);
