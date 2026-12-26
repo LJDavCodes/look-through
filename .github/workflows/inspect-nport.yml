@@ -1,0 +1,25 @@
+name: Inspect N-PORT bulk dataset (manual)
+
+# One-off look at the SEC's quarterly N-PORT structured dataset, which carries
+# fund-level net assets for every registered fund. That is the objective basis
+# for choosing which funds to build, instead of a third-party AUM table or a
+# judgement call about which issuers count.
+#
+# Reports only. Writes nothing, commits nothing.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Inspect
+        env:
+          SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
+        run: python3 pipeline/inspect_nport_bulk.py
