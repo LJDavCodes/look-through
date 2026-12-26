@@ -1,0 +1,58 @@
+name: Choose the fund universe (manual)
+
+# Ranks every registered fund by NET_ASSETS from the SEC's quarterly N-PORT
+# dataset and writes pipeline/funds.txt. Objective, from the filings, with no
+# third-party AUM table involved.
+#
+# Reports by default. Tick commit to write the list to main. It does NOT build
+# holdings — run "Build SEC holdings (manual)" after, and expect the size guard
+# to need a reason, since a larger universe is a deliberate size change.
+
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: 'How many series to include'
+        required: true
+        default: '500'
+      commit:
+        description: 'Commit the new funds.txt and alias map to main'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  choose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Choose
+        env:
+          SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
+        run: python3 pipeline/make_universe.py --count "${{ github.event.inputs.count }}"
+
+      - name: Show what changed
+        run: |
+          echo "tickers: $(grep -vc '^#\|^$' pipeline/funds.txt)"
+          echo "aliases: $(python3 -c "import json;print(len(json.load(open('pipeline/series_aliases.json'))))")"
+          git --no-pager diff --stat
+
+      - name: Commit if asked
+        if: ${{ github.event.inputs.commit == 'true' }}
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add pipeline/funds.txt pipeline/series_aliases.json
+          if git diff --staged --quiet; then
+            echo "No change."
+          else
+            git commit -m "universe: top ${{ github.event.inputs.count }} series by net assets"
+            git push
+          fi
