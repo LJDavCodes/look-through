@@ -68,9 +68,10 @@ cost in this project.
 **Run `/clear` between tasks.** This file carries the durable context, so the
 chat history does not need to. Finish the parser, clear, start the pipeline.
 
-**Model routing.** Opus for architecture and parser logic, where silent bugs are
-the real risk. Sonnet for the pipeline and UI work, where this file already says
-what to do. `model: haiku` for simple subagents.
+**Model routing.** Before starting a task, state which model it needs. If the
+current model is lower than that, stop and ask the user to switch. Haiku for
+builds, logs and mechanical edits. Sonnet for UI and data wiring. Opus for parser
+and resolution logic, where a silent wrong answer is possible.
 
 **Push verbose work to subagents** so test output stays out of the main context.
 

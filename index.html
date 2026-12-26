@@ -635,6 +635,20 @@ AAPL, 2200"></textarea>
     h.push(covHtml);
 
     /* where each fund's numbers came from, and how old they are */
+    if(res.fundRows && res.fundRows.length){
+      h.push('<table><thead><tr><th scope="col">Fund</th><th scope="col" class="num">Your value</th>'+
+        '<th scope="col" class="num">Share</th><th scope="col">Figures as of</th></tr></thead><tbody>');
+      res.fundRows.forEach(function(r){
+        var asOf = r.kind==='file'
+          ? (r.secAsOf ? 'your uploaded file, no date (SEC filing as of <span class="fig">'+esc(r.secAsOf)+'</span>)'
+                       : 'your uploaded file, no date')
+          : (r.kind==='sec'||r.kind==='nostock') ? '<span class="fig">'+esc(r.asOf||'unknown')+'</span>'
+          : 'not read';
+        h.push('<tr><td><span class="cname">'+esc(r.t)+'</span> '+esc(r.name)+'</td>'+
+          '<td class="num fig">'+money(r.value)+'</td><td class="num fig">'+pct(r.share,1)+'</td><td>'+asOf+'</td></tr>');
+      });
+      h.push('</tbody></table>');
+    }
     if(res.pipeError) h.push('<p class="note">'+esc(res.pipeError)+'</p>');
     if(res.sources && Object.keys(res.sources).length){
       h.push('<ul class="sources">'+Object.keys(res.sources).sort().map(function(t){
@@ -1333,6 +1347,14 @@ AAPL, 2200"></textarea>
     holdings.forEach(function(h){ held[h.ticker]=true; });
     res.unmatchedFiles = fileNames.filter(function(f){ return !held[f.ticker]; });
     res.filesSupplied = fileNames.length;
+    // one row per fund that was unwrapped: its value, its share, and the date its figures are from
+    res.fundRows = holdings.filter(function(h){ var f=eff.funds[h.ticker]; return f && !f.error; })
+      .map(function(h){
+        var s = eff.sources[h.ticker] || {};
+        return {t:h.ticker, name:s.name||'', value:h.value,
+                share: res.total ? h.value/res.total*100 : 0,
+                kind:s.kind, asOf:s.asOf||'', secAsOf:s.secAsOf||''};
+      });
 
     render(res, lastFunds, problems);
     renderChecklist(holdings);
