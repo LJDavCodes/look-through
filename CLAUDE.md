@@ -104,9 +104,13 @@ two different header layouts.
   See BRIEF.md "Fund universe".
 - **56 of the 514 funds hold other funds**, and 55 more hold some. Their child
   funds are no longer counted as companies, and the weight is reported above
-  the numbers; they are not yet unwrapped. Unwrapping needs LEI -> series ->
-  ticker, and a per-fund file stores neither its own LEI nor its series id:
-  its `series` field is the series *name*. See BRIEF.md "Fund-of-funds".
+  the numbers; they are not yet unwrapped. Measured: Vanguard target-date
+  funds *can* be unwrapped, but only by building children by `SERIES_ID`,
+  since those children file N-PORT and have no ticker. Fidelity Freedom funds
+  cannot be unwrapped at all: their children are reported at the registrant
+  level, naming an umbrella trust rather than one portfolio. About 60% of
+  unresolved child weight cannot be joined on any key. See BRIEF.md
+  "Fund-of-funds" and "Can a fund-of-funds be unwrapped?".
 - **Issuer holdings files are not a reliable input.** Checked directly on
   2026-12-25: only iShares publishes a downloadable holdings CSV on its fund
   pages. State Street gates holdings behind a terms agreement requiring the

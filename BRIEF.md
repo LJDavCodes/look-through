@@ -378,6 +378,55 @@ fixture result.
 `scripts/served.py` asserts all of it, including the two exact strings the bug
 produced.
 
+## Can a fund-of-funds be unwrapped? Measured 2026-12-26
+
+The join key exists: `FUND_REPORTED_INFO.tsv` in the quarterly N-PORT dataset
+carries `SERIES_ID` and `SERIES_LEI` together. Chaining it with
+`company_tickers_mf.json` (ticker -> seriesId) gives LEI -> a ticker we hold.
+13,159 LEIs map; 329 reach a file we hold.
+
+That is not enough on its own: 50 of 56 fund-of-funds still have 20% or more
+of their weight unresolved. The reason splits three ways, and they need
+different answers.
+
+**1. The child files N-PORT but has no ticker. Fixable, and worth it.**
+57 rows, 1,575 weight points. The largest single unresolved child in the whole
+universe is *Vanguard Morningstar Total Stock Market Index Fund* at 538 points,
+with *Vanguard Total International Stock Index Fund* at 360. Their LEIs *are*
+series LEIs, so the funds file N-PORT; they simply have no entry in the SEC
+ticker file, because they are internal classes held inside other Vanguard
+funds rather than sold to the public.
+
+The universe is built from tickers, so a fund with no ticker can never enter
+it however far the ranking is extended. **Unwrapping these means building by
+`SERIES_ID`, not by ticker.** That is a bounded change: it would unwrap the
+Vanguard target-date and LifeStrategy families, which already resolve between
+8.4% and 51.6% and whose entire remainder is a handful of these classes:
+VTINX, VTWNX, VTTVX, VTHRX, VSMGX, VTTHX, VFORX, VASGX, VTIVX, VFIFX, VTTSX,
+VLXVX, VFFVX. Those are among the most widely held funds in US retirement
+accounts.
+
+**2. The child is reported at the registrant level. Not fixable.**
+298 rows, 1,664 weight points, and almost all of it is Fidelity: *Fidelity
+Salem Street Trust* 564 points, *Fidelity Concord Street Trust* 383, *Fidelity
+Investment Trust* 243, plus *MASTER INVESTMENT PORTFOLIO* 100. These LEIs are
+not series LEIs at all. They name an umbrella trust holding dozens of series,
+so there is no single portfolio to resolve to, however many funds get built.
+The Fidelity Freedom funds (FFFEX, FDTKX, FCTKX, FFFFX, FFFGX, FFFHX, FFPCX)
+are unwrappable for this reason and will stay that way. Reporting them as not
+unwrapped, with their children named, is the permanent answer, not a stopgap.
+
+**3. The child carries no LEI at all.** 240 rows, 1,164 points. Nothing to
+join on. Name matching is the only route and is not worth the risk of a wrong
+company.
+
+**Conclusion.** Do not build general fund-of-funds unwrapping. Build by series
+id for the Vanguard families, where the data supports it and the funds are
+widely held, and leave the rest reported honestly as not unwrapped. Roughly
+60% of the unresolved weight cannot be joined at all, so a feature that
+claimed to unwrap fund-of-funds generally would be claiming more than the
+filings support.
+
 ## Open gap: LEI is carried but not used
 
 `pipeline/holdings.py` reads `lei` from N-PORT and writes it into its output.
