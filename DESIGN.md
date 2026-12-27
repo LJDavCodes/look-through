@@ -137,6 +137,18 @@ Tables carry hairline row rules and no outer container, no shadow, no radius.
 A weight bar sits under each figure in `--mark`, 3px, no rounding, scaled to the
 largest value in that table.
 
+## Polish, added 2026-12-27
+
+An Apple-style pass, inside the rules above.
+
+- The headline is the sentence "See what you actually own.", 3.5rem on desktop.
+  The product name is a small wordmark above it.
+- The hero figure is 7rem on desktop, 4.25rem on a phone. This replaces 4.2rem.
+- Controls (inputs, buttons, the drop zone) have a 10 to 12px radius on white.
+  Tables and findings stay hairline, with no radius, card or shadow.
+- Uploading a fund file is folded into one disclosure line. Most funds load
+  from SEC filings without it.
+
 ## Motion
 
 One moment, on first result only: the hero's corrected figure counts up from the
