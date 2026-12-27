@@ -110,27 +110,52 @@ def main():
                 lei_to_series.setdefault(lei, sid)
     print(f"  distinct LEIs mapped: {len(lei_to_series)}")
 
-    # 3. Turn that into LEI -> a ticker we hold, then measure real coverage.
+    # 3. Turn that into LEI -> a ticker we hold.
+    #
+    # The per-fund files do NOT carry a series id: their "series" field is the
+    # series NAME ("VANGUARD TARGET RETIREMENT 2060 FUND"). An earlier version
+    # of this probe joined that against SERIES_ID and got zero matches, which
+    # looked like "nothing can be unwrapped" and was really a key mismatch.
+    #
+    # The series id comes from the SEC's own ticker file instead, which
+    # holdings.py already uses: ticker -> seriesId there, seriesId -> LEI here.
+    identity = os.environ["SEC_IDENTITY"]
+    req = urllib.request.Request(
+        "https://www.sec.gov/files/company_tickers_mf.json",
+        headers={"User-Agent": identity})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        mf = json.load(r)
+    rows = mf["data"] if isinstance(mf, dict) and "data" in mf else []
+    fields = [f.lower() for f in (mf.get("fields") or [])]
+    try:
+        i_tick, i_series = fields.index("symbol"), fields.index("seriesid")
+    except ValueError:
+        i_tick = i_series = None
+        print(f"  unexpected ticker-file fields: {fields}")
     series_to_ticker = {}
-    for p in D.glob("*.json"):
-        if p.name == "manifest.json":
-            continue
-        try:
-            j = json.loads(p.read_text())
-        except ValueError:
-            continue
-        if j.get("series"):
-            series_to_ticker.setdefault(j["series"], p.stem)
-    print(f"  series we hold a file for: {len(series_to_ticker)}")
+    if i_tick is not None:
+        for row in rows:
+            sid, tk = str(row[i_series]).strip(), str(row[i_tick]).strip().upper()
+            if sid and tk:
+                series_to_ticker.setdefault(sid, tk)
+    print(f"  seriesId -> ticker pairs from the SEC ticker file: {len(series_to_ticker)}")
 
-    resolvable = {lei: series_to_ticker[s] for lei, s in lei_to_series.items()
-                  if s in series_to_ticker}
+    have_file = {p.stem for p in D.glob("*.json")} - {"manifest"}
+    print(f"  fund files we hold: {len(have_file)}")
+
+    resolvable = {}
+    for lei, sid in lei_to_series.items():
+        tk = series_to_ticker.get(sid)
+        if tk and tk in have_file:
+            resolvable[lei] = tk
     print(f"  LEIs that resolve to a file we hold: {len(resolvable)}")
 
     FUNDWORDS = re.compile(
         r"\b(fund|etf|index|portfolio|trust|ishares|vanguard|schwab|spdr|"
         r"institutional|investor|admiral|select|series)\b", re.I)
 
+    if not resolvable:
+        print("\nNo child LEI reaches a fund we hold; the table below would be all zeros.")
     print("\nweight resolved per fund-of-funds, using the LEI map")
     print(f'{"parent":8} {"kids":>5} {"wt have":>8} {"wt miss":>8}  biggest unresolved')
     rows = []
