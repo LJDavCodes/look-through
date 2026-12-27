@@ -123,6 +123,26 @@
   td{padding:10px 14px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top}
   th.num,td.num{text-align:right;font-family:var(--mono);font-size:.875rem;font-variant-numeric:tabular-nums}
   .bar{display:block;height:3px;background:var(--mark);margin-top:6px}
+  /* A sector opens into the companies inside it. Same hairline rules as a
+     table row, so opening one reads as the table growing rather than a panel
+     appearing. No card, no radius, no shadow: DESIGN.md "Layout". */
+  tr.open-row>td{border-bottom:0;padding-bottom:0}
+  tr.kids>td{padding:0 14px 10px 0;border-bottom:1px solid var(--rule)}
+  tr.kids table{margin:2px 0 0;font-size:.875rem}
+  tr.kids td{border-bottom:0;padding:4px 14px 4px 0;color:var(--ink-soft)}
+  tr.kids td:first-child{padding-left:18px}
+  tr.kids .co{color:var(--ink)}
+  button.disclose{
+    all:unset;cursor:pointer;display:inline-flex;align-items:baseline;gap:.45rem;
+    color:var(--ink);
+  }
+  button.disclose:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  button.disclose .count{color:var(--ink-soft);font-size:.8125rem}
+  /* The marker is a plain glyph, not an arrow appended to a link: DESIGN.md
+     bans arrow glyphs on links and buttons, and this is a disclosure control. */
+  button.disclose .mk{
+    font-family:var(--mono);font-size:.75rem;color:var(--ink-soft);width:.8em;display:inline-block;
+  }
   .combo{color:var(--ink-soft);font-size:.8125rem}
 
   .foot{margin-top:3.5rem;padding-top:1.25rem;border-top:1px solid var(--rule);font-size:.875rem;color:var(--ink-soft)}
@@ -981,13 +1001,39 @@ AAPL, 2200"></textarea>
     h.push('<h2>Sector exposure</h2>');
     h.push('<p class="lede">By what the companies are, not what the funds are called.</p>');
     var maxS= res.sectors.length? res.sectors[0].pct : 1;
+    /* Each sector opens into the companies inside it. A sector weight is the
+       one figure on this page a reader is most likely to doubt, and the answer
+       to "which companies make that 56.7%?" is already computed. */
+    var bySector={};
+    res.companies.forEach(function(c){
+      var k=c.sector||'Unclassified';
+      (bySector[k]=bySector[k]||[]).push(c);
+    });
     h.push('<table><thead><tr><th scope="col">Sector</th><th scope="col" class="num">Weight</th>'+
       '<th scope="col" class="num">Value</th></tr></thead><tbody>');
-    res.sectors.forEach(function(s){
-      h.push('<tr><td data-label="Sector">'+esc(s.sector)+'</td>'+
+    res.sectors.forEach(function(s,si){
+      var kids=(bySector[s.sector]||[]).slice().sort(function(a,b){return b.pct-a.pct;});
+      var id='sec'+si;
+      var label=kids.length ? '<button type="button" class="disclose" aria-expanded="false" '+
+            'aria-controls="'+id+'" data-sec="'+si+'"><span class="mk" aria-hidden="true">+</span>'+
+            esc(s.sector)+' <span class="count">'+kids.length+' compan'+(kids.length===1?'y':'ies')+
+            '</span></button>'
+          : esc(s.sector);
+      h.push('<tr'+(kids.length?' class="open-row"':'')+'><td data-label="Sector">'+label+'</td>'+
         '<td class="num" data-label="Weight">'+pct(s.pct)+
           '<span class="bar" style="width:'+barW(s.pct,maxS)+'%"></span></td>'+
         '<td class="num" data-label="Value">'+money(s.dollars)+'</td></tr>');
+      if(kids.length){
+        h.push('<tr class="kids" id="'+id+'" hidden><td colspan="3"><table><tbody>');
+        kids.slice(0,12).forEach(function(c){
+          h.push('<tr><td><span class="co">'+esc(c.ticker||c.name||'')+'</span> '+esc(c.name||'')+'</td>'+
+            '<td class="num">'+pct(c.pct)+'</td><td class="num">'+money(c.dollars)+'</td></tr>');
+        });
+        if(kids.length>12){
+          h.push('<tr><td colspan="3">and '+(kids.length-12)+' more in this sector</td></tr>');
+        }
+        h.push('</tbody></table></td></tr>');
+      }
     });
     h.push('</tbody></table>');
     h.push('<details class="how"><summary>How this was calculated</summary>'+
@@ -999,6 +1045,20 @@ AAPL, 2200"></textarea>
 
     var out=document.getElementById('out');
     out.innerHTML=h.join('');
+
+    /* Open a sector into its companies. Delegated, because the table is
+       rewritten on every keystroke. No transition: DESIGN.md allows one
+       animated moment on the page and the hero already has it. */
+    out.addEventListener('click', function(ev){
+      var b = ev.target.closest && ev.target.closest('button.disclose');
+      if(!b) return;
+      var box = document.getElementById(b.getAttribute('aria-controls'));
+      if(!box) return;
+      var open = b.getAttribute('aria-expanded')==='true';
+      b.setAttribute('aria-expanded', open?'false':'true');
+      b.querySelector('.mk').textContent = open?'+':'\u2212';
+      box.hidden = open;
+    });
 
     /* one count-up, on the first result only: shown figure to true figure */
     if(anim && !render.played){
