@@ -1,0 +1,25 @@
+name: Probe sector sources (manual)
+
+# Sector exposure is empty: N-PORT carries no classification, so every fund
+# produces one "Unclassified" row. The SEC assigns each filer an SIC code.
+# This measures whether SIC reaches enough of our companies, by weight rather
+# than by count, and whether the mapping produces a believable split.
+#
+# Reports only. Writes nothing, commits nothing.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Probe
+        env:
+          SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
+        run: python3 pipeline/probe_sectors.py
