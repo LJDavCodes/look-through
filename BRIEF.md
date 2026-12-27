@@ -427,6 +427,36 @@ widely held, and leave the rest reported honestly as not unwrapped. Roughly
 claimed to unwrap fund-of-funds generally would be claiming more than the
 filings support.
 
+## Sector exposure is empty for every pipeline fund
+
+Found 2026-12-26 while making sectors expandable. A two-fund portfolio of VOO
+and QQQM produces **one sector: "Unclassified", 517 companies**. Checked across
+60 funds and 17,175 holding rows: every row carries exactly `ticker`, `name`,
+`lei`, `pct_value`, and **zero rows carry a sector**.
+
+N-PORT does not classify holdings by sector. It has an asset category (EC, DBT,
+STIV) which says stock versus bond, not technology versus healthcare. So sector
+exposure only works for funds whose issuer file was uploaded with a sector
+column, which is the minority path now that 2,000 tickers resolve automatically.
+
+This matters more than it first looks:
+
+- README's headline example is "**56.7% Information Technology**", and the tool
+  cannot produce that for any fund it covers itself.
+- Sector concentration is the most screenshot-able output and the most likely
+  reason someone shares the tool.
+- The section currently renders a single Unclassified row, which looks broken
+  rather than looking like a gap.
+
+Sector data has to come from somewhere else. It is a ticker-to-sector mapping,
+roughly 12,100 companies in the search index, and it is static enough to ship
+as a data file. SEC `submissions` carries an SIC code per filer, which is a real
+classification and free, though SIC is not GICS and maps coarsely. Deciding the
+source is the open question; the page is already built to display it.
+
+Until then the section should say plainly that sector data is not available for
+these funds, rather than showing everything as Unclassified.
+
 ## Open gap: LEI is carried but not used
 
 `pipeline/holdings.py` reads `lei` from N-PORT and writes it into its output.

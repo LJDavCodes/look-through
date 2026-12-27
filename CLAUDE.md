@@ -118,4 +118,7 @@ two different header layouts.
   characteristics and sector weights but no holdings file and no export.
   Do not write Vanguard or State Street parsers; there is nothing to parse.
   See BRIEF.md "Holdings source" for what replaces them.
+- **Sector exposure is empty for every pipeline fund.** N-PORT carries no
+  sector, so all 514 funds produce one "Unclassified" row. It needs a
+  ticker-to-sector mapping from another source. See BRIEF.md "Sector exposure".
 - Headerless and credit-card-style exports are unhandled.
