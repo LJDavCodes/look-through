@@ -719,6 +719,20 @@ AAPL, 2200"></textarea>
              say where the figures came from rather than quietly relabelling. */
           if(s.viaSeries) what+='. Filed under <span class="fig">'+esc(s.viaSeries)+
             '</span>, another share class of the same fund, which holds the same portfolio';
+          /* Say how much of the filing was read. Every free tool in this niche
+             does look-through; the common shortcut is to read only a fund's
+             largest disclosed positions, which one competitor's own FAQ admits
+             can be "well under half of the fund". A company held at 0.4% in
+             four funds is invisible to that and is exactly what this is for,
+             so the completeness is stated rather than implied. */
+          /* Every position was read, so say that, not "read N of M", which
+             reads as though the rest were skipped. The split is given because
+             the company count alone is the one that drives the figures. */
+          if(s.rowsRead) what+='. Every one of the <span class="fig">'+s.rowsTotal+
+            '</span> positions in this filing was read'+
+            (s.rowsOther ? ': <span class="fig">'+s.rowsRead+'</span> compan'+
+              (s.rowsRead===1?'y':'ies')+' and '+s.rowsOther+' non-equity'
+             : '')+', not a top holdings list';
           if(s.unweighted) what+='. '+s.unweighted+' holding'+(s.unweighted===1?' has':'s have')+
             ' no weight in the filing, so '+(s.unweighted===1?'it is':'they are')+' left out of company shares';
         } else if(s.kind==='nostock'){
@@ -1503,6 +1517,14 @@ AAPL, 2200"></textarea>
             equityPct:eq, otherPct:ot, childPct:childPct, childFunds:childFunds,
             totalPct:eq+ot+childPct, basis:'weight', badRows:0,
             asOf:j.as_of||null, filed:j.filed||null, unweighted:unweighted,
+            /* Completeness, stated rather than implied. Non-equity is stored
+               as totals, so its count is the filing's own count of those rows;
+               together with the equity rows it is every position in the
+               filing. Child funds are counted too: they are positions that
+               were read, just not counted as companies. */
+            rowsRead: equities.length,
+            rowsOther: (Number(ne.count)||0) + childFunds.length,
+            rowsTotal: equities.length + (Number(ne.count)||0) + childFunds.length,
             noCompanyStock: equities.length===0,
             // holds funds rather than nothing: a different thing to report
             holdsFunds: equities.length===0 && childFunds.length>0,
@@ -1530,7 +1552,8 @@ AAPL, 2200"></textarea>
         sources[t]={kind: pf.holdsFunds ? 'holdsfunds' : (pf.noCompanyStock ? 'nostock' : 'sec'),
                     name:pf.fundName, asOf:pf.asOf, filed:pf.filed,
                     unweighted:pf.unweighted, categories:pf.categories, viaSeries:pf.viaSeries||null,
-                    childFunds:pf.childFunds||[], childPct:pf.childPct||0};
+                    childFunds:pf.childFunds||[], childPct:pf.childPct||0,
+                    rowsRead:pf.rowsRead||0, rowsOther:pf.rowsOther||0, rowsTotal:pf.rowsTotal||0};
       } else {
         if(pipeFailed[t]) sources[t]=Object.assign({name:''}, pipeFailed[t]);
         requestFund(t);
