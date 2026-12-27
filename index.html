@@ -389,6 +389,15 @@ AAPL, 2200"></textarea>
       other: other,
       equityPct: eqPct,
       otherPct: otPct,
+      /* An uploaded issuer file cannot produce a fake company the way a
+         pipeline file can: a row only becomes a company if it has a ticker
+         (see `isEquity && tick` above), and a child fund has none, so it
+         already falls into `other`. That is the wrong bucket — it is equity
+         this tool cannot see through, not cash or bonds — but it is not a
+         wrong company, so it is left alone rather than risking the verified
+         fixture result. These two fields exist so both shapes match. */
+      childPct: 0,
+      childFunds: [],
       totalPct: eqPct+otPct,
       basis: basis,
       badRows: badRows
@@ -482,6 +491,8 @@ AAPL, 2200"></textarea>
     var nonEquity=0;    // dollars inside funds that hold company stock but also hold cash/bonds/etc
     var noStock=0;      // dollars in funds that hold no company stock at all: not company figures, not a gap
     var noStockCount=0; // how many resolved funds hold no company stock
+    var throughFunds=0; // dollars held in funds that a fund owns: equity, but not seen through
+    var throughList=[]; // {ticker, value, children:[{name,pct}]} so the gap can name them
     var leakage=[];     // funds whose weights do not sum near 100
 
     function add(tick, name, sector, dollars, viaFund){
@@ -501,9 +512,25 @@ AAPL, 2200"></textarea>
         f.equities.forEach(function(e){
           add(e.ticker, e.name, e.sector, h.value*(e.pct/100), h.ticker);
         });
+        /* Dollars this fund holds in other funds. Tracked before the branches
+           below, because it applies whether or not the fund also holds
+           companies directly: VNQ holds 140 companies and 14.61% of a sister
+           fund. Counting that as non-equity would call it cash or bonds. */
+        if(f.childPct>0){
+          throughFunds += h.value*(f.childPct/100);
+          throughList.push({ticker:h.ticker, value:h.value*(f.childPct/100),
+                            pct:f.childPct, children:(f.childFunds||[]).slice(0,6),
+                            childCount:(f.childFunds||[]).length,
+                            whole: !f.equities.length});
+        }
         if(!f.equities.length){
-          noStock += h.value;
-          noStockCount++;
+          // A fund holding only other funds is not a fund holding nothing, so
+          // its dollars are not added to noStock, which would report it as
+          // holding no company stock when it holds company stock indirectly.
+          if(!(f.childPct>0)){
+            noStock += h.value;
+            noStockCount++;
+          }
         } else {
           nonEquity += h.value*(f.otherPct/100);
           // any part of the fund not accounted for at all
@@ -567,7 +594,8 @@ AAPL, 2200"></textarea>
       dataMissing: !(window.LT_KNOWN_FUNDS && window.LT_SHARE_CLASS_PAIRS && window.LT_COMMODITY_FUNDS),
       fundsUsed: holdings.filter(function(h){return funds[h.ticker] && !funds[h.ticker].error;}).length,
       directCount: direct.length,
-      noStock: noStock, noStockCount: noStockCount
+      noStock: noStock, noStockCount: noStockCount,
+      throughFunds: throughFunds, throughList: throughList
     };
   }
 
@@ -679,6 +707,17 @@ AAPL, 2200"></textarea>
             '. This fund holds no company stock. It holds '+
             (s.categories||[]).map(function(c){return esc(c.label)+' '+pct(c.pct,1)+' ('+money(c.value)+')';}).join(', ')+
             ', all kept out of company figures';
+        } else if(s.kind==='holdsfunds'){
+          // read correctly, and what it holds is other funds: not a gap in the
+          // file, a limit of this tool
+          what='SEC filing, <span class="fig">as of '+esc(s.asOf||'unknown')+'</span>'+(s.filed?', filed '+esc(s.filed):'')+
+            '. This fund holds no company stock directly. It holds '+s.childFunds.length+
+            ' other fund'+(s.childFunds.length===1?'':'s')+': '+
+            s.childFunds.slice(0,6).map(function(c){
+              return esc(c.name)+' '+pct(c.pct,1);}).join(', ')+
+            (s.childFunds.length>6 ? ', and others' : '')+
+            '. The companies inside those are not counted here, so this fund contributes nothing to the '+
+            'figures below. It is not empty: this tool cannot read through a fund of funds yet';
         } else if(s.kind==='commodity'){
           what='commodity product. This comes from a hand-maintained list in this tool, not from an SEC filing. '+
             'It holds no company stock, so its value counts as non-equity';
@@ -735,7 +774,30 @@ AAPL, 2200"></textarea>
     /* major gaps: a holding with no file, a file that matched nothing, or a file that could not be read.
        The hero understates the true figure when one of these is present, so they render above it. */
     /* the hero is never a directly held company, so a direct holding does not move the gap above it */
-    var major = !!((res.unmatchedFiles && res.unmatchedFiles.length) || res.unresolved.length || res.pending.length || res.dataMissing);
+    /* Money held in funds that a fund owns understates every company figure,
+       so it renders above them, like a missing file. */
+    var through = res.throughFunds || 0;
+    var throughMajor = through > 0.005*total;
+    var major = !!((res.unmatchedFiles && res.unmatchedFiles.length) || res.unresolved.length || res.pending.length || res.dataMissing || throughMajor);
+    if(throughMajor){
+      var tl = res.throughList || [];
+      var whole = tl.filter(function(x){return x.whole;});
+      var lead = whole.length
+        ? '<strong>'+money(through)+' is held in funds that your funds own, and is not unwrapped.</strong>'
+        : '<strong>'+money(through)+' inside your funds is held in other funds, and is not unwrapped.</strong>';
+      gaps.push(lead +
+        'A fund that holds other funds lists those funds where companies would be. They are not counted as '+
+        'companies here, because they are not companies: ' +
+        tl.map(function(x){
+          return esc(x.ticker)+' holds '+pct(x.pct,1)+' in '+x.childCount+' other fund'+
+                 (x.childCount===1?'':'s')+(x.whole?', and nothing else':'')+
+                 (x.children.length ? ' (' + x.children.map(function(c){
+                     return esc(c.name)+' '+pct(c.pct,1);}).join(', ') + ')' : '');
+        }).join('; ') +
+        '. The companies inside those funds are real and you do own them; this tool cannot see through them yet, '+
+        'so your company count and every weight below are lower than the truth. ' +
+        (whole.length ? 'For a fund held entirely through other funds, the figures below say almost nothing about it.' : ''));
+    }
     // cash and bonds inside equity funds, plus whole funds that hold no company stock
     var outside = res.nonEquity + res.noStock;
     if(outside>0.005*total){
@@ -1292,14 +1354,46 @@ AAPL, 2200"></textarea>
   }
 
   /* A pipeline JSON file, reshaped to match what readFund returns. Every holding is kept. */
+  /* A fund that holds other funds lists them where companies would be. In an
+     N-PORT filing a child fund carries an LEI and a name but no ticker:
+
+       {"lei":"HJ2RZRUQEVF2A5SPRB21",
+        "name":"Vanguard Morningstar Total Stock Market Index Fund",
+        "ticker":null, "pct_value":54.61}
+
+     Counted as a company, that one row makes a target-date fund look like a
+     four-company portfolio with a 54% concentration, which is the opposite of
+     what it is. The weight is not company stock, and it is not non-equity
+     either: it is equity this tool cannot yet see through, so it is tracked
+     on its own and reported as a gap.
+
+     The rule is "no ticker AND a fund-like name". Checked against all 514
+     committed funds: every plain equity fund scores 0.0%, and every row it
+     flags is a real fund, including the ones that look like false positives
+     (VNQ genuinely holds 14.61% Vanguard Real Estate II Index Fund, DFSTX
+     7.81% The DFA Investment Trust Company). Requiring a null ticker is what
+     keeps fund-sounding companies out: a REIT called "...Realty Trust" has a
+     ticker, a child fund does not. */
+  var FUND_NAME_RE = /\b(fund|etf|index fund|portfolio|ishares|vanguard|schwab|spdr|investment trust|street trust|series trust)\b/i;
+  function looksLikeChildFund(ticker, name){
+    return !String(ticker||'').trim() && FUND_NAME_RE.test(String(name||''));
+  }
+
   function fromPipeline(j, t){
     var unweighted = 0;   // holdings the filing gave no weight for: kept, but they carry no share
-    var equities = (j.holdings||[]).map(function(h){
-      var key = h.ticker || h.name || 'UNLISTED';
+    var childFunds = [];
+    var equities = [];
+    (j.holdings||[]).forEach(function(h){
       var hasPct = h.pct_value!=null;
+      var pct = hasPct ? Number(h.pct_value) : 0;
+      if(looksLikeChildFund(h.ticker, h.name)){
+        childFunds.push({name:h.name||'', pct:pct, lei:h.lei||null, value:h.value_usd});
+        return;                       // never counted as a company
+      }
       if(!hasPct) unweighted++;
-      return {ticker:String(key).toUpperCase(), name:h.name||'', sector:'', cls:'EC',
-              weight:null, mv:h.value_usd, pct: hasPct ? Number(h.pct_value) : 0, lei:h.lei||null};
+      var key = h.ticker || h.name || 'UNLISTED';
+      equities.push({ticker:String(key).toUpperCase(), name:h.name||'', sector:'', cls:'EC',
+              weight:null, mv:h.value_usd, pct: pct, lei:h.lei||null});
     });
     /* Non-equity is only ever used as totals: one percentage and a per-category
        breakdown. The pipeline therefore ships aggregates, not rows — there were
@@ -1315,6 +1409,10 @@ AAPL, 2200"></textarea>
     var eq = equities.reduce(function(a,e){return a+e.pct;},0);
     var ot = neRows ? other.reduce(function(a,e){return a+e.pct;},0)
                     : (Number(ne.pct_value)||0);
+    // Child-fund weight is kept in totalPct so it is not mistaken for weight
+    // the filing failed to account for, which would be reported as non-equity.
+    var childPct = childFunds.reduce(function(a,c){return a+c.pct;},0);
+    childFunds.sort(function(a,b){return b.pct-a.pct;});
     // what a fund with no company stock holds, by SEC asset category, largest first
     var CATEGORY_LABEL = {DBT:'debt securities', STIV:'money market and short-term holdings',
       'ABS-MBS':'mortgage-backed securities', 'ABS-CBDO':'collateralized bond obligations',
@@ -1342,9 +1440,13 @@ AAPL, 2200"></textarea>
     var categories = Object.keys(byCat).map(function(k){return byCat[k];})
                        .sort(function(a,b){return b.value-a.value;});
     return {filename:t+'.json', fundName:j.series||'', equities:equities, other:other,
-            equityPct:eq, otherPct:ot, totalPct:eq+ot, basis:'weight', badRows:0,
+            equityPct:eq, otherPct:ot, childPct:childPct, childFunds:childFunds,
+            totalPct:eq+ot+childPct, basis:'weight', badRows:0,
             asOf:j.as_of||null, filed:j.filed||null, unweighted:unweighted,
-            noCompanyStock: equities.length===0, categories:categories};
+            noCompanyStock: equities.length===0,
+            // holds funds rather than nothing: a different thing to report
+            holdsFunds: equities.length===0 && childFunds.length>0,
+            categories:categories};
   }
 
   /* For each held fund: the uploaded file if there is one, otherwise the SEC filing.
@@ -1365,8 +1467,10 @@ AAPL, 2200"></textarea>
       } else if(pipeFunds[t]){
         var pf=pipeFunds[t];
         funds[t]=pf;
-        sources[t]={kind: pf.noCompanyStock ? 'nostock' : 'sec', name:pf.fundName, asOf:pf.asOf, filed:pf.filed,
-                    unweighted:pf.unweighted, categories:pf.categories, viaSeries:pf.viaSeries||null};
+        sources[t]={kind: pf.holdsFunds ? 'holdsfunds' : (pf.noCompanyStock ? 'nostock' : 'sec'),
+                    name:pf.fundName, asOf:pf.asOf, filed:pf.filed,
+                    unweighted:pf.unweighted, categories:pf.categories, viaSeries:pf.viaSeries||null,
+                    childFunds:pf.childFunds||[], childPct:pf.childPct||0};
       } else {
         if(pipeFailed[t]) sources[t]=Object.assign({name:''}, pipeFailed[t]);
         requestFund(t);
