@@ -3,6 +3,23 @@
 A prompt and a set of constraints for building this interface. Hand this to the
 agent together with CLAUDE.md.
 
+## Dashboard, added 2026-12-27. This section wins where the older text disagrees
+
+The owner chose a dashboard site over the single-column disclosure page.
+
+- Two pages: Dashboard (first) and Overlap checker. A round + button, top
+  right, opens the panel for adding holdings.
+- Dark ground with a faint grid and glow, rounded panels, a tile row for the
+  headline figures. This replaces the near-white ground, the no-cards rule and
+  the tabs.
+- The one data accent is now cyan `#5EE6FF`, still only on figures the reader
+  did not know. The blue-violet glow on the + button and background is
+  decoration and never marks data.
+- The list of holdings is saved in the browser's local storage. Nothing is
+  uploaded.
+- Unchanged: gaps show above the numbers on both pages, no red or green, no
+  advice, mono only for figures.
+
 ## What this thing actually is
 
 Not a dashboard. Not a portfolio tracker. It is a **disclosure**.

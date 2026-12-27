@@ -81,6 +81,7 @@ def main():
                   if m.type in ('error', 'warning') else None)
             pg.goto(f'http://127.0.0.1:{PORT}/index.html')
             pg.wait_for_timeout(1500)
+            pg.click('#add-btn')
             pg.click('#paste-toggle')
             # There is no submit button: compute() runs on input.
             pg.fill('#port', 'VTI, 60000\nQQQM, 40000')
@@ -106,18 +107,15 @@ def main():
                 print('  ok   keeps the ticker the user typed')
 
             # Sectors are grouped from SEC data, and the page must say so.
-            # The note sits in a tab panel, so open it before reading.
-            pg.get_by_role('tab', name='Sectors').click()
-            sectors = pg.inner_text('[role="tabpanel"]:not([hidden])')
+            dash = pg.inner_text('#view-dash')
             for must, why in [
                 ('not the GICS sectors', 'says these are not GICS sectors'),
                 ('Communication Services', 'files Alphabet and Meta under Communication Services'),
             ]:
-                ok = must in sectors
+                ok = must in dash
                 print(f'  {"ok  " if ok else "FAIL"} {why}')
                 if not ok:
-                    failures.append(f'Sectors tab never says "{must}"')
-            pg.get_by_role('tab', name='What you own').click()
+                    failures.append(f'dashboard never says "{must}"')
 
             # A fund that holds other funds must not turn them into companies.
             # VTTSX held four child funds and the page called them four
@@ -157,7 +155,10 @@ def main():
             pg.fill('#port', 'VNQ, 100000')
             pg.wait_for_timeout(5000)
             body = pg.inner_text('body')
-            if 'Vanguard Real Estate II Index Fund' in body.split('Everything you own')[-1]:
+            listed = pg.text_content('#view-over')
+            if 'Everything you own' not in listed:
+                failures.append('overlap checker has no company list to check')
+            if 'Vanguard Real Estate II Index Fund' in listed.split('Everything you own')[-1]:
                 failures.append('VNQ still lists its sister fund among companies')
                 print('  FAIL sister fund kept out of the company table')
             else:
@@ -171,46 +172,49 @@ def main():
             # Tabs group the findings, but the hero and the gaps panel must
             # never sit inside one. A gap behind a tab nobody opens is the
             # same as no gap at all.
-            print('\n--- tabs ---')
+            print('\n--- pages ---')
             pg.fill('#port', 'VOO, 60000\nQQQM, 40000')
             pg.wait_for_timeout(5000)
 
-            labels = pg.eval_on_selector_all('[role="tab"]', 't=>t.map(x=>x.innerText)')
-            print(f'  tabs: {labels}')
-            if len(labels) < 2:
-                failures.append(f'expected a tablist, got {labels}')
+            def check(ok, why):
+                print(f'  {"ok  " if ok else "FAIL"} {why}')
+                if not ok:
+                    failures.append(why)
 
-            vis = pg.eval_on_selector_all('[role="tabpanel"]', 'p=>p.map(x=>!x.hidden)')
-            if sum(1 for v in vis if v) == 1:
-                print('  ok   exactly one panel visible')
-            else:
-                failures.append(f'panels visible: {vis}, expected exactly one')
-                print(f'  FAIL exactly one panel visible ({vis})')
+            pg.click('#drawer-close')
+            check(not pg.is_visible('#port'), 'Done closes the add panel')
+            check(pg.is_visible('#view-dash') and not pg.is_visible('#view-over'),
+                  'dashboard is the first page')
 
-            for el, why in [
-                ('hero-true', 'hero is not inside a tab'),
-                ('gaps', 'gaps panel is not inside a tab'),
-            ]:
-                inside = pg.evaluate(
-                    "(id)=>{var e=document.getElementById(id);"
-                    "return !!(e && e.closest('[role=tabpanel]'));}", el)
-                if inside:
-                    failures.append(f'{el} is inside a tab panel')
-                    print(f'  FAIL {why}')
-                else:
-                    print(f'  ok   {why}')
+            # a sector opens, after several re-renders of the results
+            btn = pg.locator('#view-dash button.disclose').first
+            btn.click()
+            check(btn.get_attribute('aria-expanded') == 'true', 'a sector opens on one click')
 
-            # keyboard: a tablist a keyboard user cannot move through is broken
-            pg.eval_on_selector_all('[role="tab"]', 't=>t[t.length-1].focus()')
-            pg.keyboard.press('ArrowRight')
-            pg.wait_for_timeout(300)
-            sel = pg.eval_on_selector_all('[role="tab"]',
-                                          't=>t.map(x=>x.getAttribute("aria-selected"))')
-            if sel and sel[0] == 'true':
-                print('  ok   ArrowRight wraps to the first tab')
-            else:
-                failures.append(f'ArrowRight did not wrap: {sel}')
-                print(f'  FAIL ArrowRight wraps to the first tab ({sel})')
+            # gaps come before the numbers, on both pages
+            order = pg.evaluate(
+                "()=>['view-dash','view-over'].map(id=>{var v=document.getElementById(id);"
+                "var f=v.querySelector('.flag'), n=v.querySelector('.stats, table');"
+                "return !!(f && n && (f.compareDocumentPosition(n)&4));})")
+            check(all(order), 'a gap notice sits above the figures on both pages')
+
+            pg.click('#nav-over')
+            check(pg.is_visible('#view-over') and not pg.is_visible('#view-dash'),
+                  'Overlap checker is its own page')
+            check('Where your funds overlap' in pg.inner_text('#view-over'), 'overlap table is there')
+            pg.click('#view-over [data-gaps]')
+            check(pg.is_visible('#gaps'), 'the gap notice leads to what is missing')
+
+            # the list survives a reload, and can be cleared
+            pg.reload()
+            pg.wait_for_timeout(5000)
+            check('Portfolio value' in pg.inner_text('#view-dash'), 'the saved list comes back')
+            pg.click('#add-btn')
+            pg.click('#clear')
+            pg.click('#drawer-close')
+            pg.reload()
+            pg.wait_for_timeout(2000)
+            check('See what you actually own' in pg.inner_text('#view-dash'), 'Clear forgets the list')
 
             b.close()
     finally:

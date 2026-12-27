@@ -9,274 +9,226 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ground:#FCFCFB;
-    --ink:#16161A;
-    --ink-soft:#70707A;
-    --rule:#E4E4E8;
-    --mark:#1F5C4D;
-    --caution:#8A6A1C;
-    --bad:var(--caution);
+    color-scheme:dark;
+    --ground:#070A12; --ink:#EEF2FA; --ink-soft:#9AA5BA; --rule:rgba(148,170,220,.16);
+    --panel:rgba(255,255,255,.035); --solid:#0E1320;
+    /* the accent still means one thing: a figure you did not know */
+    --mark:#5EE6FF; --caution:#F2B84B; --bad:var(--caution);
     --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
     --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box}
-  body{
-    margin:0;background:var(--ground);color:var(--ink);
-    font-family:var(--sans);font-size:1rem;line-height:1.55;
-    -webkit-font-smoothing:antialiased;
-  }
-  .wrap{max-width:900px;margin:0 auto;padding:48px 24px 80px}
+  [hidden]{display:none !important}
+  body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:1rem;line-height:1.55;
+    -webkit-font-smoothing:antialiased;min-height:100vh}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(900px 520px at 12% -8%,rgba(72,104,255,.22),transparent 62%),
+      radial-gradient(800px 520px at 100% 6%,rgba(150,84,255,.16),transparent 60%),
+      linear-gradient(rgba(148,170,220,.055) 1px,transparent 1px) 0 0/44px 44px,
+      linear-gradient(90deg,rgba(148,170,220,.055) 1px,transparent 1px) 0 0/44px 44px}
 
-  /* type scale: page title 2rem, section head 1.25rem, body 1rem, secondary 0.875rem */
-  h1{font-size:2rem;font-weight:600;line-height:1.2;letter-spacing:-.01em;margin:0 0 .3rem}
-  .sub{font-size:1.125rem;color:var(--ink-soft);margin:0 0 1.75rem}
-  h2{
-    font-size:1.25rem;font-weight:600;line-height:1.3;
-    margin:2.75rem 0 .75rem;padding-top:1.5rem;border-top:1px solid var(--rule);
-  }
+  .top{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--rule);
+    background:rgba(7,10,18,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .top-in{max-width:1120px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:28px}
+  .brand{font-weight:600;margin:0;white-space:nowrap}
+  nav{display:flex;gap:6px;flex:1}
+  .nav{background:transparent;border:1px solid transparent;color:var(--ink-soft);font-weight:500;padding:7px 14px}
+  .nav:hover{background:var(--panel);color:var(--ink)}
+  .nav[aria-current="page"]{color:var(--ink);background:var(--panel);border-color:var(--rule);font-weight:600}
+  .plus{width:42px;height:42px;padding:0;border-radius:50%;font-size:1.6rem;line-height:1;font-weight:400;flex:none;
+    background:linear-gradient(140deg,#4C6FFF,#8A4DFF);border:0;color:#fff;box-shadow:0 0 22px rgba(105,98,255,.55)}
+  .plus:hover{background:linear-gradient(140deg,#6483FF,#9C66FF)}
+  .wrap{max-width:1120px;margin:0 auto;padding:40px 24px 96px}
+
+  h1{font-size:2.75rem;font-weight:600;line-height:1.1;letter-spacing:-.025em;margin:0 0 8px;text-wrap:balance}
+  h2{font-size:1.25rem;font-weight:600;letter-spacing:-.01em;line-height:1.3;margin:0 0 14px}
   p{margin:0 0 1rem}
   .lede{color:var(--ink-soft);max-width:64ch;margin:0 0 1rem}
   .note{font-size:.875rem;color:var(--ink-soft);margin:.5rem 0 0}
   .note + table{margin-top:1.25rem}
   .fig{font-family:var(--mono);font-variant-numeric:tabular-nums}
   a{color:var(--ink);text-decoration-thickness:1px;text-underline-offset:3px}
-  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  :focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+  code{font-family:var(--mono)}
 
-  /* inputs */
-  .block{margin:0}
+  button{font-family:var(--sans);font-size:.9375rem;font-weight:600;background:var(--ink);color:var(--ground);
+    border:1px solid var(--ink);border-radius:10px;padding:10px 18px;cursor:pointer}
+  button:hover{background:#fff}
+  button.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--rule);font-weight:500}
+  button.ghost:hover{background:rgba(255,255,255,.08)}
+
+  /* add drawer */
+  dialog#drawer{margin:0 0 0 auto;width:min(540px,100%);height:100%;max-height:100%;max-width:100%;border:0;
+    border-left:1px solid var(--rule);background:var(--solid);color:var(--ink);padding:24px;overflow:auto}
+  dialog#drawer::backdrop{background:rgba(3,5,10,.66);backdrop-filter:blur(4px)}
+  .drawer-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+  .drawer-head h2{margin:0;font-size:1.375rem}
   label{display:block;font-size:.9375rem;font-weight:500;margin:0 0 .4rem}
-  textarea,input[type=text]{
-    width:100%;font-family:var(--mono);font-size:.875rem;padding:10px 12px;
-    border:1px solid var(--ink-soft);border-radius:0;background:var(--ground);color:var(--ink);
-  }
+  textarea,input[type=text]{width:100%;font-family:var(--mono);font-size:.875rem;padding:10px 12px;
+    border:1px solid rgba(148,170,220,.4);border-radius:12px;background:rgba(255,255,255,.04);color:var(--ink)}
   textarea{min-height:140px;line-height:1.5;resize:vertical}
-  input[type=file]{font-family:var(--sans);font-size:.9375rem;margin:.25rem 0 0}
-  .drop{
-    border:1px dashed var(--ink-soft);padding:22px 20px;margin:0 0 .75rem;
-    color:var(--ink);background:var(--ground);cursor:pointer;
-  }
-  .drop.over{border-style:solid;border-color:var(--ink)}
-  .drop strong{display:block;font-weight:600}
-  .files{list-style:none;padding:0;margin:1rem 0 0;font-size:.9375rem}
-  .files li{padding:8px 0;border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  .files .meta{color:var(--ink-soft);font-size:.875rem}
-  .combo-wrap{position:relative;max-width:36rem}
-  .combo-wrap input{width:100%;box-sizing:border-box;font-size:1rem;padding:8px 10px}
-  .suggest{position:absolute;left:0;right:0;top:100%;margin:0;padding:0;list-style:none;z-index:5;
-    background:var(--ground);border:1px solid var(--ink-soft);max-height:18rem;overflow:auto}
-  .suggest li{display:flex;gap:12px;align-items:baseline;padding:8px 10px;cursor:pointer;border-top:1px solid var(--rule)}
+  input::placeholder,textarea::placeholder{color:#75809A}
+  .combo-wrap{position:relative}
+  .combo-wrap input{font-family:var(--sans);font-size:1.0625rem;padding:14px 16px}
+  .suggest{position:absolute;left:0;right:0;top:100%;margin:6px 0 0;padding:0;list-style:none;z-index:5;
+    background:#151B2C;border:1px solid var(--rule);border-radius:12px;max-height:18rem;overflow:auto}
+  .suggest li{display:flex;gap:12px;align-items:baseline;padding:11px 16px;cursor:pointer;border-top:1px solid var(--rule)}
   .suggest li:first-child{border-top:0}
-  .suggest li.on{outline:2px solid var(--ink);outline-offset:-2px}
+  .suggest li.on{outline:2px solid var(--mark);outline-offset:-2px}
   .suggest .rname{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .kind{font-size:.8125rem;color:var(--ink-soft);white-space:nowrap}
   .rows{list-style:none;padding:0;margin:12px 0 0}
-  .rows li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--rule)}
-  .rows .fig{min-width:5.5rem}
+  .rows li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}
+  .rows .fig{min-width:4.5rem}
   .rows .rname{flex:1 1 180px;min-width:0}
-  .rows input.amt{width:10rem;font-family:var(--mono);font-variant-numeric:tabular-nums;padding:6px 8px}
-  .tickedit{font-family:var(--mono);font-size:.875rem;border:1px solid var(--ink-soft);background:var(--ground);color:var(--ink)}
-  .hid{display:none}
-
-  /* buttons: ink, never the mark colour */
-  .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:2rem 0 0}
-  button{
-    font-family:var(--sans);font-size:1rem;font-weight:600;
-    background:var(--ink);color:var(--ground);border:1px solid var(--ink);border-radius:0;
-    padding:10px 20px;cursor:pointer;
-  }
-  button:hover{background:#2e2e35}
-  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink-soft)}
-  button.ghost:hover{background:transparent;text-decoration:underline}
-  button:disabled{opacity:.45;cursor:not-allowed}
-
-  /* the hero: the gap between what a fund showed and what you own */
-  .hero{margin:2.5rem 0 0;padding-top:1.75rem;border-top:1px solid var(--rule)}
-  .hero-lead{font-size:1.25rem;margin:0 0 1.75rem}
-  .hero-lead strong{font-weight:600}
-  dl.gap{margin:0}
-  .gap-item{margin:0 0 1rem}
-  .gap-item dt{font-size:.875rem;color:var(--ink-soft);margin:0}
-  .gap-item dd{margin:0}
-  .fig-shown{font-family:var(--mono);font-size:1.125rem;font-weight:400;color:var(--ink-soft);font-variant-numeric:tabular-nums}
-  .fig-true{
-    font-family:var(--mono);font-size:4.2rem;font-weight:500;line-height:1;
-    letter-spacing:-.035em;color:var(--mark);font-variant-numeric:tabular-nums;margin-top:.15rem;
-  }
-  /* the dollar line sits inside the large figure: reset what it would inherit from it */
-  .fig-true .combo{letter-spacing:normal;line-height:1.5;margin-top:.5rem}
-  .hero-via{margin:1.25rem 0 0;font-size:1rem}
-  .summary{color:var(--ink-soft);font-size:.9375rem;margin:1.75rem 0 0}
-  .summary .fig{color:var(--ink)}
-
-  /* gaps: ochre, a gap in evidence rather than a crisis */
-  .flag{border-left:2px solid var(--caution);padding:2px 0 2px 14px;margin:0 0 1.1rem;font-size:.9375rem}
-  .flag strong{display:block;font-weight:600;margin-bottom:.2rem}
-  .flag.pointer{margin:0 0 1.5rem}
-  .flag.bad{border-left-color:var(--caution)}
-  .flag.ok{border-left-color:var(--rule)}
-  .ticker{font-size:.8125rem;color:var(--ink-soft)}
-  .cname{display:block;font-weight:500}
-
-  /* tables: hairlines only, no container, no radius, no shadow */
-  table{width:100%;border-collapse:collapse;font-size:.9375rem}
-  th{
-    text-align:left;font-size:.875rem;font-weight:500;color:var(--ink-soft);
-    padding:0 14px 8px 0;border-bottom:1px solid var(--rule);vertical-align:bottom;
-  }
-  td{padding:10px 14px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top}
-  th.num,td.num{text-align:right;font-family:var(--mono);font-size:.875rem;font-variant-numeric:tabular-nums}
-  .bar{display:block;height:3px;background:var(--mark);margin-top:6px}
-  /* A sector opens into the companies inside it. Same hairline rules as a
-     table row, so opening one reads as the table growing rather than a panel
-     appearing. No card, no radius, no shadow: DESIGN.md "Layout". */
-  tr.open-row>td{border-bottom:0;padding-bottom:0}
-  tr.kids>td{padding:0 14px 10px 0;border-bottom:1px solid var(--rule)}
-  tr.kids table{margin:2px 0 0;font-size:.875rem}
-  tr.kids td{border-bottom:0;padding:4px 14px 4px 0;color:var(--ink-soft)}
-  tr.kids td:first-child{padding-left:18px}
-  tr.kids .co{color:var(--ink)}
-  /* Tabs. A rule under the strip and a weight change on the selected tab,
-     no pill, no filled background: the accent means "a difference you did not
-     know" and a navigation control is not one. DESIGN.md "Color". */
-  .tabs{margin:2.5rem 0 0}
-  [role="tablist"]{display:flex;gap:1.5rem;border-bottom:1px solid var(--rule)}
-  [role="tab"]{
-    all:unset;cursor:pointer;padding:0 0 10px;font-size:1rem;color:var(--ink-soft);
-    border-bottom:2px solid transparent;margin-bottom:-1px;
-  }
-  [role="tab"][aria-selected="true"]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
-  [role="tab"]:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-  [role="tabpanel"]{padding-top:.5rem}
-  [role="tabpanel"]:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
-  [role="tabpanel"] h2:first-child{margin-top:1.5rem}
-  @media (max-width:560px){
-    [role="tablist"]{gap:1rem}
-    [role="tab"]{font-size:.9375rem}
-  }
-  button.disclose{
-    all:unset;cursor:pointer;display:inline-flex;align-items:baseline;gap:.45rem;
-    color:var(--ink);
-  }
-  button.disclose:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-  button.disclose .count{color:var(--ink-soft);font-size:.8125rem}
-  /* The marker is a plain glyph, not an arrow appended to a link: DESIGN.md
-     bans arrow glyphs on links and buttons, and this is a disclosure control. */
-  button.disclose .mk{
-    font-family:var(--mono);font-size:.75rem;color:var(--ink-soft);width:.8em;display:inline-block;
-  }
-  .combo{color:var(--ink-soft);font-size:.8125rem}
-
-  .foot{margin-top:3.5rem;padding-top:1.25rem;border-top:1px solid var(--rule);font-size:.875rem;color:var(--ink-soft)}
-  .foot p{margin:0 0 .75rem}
-  .foot strong{color:var(--ink);font-weight:600}
-
-  .coverage{font-size:1.0625rem;margin:0 0 1.25rem;padding-bottom:1rem;border-bottom:1px solid var(--rule)}
-  .coverage-sub{display:block;font-size:.9375rem;color:var(--ink-soft);margin-top:.35rem}
+  .rows input.amt{flex:1 1 8rem;width:auto;font-variant-numeric:tabular-nums}
+  #paste-toggle{margin-top:12px}
+  #paste-wrap{margin-top:14px}
+  .files-block{margin-top:24px}
+  details.upload>summary{cursor:pointer;font-size:.9375rem;font-weight:500;padding:14px 0;list-style:none;
+    border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);display:flex;justify-content:space-between}
+  details.upload>summary::-webkit-details-marker{display:none}
+  details.upload>summary::after{content:"+";font-family:var(--mono);color:var(--ink-soft)}
+  details.upload[open]>summary::after{content:"\2212"}
+  .drop-help{margin:14px 0}
+  .drop{border:1px dashed rgba(148,170,220,.45);border-radius:12px;padding:24px 20px;margin:0 0 .75rem;cursor:pointer}
+  .drop.over{border-style:solid;border-color:var(--mark)}
+  .drop strong{display:block;font-weight:600}
+  input[type=file]{font-family:var(--sans);font-size:.9375rem;margin:.25rem 0 0;max-width:100%}
+  input[type=file]::file-selector-button{font:500 .875rem var(--sans);color:var(--ink);background:var(--panel);
+    border:1px solid var(--rule);border-radius:10px;padding:8px 14px;margin-right:12px;cursor:pointer}
+  .files{list-style:none;padding:0;margin:1rem 0 0;font-size:.9375rem}
+  .files li{padding:8px 0;border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .files .meta{color:var(--ink-soft);font-size:.875rem}
   .fileid{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
-  .fname{font-weight:500}
-  .direct-note{display:block;font-size:.8125rem;color:var(--ink-soft);margin-top:2px}
-  ul.sources{list-style:none;padding:0;margin:10px 0;font-size:.875rem;color:var(--ink-soft)}
-  ul.sources li{margin:4px 0}
   .dup{display:block;width:100%;color:var(--caution);font-size:.875rem}
   .checkhead{font-size:1rem;font-weight:600;margin:1.25rem 0 .25rem}
   ul.checks{list-style:none;padding:0;margin:.5rem 0 0}
   ul.checks li{padding:8px 0;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
-  ul.checks label{display:inline;font-weight:400;font-size:.9375rem;margin:0}
-  details.how{margin:1rem 0 0;font-size:.875rem;color:var(--ink-soft)}
+  ul.checks label{display:inline;font-weight:400;margin:0}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 0;align-items:center}
+  .saved{margin-top:16px}
+
+  /* dashboard */
+  .panel{background:var(--panel);border:1px solid var(--rule);border-radius:18px;padding:22px 24px;margin:0 0 18px;min-width:0}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:24px 0 18px}
+  .stat{background:var(--panel);border:1px solid var(--rule);border-radius:18px;padding:18px 20px}
+  .stat dt{font-size:.875rem;color:var(--ink-soft)}
+  .stat dd{margin:6px 0 0;font-family:var(--mono);font-size:1.75rem;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+  .grid .panel{margin:0}
+  .grid .col{display:grid;gap:18px;min-width:0}
+  .grid{margin-bottom:18px}
+  .empty{max-width:640px;margin:8vh auto 0;text-align:center}
+  .empty h1{font-size:3.25rem}
+  .empty p{color:var(--ink-soft);font-size:1.125rem}
+  .empty .actions{justify-content:center}
+
+  .hero-lead{font-size:1.25rem;line-height:1.35;margin:0 0 22px}
+  .hero-lead strong{font-weight:600}
+  dl.gap{margin:0}
+  .gap-item{margin:0 0 16px}
+  .gap-item dt{font-size:.875rem;color:var(--ink-soft)}
+  .gap-item dd{margin:0}
+  .fig-shown{font-family:var(--mono);font-size:1.375rem;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+  .fig-true{font-family:var(--mono);font-size:5rem;font-weight:500;line-height:1;letter-spacing:-.05em;color:var(--mark);
+    font-variant-numeric:tabular-nums;text-shadow:0 0 34px rgba(94,230,255,.45)}
+  .fig-true .combo{letter-spacing:normal;line-height:1.5;margin-top:.5rem;text-shadow:none}
+  .hero-via{margin:16px 0 0}
+  .summary{color:var(--ink-soft);font-size:.875rem;margin:18px 0 0}
+  .summary .fig{color:var(--ink)}
+  .combo{color:var(--ink-soft);font-size:.8125rem}
+
+  .flag{border:1px solid rgba(242,184,75,.35);border-left-width:3px;border-radius:12px;background:rgba(242,184,75,.06);
+    padding:12px 16px;margin:0 0 14px;font-size:.9375rem}
+  .flag strong{display:block;font-weight:600;margin-bottom:.2rem}
+  .flag.ok{border-color:var(--rule)}
+  .linkish{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .linkish:hover{background:transparent}
+  .linkish:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+
+  .ticker{font-size:.8125rem;color:var(--ink-soft)}
+  .cname{display:block;font-weight:500}
+  table{width:100%;border-collapse:collapse;font-size:.9375rem}
+  th{text-align:left;font-size:.8125rem;font-weight:500;color:var(--ink-soft);padding:0 14px 10px 0;
+    border-bottom:1px solid var(--rule);vertical-align:bottom}
+  td{padding:12px 14px 12px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+  tbody tr:last-child>td{border-bottom:0}
+  th.num,td.num{text-align:right;font-family:var(--mono);font-size:.875rem;font-variant-numeric:tabular-nums}
+  th:last-child,td:last-child{padding-right:0}
+  .bar{display:block;height:4px;border-radius:4px;background:var(--mark);box-shadow:0 0 10px rgba(94,230,255,.55);margin:6px 0 0 auto}
+  tr.open-row>td{border-bottom:0;padding-bottom:0}
+  tr.kids>td{padding:0 0 10px;border-bottom:1px solid var(--rule)}
+  tr.kids table{font-size:.875rem}
+  tr.kids td{border-bottom:0;padding:4px 14px 4px 0;color:var(--ink-soft)}
+  tr.kids td:first-child{padding-left:18px}
+  tr.kids .co{color:var(--ink)}
+  button.disclose{all:unset;cursor:pointer;display:inline-flex;align-items:baseline;gap:.45rem}
+  button.disclose:hover{background:transparent}
+  button.disclose:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+  button.disclose .count{color:var(--ink-soft);font-size:.8125rem}
+  button.disclose .mk{font-family:var(--mono);font-size:.75rem;color:var(--ink-soft);width:.8em;display:inline-block}
+
+  .coverage{font-size:1rem;margin:0 0 14px}
+  .coverage-sub{display:block;font-size:.875rem;color:var(--ink-soft);margin-top:.25rem}
+  .direct-note{display:block;font-size:.8125rem;color:var(--ink-soft);margin-top:2px}
+  .fname{font-weight:500}
+  ul.sources{list-style:none;padding:0;margin:14px 0 0;font-size:.8125rem;color:var(--ink-soft);line-height:1.6}
+  ul.sources li{margin:8px 0}
+  details.how{margin:14px 0 0;font-size:.875rem;color:var(--ink-soft)}
   details.how summary{cursor:pointer;color:var(--ink);text-decoration:underline;text-underline-offset:3px;list-style:none}
   details.how summary::-webkit-details-marker{display:none}
   details.how p{margin:.6rem 0 0;max-width:64ch}
+  .foot{margin-top:56px;padding-top:24px;border-top:1px solid var(--rule);font-size:.8125rem;color:var(--ink-soft);max-width:80ch}
+  .foot strong{color:var(--ink);font-weight:600}
 
-  /* narrow screens: tables reflow into labelled rows, never scroll sideways */
+  @media (max-width:880px){
+    .grid{grid-template-columns:minmax(0,1fr)}
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
   @media (max-width:600px){
-    .wrap{padding:32px 18px 64px}
-    h1{font-size:1.75rem}
-    .fig-true{font-size:3rem}
+    .top-in{padding:10px 14px;gap:10px;flex-wrap:wrap}
+    .brand{flex:1}
+    nav{order:3;flex:1 0 100%}
+    .wrap{padding:24px 14px 64px}
+    h1{font-size:2rem}
+    .empty h1{font-size:2.25rem}
+    .panel{padding:16px}
+    .stats{gap:10px}
+    .stat{padding:14px}
+    .stat dd{font-size:1.25rem}
+    .fig-true{font-size:3.75rem}
     thead{display:none}
     table,tbody,tr,td{display:block;width:100%}
     tr{border-bottom:1px solid var(--rule);padding:10px 0}
-    td{border:0;padding:3px 0;text-align:left}
+    td{border:0;padding:2px 0;text-align:left}
     td.num{text-align:left}
-    td[data-label]::before{content:attr(data-label);display:block;font-size:.8125rem;color:var(--ink-soft)}
-    td[data-label=""]::before{content:none}
-  }
-  /* ---------- polish: scale, space and soft controls ----------
-     Same palette and same rules as above. Radius is for controls only:
-     tables and findings stay hairline, with no card and no shadow. */
-  html{scroll-behavior:auto}
-  .wrap{max-width:920px;padding:40px 28px 112px}
-  .mast{padding:0 0 8px}
-  .brand{font-size:.9375rem;font-weight:600;margin:0 0 48px}
-  h1{font-size:3.5rem;line-height:1.05;letter-spacing:-.028em;margin:0 0 20px;max-width:14ch;text-wrap:balance}
-  .intro{font-size:1.25rem;line-height:1.5;color:var(--ink-soft);max-width:54ch;margin:0}
-  h2{font-size:1.5rem;letter-spacing:-.012em;margin:72px 0 16px;padding-top:40px}
-  #h-port{margin-top:40px;padding-top:32px}
-  input[type=text],textarea{border-color:#8E8E98;border-radius:12px;background:#fff}
-  .combo-wrap{max-width:100%}
-  .combo-wrap input{font-family:var(--sans);font-size:1.1875rem;padding:17px 20px}
-  .suggest{border-radius:12px;margin-top:6px;background:#fff;border-color:var(--rule)}
-  .suggest li{padding:12px 18px}
-  .rows input.amt{border-radius:10px;padding:9px 12px}
-  button{border-radius:10px;font-size:.9375rem;padding:11px 20px}
-  button.ghost{border-color:var(--rule);background:#fff;font-weight:500}
-  button.ghost:hover{background:#F2F2F4;text-decoration:none}
-  #paste-toggle{margin-top:14px}
-  #paste-wrap{margin-top:16px}
-  .files-block{margin-top:40px}
-  details.upload>summary{cursor:pointer;font-size:.9375rem;font-weight:500;padding:16px 0;
-    border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);list-style:none;
-    display:flex;justify-content:space-between;align-items:center}
-  details.upload>summary::-webkit-details-marker{display:none}
-  details.upload>summary::after{content:"+";font-family:var(--mono);color:var(--ink-soft)}
-  details.upload[open]>summary::after{content:"\2212"}
-  .drop-help{margin:16px 0}
-  .drop{border-radius:12px;padding:28px 24px;border-color:#8E8E98;background:#fff}
-  input[type=file]::file-selector-button{font:500 .875rem var(--sans);color:var(--ink);background:#fff;
-    border:1px solid var(--rule);border-radius:10px;padding:8px 14px;margin-right:12px;cursor:pointer}
-  .actions{margin-top:20px}
-  #out{margin-top:56px}
-  #out>.note:only-child{display:none}
-  .coverage{font-size:1.1875rem}
-  th{font-size:.8125rem;padding-bottom:10px}
-  td{padding-top:15px;padding-bottom:15px}
-  tr.kids td{padding-top:5px;padding-bottom:5px}
-  ul.sources{font-size:.8125rem;line-height:1.6;margin:16px 0 28px;max-width:76ch}
-  ul.sources li{margin:10px 0}
-  .hero{margin-top:64px;padding-top:56px}
-  .hero-lead{font-size:1.75rem;line-height:1.3;letter-spacing:-.015em;max-width:34ch;margin-bottom:36px;text-wrap:balance}
-  .gap-item{margin-bottom:24px}
-  .fig-shown{font-size:1.5rem}
-  .fig-true{font-size:7rem;letter-spacing:-.05em}
-  .tabs{margin-top:72px}
-  [role="tablist"]{gap:2rem}
-  [role="tab"]{padding-bottom:14px;font-size:1.0625rem}
-  [role="tabpanel"] h2:first-child{margin-top:8px;border-top:0;padding-top:24px}
-  .foot{margin-top:96px;padding-top:32px;max-width:72ch}
-  @media (max-width:600px){
-    .wrap{padding:28px 20px 72px}
-    .brand{margin-bottom:40px}
-    h1{font-size:2.5rem}
-    .intro{font-size:1.0625rem}
-    h2{margin-top:48px;padding-top:28px}
-    .hero-lead{font-size:1.375rem}
-    .fig-true{font-size:4.25rem}
-    td{padding-top:3px;padding-bottom:3px}
-    tr{padding:14px 0}
+    td[data-label]::before{content:attr(data-label);display:block;font-size:.8125rem;color:var(--ink-soft);font-family:var(--sans)}
+    .bar{margin-left:0}
   }
 </style>
 </head>
 <body>
+<header class="top">
+  <div class="top-in">
+    <p class="brand">Look-Through</p>
+    <nav aria-label="Pages">
+      <button type="button" class="nav" id="nav-dash" aria-current="page">Dashboard</button>
+      <button type="button" class="nav" id="nav-over">Overlap checker</button>
+    </nav>
+    <button type="button" class="plus" id="add-btn" aria-label="Add what you own" aria-haspopup="dialog">+</button>
+  </div>
+</header>
 <main class="wrap">
 
-  <header class="mast">
-    <p class="brand">Look-Through</p>
-    <h1>See what you actually own.</h1>
-    <p class="intro">Several index funds hold the same companies many times over. Enter your funds and
-    this lists every company behind them once. Everything runs in this browser. Nothing is uploaded.</p>
-  </header>
-
+  <dialog id="drawer" aria-labelledby="drawer-title">
+    <div class="drawer-head">
+      <h2 id="drawer-title">Add what you own</h2>
+      <button type="button" class="ghost" id="drawer-close">Done</button>
+    </div>
   <section class="block" aria-labelledby="h-port">
-    <h2 id="h-port">Your holdings</h2>
+    <h2 id="h-port" hidden>Your holdings</h2>
     <label for="find">Search for a fund or company, then enter its dollar value</label>
     <div class="combo-wrap">
       <input type="text" id="find" role="combobox" aria-expanded="false" aria-controls="find-list"
@@ -314,11 +266,14 @@ AAPL, 2200"></textarea>
     <div id="checklist"></div>
   </section>
 
-  <div class="actions">
-    <button id="demo" type="button" class="ghost">Load an example</button>
-  </div>
+    <div class="actions">
+      <button id="demo" type="button" class="ghost">Load an example</button>
+      <button id="clear" type="button" class="ghost">Clear everything</button>
+    </div>
+    <p class="note saved">Your list is saved in this browser only. Nothing is uploaded.</p>
+  </dialog>
 
-  <div id="out" aria-live="polite"><p class="note">Add your holdings to begin.</p></div>
+  <div id="out" aria-live="polite"></div>
 
   <footer class="foot">
     <p><strong>What this does and does not do.</strong> It reports what your holdings add up to, using
@@ -744,8 +699,26 @@ AAPL, 2200"></textarea>
     });
   }
 
+  /* Two pages share one set of results. Gaps render above the numbers on both. */
+  var view = 'dash';
+  var EMPTY_INTRO = '<div class="empty"><h1>See what you actually own.</h1>'+
+    '<p>Several index funds hold the same companies many times over. Add your funds and this lists every '+
+    'company behind them once. Everything runs in this browser. Nothing is uploaded.</p>'+
+    '<div class="actions"><button type="button" data-add>Add what you own</button></div></div>';
+
+  function pages(dash, over){
+    return '<div id="view-dash"'+(view==='dash'?'':' hidden')+'>'+dash+'</div>'+
+           '<div id="view-over"'+(view==='over'?'':' hidden')+'>'+over+'</div>';
+  }
+  function emptyPages(extra){
+    return pages((extra||'')+EMPTY_INTRO,
+      (extra||'')+'<div class="empty"><h1>Overlap checker</h1><p>Add two or more funds to see which companies '+
+      'arrive through more than one of them.</p><div class="actions"><button type="button" data-add>'+
+      'Add what you own</button></div></div>');
+  }
+
   function render(res, funds, portProblems){
-    var h=[];
+    var alerts=[], fundsP=[], heroP=[], tail=[], info='';
     var total=res.total;
     var top=res.companies.length? res.companies[0] : null;
     var fundWord=function(n){return n+' fund'+(n===1?'':'s');};
@@ -769,7 +742,7 @@ AAPL, 2200"></textarea>
     /* funds measured a month or more apart: said plainly, above everything else */
     if(res.dateSpread){
       var ds=res.dateSpread;
-      h.push('<div class="flag"><strong>These funds were measured on different dates.</strong> '+
+      alerts.push('<div class="flag"><strong>These funds were measured on different dates.</strong> '+
         'Their latest holdings run from '+esc(ds.from)+' to '+esc(ds.to)+', '+ds.days+' days apart. '+
         'Each fund shows its own date below. The totals on this page combine those dates.</div>');
     }
@@ -797,11 +770,11 @@ AAPL, 2200"></textarea>
       covHtml+='<span class="coverage-sub">All percentages on this page use your whole portfolio as the denominator.</span>';
     }
     covHtml+='</p>';
-    h.push(covHtml);
+    info=covHtml;
 
     /* where each fund's numbers came from, and how old they are */
     if(res.fundRows && res.fundRows.length){
-      h.push('<table><thead><tr><th scope="col">Fund</th><th scope="col" class="num">Your value</th>'+
+      fundsP.push('<table><thead><tr><th scope="col">Fund</th><th scope="col" class="num">Your value</th>'+
         '<th scope="col" class="num">Share</th><th scope="col">Figures as of</th></tr></thead><tbody>');
       res.fundRows.forEach(function(r){
         var asOf = r.kind==='file'
@@ -810,15 +783,15 @@ AAPL, 2200"></textarea>
           : (r.kind==='sec'||r.kind==='nostock') ? '<span class="fig">'+esc(r.asOf||'unknown')+'</span>'
           : r.kind==='commodity' ? 'no filing, from a hand-maintained list'
           : 'not read';
-        h.push('<tr><td><span class="cname">'+esc(r.t)+'</span> '+esc(r.name)+'</td>'+
+        fundsP.push('<tr><td><span class="cname">'+esc(r.t)+'</span> '+esc(r.name)+'</td>'+
           '<td class="num fig" data-label="Your value">'+money(r.value)+'</td>'+
           '<td class="num fig" data-label="Share">'+pct(r.share,1)+'</td><td data-label="Figures as of">'+asOf+'</td></tr>');
       });
-      h.push('</tbody></table>');
+      fundsP.push('</tbody></table>');
     }
-    if(res.pipeError) h.push('<p class="note">'+esc(res.pipeError)+'</p>');
+    if(res.pipeError) fundsP.push('<p class="note">'+esc(res.pipeError)+'</p>');
     if(res.sources && Object.keys(res.sources).length){
-      h.push('<ul class="sources">'+Object.keys(res.sources).sort().map(function(t){
+      fundsP.push('<ul class="sources">'+Object.keys(res.sources).sort().map(function(t){
         var s=res.sources[t];
         var label = s.name ? '<span class="fname">'+esc(s.name)+'</span> ' : '';
         var what;
@@ -885,7 +858,7 @@ AAPL, 2200"></textarea>
     if(res.pending.length){
       gaps.push('<strong>Some holdings have no fund file yet.</strong>'+
         'They are not counted in any company, sector or overlap figure, so the figures below understate '+
-        'your exposure until their files are added. Add them in the checklist under the file list, or mark a '+
+        'your exposure until their files are added. Add them with the + button, or mark a '+
         'single stock there.');
     }
     if(res.dataMissing){
@@ -896,7 +869,7 @@ AAPL, 2200"></textarea>
     if(res.direct.length){
       gaps.push('<strong>Some holdings are treated as held directly.</strong>'+
         'They are not on the known-fund list and have no file: '+res.direct.map(function(d){return esc(d.ticker);}).join(', ')+
-        '. If any of them is a fund, add its holdings file, or tick it in the checklist under the file list.');
+        '. If any of them is a fund, add its holdings file, or tick it in the + panel.');
     }
     if(res.unmatchedFiles && res.unmatchedFiles.length){
       var nu=res.unmatchedFiles.length;
@@ -905,7 +878,7 @@ AAPL, 2200"></textarea>
         res.unmatchedFiles.map(function(f){
           return '<span class="ticker">'+esc(f.ticker)+'</span>: '+esc(f.name);
         }).join('<br>')+
-        '<br>The ticker was read from the filename and may be wrong. Correct it in the file list above, '+
+        '<br>The ticker was read from the filename and may be wrong. Correct it in the + panel, '+
         'or add that ticker to your holdings. Until then nothing in '+(nu===1?'that fund':'those funds')+
         ' is included below.');
     }
@@ -978,13 +951,12 @@ AAPL, 2200"></textarea>
     var gh=[];
     if(gaps.length){
       gh.push('<h2 id="gaps">What this is missing</h2>');
-      gh.push('<p class="lede">Read this before the numbers. A look-through is only as complete as the '+
-        'files behind it.</p>');
+      gh.push('<p class="lede">A look-through is only as complete as the files behind it.</p>');
       gaps.forEach(function(g){ gh.push('<div class="flag">'+g+'</div>'); });
     } else if(res.fundsUsed===0){
       gh.push('<h2 id="gaps">What this is missing</h2>');
       gh.push('<div class="flag"><strong>No funds were unwrapped.</strong>Every position was treated as '+
-        'held directly. If any of them is a fund or ETF, add its holdings file above. Until then, '+
+        'held directly. If any of them is a fund or ETF, add its holdings file with the + button. Until then, '+
         'the figures describe the fund tickers, not the companies inside them.</div>');
     } else {
       gh.push('<h2 id="gaps">What this is missing</h2>');
@@ -994,10 +966,10 @@ AAPL, 2200"></textarea>
 
     /* major gaps go above the hero; minor gaps leave the hero first, with a pointer line */
     if(major){
-      h.push(gapsHtml);
+      alerts.push(gapsHtml);
     } else if(gaps.length){
-      h.push('<p class="flag pointer">Something is missing from this look-through. '+
-        '<a href="#gaps">Read what is missing first.</a></p>');
+      alerts.push('<p class="flag pointer">Something is missing from these figures. '+
+        '<button type="button" class="linkish" data-gaps>Read what is missing first.</button></p>');
     }
 
     /* the hero: the largest company reached through a fund. A directly held position is a choice
@@ -1025,35 +997,35 @@ AAPL, 2200"></textarea>
       var hasDirect= directD>0;
       var showsGap= (fundPct-shownPct)>=0.005;
       var label= heroCo.name? esc(heroCo.name)+' ('+esc(heroCo.ticker)+')' : esc(heroCo.ticker);
-      h.push('<section class="hero" id="result" aria-labelledby="hero-lead">');
-      h.push('<p class="hero-lead" id="hero-lead">Your largest company through your funds is <strong>'+label+'</strong>.</p>');
-      h.push('<dl class="gap">');
+      heroP.push('<section class="hero" id="result" aria-labelledby="hero-lead">');
+      heroP.push('<p class="hero-lead" id="hero-lead">Your largest company through your funds is <strong>'+label+'</strong>.</p>');
+      heroP.push('<dl class="gap">');
       if(showsGap){
-        h.push('<div class="gap-item"><dt>through '+esc(shownFund)+' alone</dt>'+
+        heroP.push('<div class="gap-item"><dt>through '+esc(shownFund)+' alone</dt>'+
           '<dd class="fig-shown">'+pct(shownPct)+
           '<span class="combo" style="display:block">'+money(shownDollars)+' of '+money(total)+'</span></dd></div>');
       }
       /* "across all your funds" only ever sits above a figure with no directly held shares in it */
-      h.push('<div class="gap-item"><dt>'+(hasDirect?'through your funds':'across all your funds')+'</dt>'+
+      heroP.push('<div class="gap-item"><dt>'+(hasDirect?'through your funds':'across all your funds')+'</dt>'+
         '<dd class="fig-true" id="hero-true">'+pct(fundPct)+
         '<span class="combo" style="display:block">'+money(heroFund)+' of '+money(total)+'</span></dd></div>');
-      h.push('</dl>');
+      heroP.push('</dl>');
       if(hasDirect){
-        h.push('<p class="hero-via">Held through '+listOf(via.map(esc))+' ('+money(heroFund)+'). '+
+        heroP.push('<p class="hero-via">Held through '+listOf(via.map(esc))+' ('+money(heroFund)+'). '+
           'Also held directly: <span class="fig">'+money(directD)+'</span> (<span class="fig">'+pct(directPct)+'</span>). '+
           'Total in this company, including direct shares: <span class="fig">'+money(heroCo.dollars)+'</span> '+
           '(<span class="fig">'+pct(heroCo.pct)+'</span>).</p>');
       } else if(showsGap){
-        h.push('<p class="hero-via">Held through '+listOf(via.map(esc))+', '+money(heroFund)+
+        heroP.push('<p class="hero-via">Held through '+listOf(via.map(esc))+', '+money(heroFund)+
           ' of your '+money(total)+'.</p>');
       } else {
-        h.push('<p class="hero-via">Held through '+listOf(via.map(esc))+' only, so that fund accounts '+
+        heroP.push('<p class="hero-via">Held through '+listOf(via.map(esc))+' only, so that fund accounts '+
           'for all of it.</p>');
       }
-      h.push('</section>');
+      heroP.push('</section>');
       if(showsGap) anim={from:shownPct, to:fundPct};
     } else {
-      h.push('<p class="note">Nothing has been unwrapped yet. Add a fund\'s holdings file to produce the finding.</p>');
+      heroP.push('<p class="note">Nothing has been unwrapped yet. Add a fund with the + button to produce the finding.</p>');
     }
 
     if(res.companies.length){
@@ -1061,14 +1033,14 @@ AAPL, 2200"></textarea>
       var words=['','one','two','three','four','five'];
       var topLabel= nTop===1 ? 'the only company' : 'top '+words[nTop];
       var topDollars=res.companies.slice(0,nTop).reduce(function(a,c){return a+c.dollars;},0);
-      h.push('<p class="summary">Across '+money(total)+': <span class="fig">'+res.companies.length+
+      heroP.push('<p class="summary">Across '+money(total)+': <span class="fig">'+res.companies.length+
         '</span> compan'+(res.companies.length===1?'y':'ies')+', '+topLabel+' <span class="fig">'+
         pct(res.top5,1)+'</span> ('+money(topDollars)+').'+
         (res.directCount? ' '+posWord(res.directCount)+' held directly.' : '')+
         ' Weight is a company\'s share of your whole portfolio. Concentration index <span class="fig">'+
         Math.round(res.hhi).toLocaleString()+
         '</span>: the sum of squared percentage weights, where 10,000 means one holding.</p>');
-      h.push('<details class="how"><summary>How this was calculated</summary>'+
+      heroP.push('<details class="how"><summary>How this was calculated</summary>'+
         '<p>Denominator: your whole portfolio, '+money(total)+'. Each company\'s weight is its dollars divided '+
         'by that total, in percent. The index squares every weight and adds them up, so one company at 100% '+
         'scores 10,000.</p>'+
@@ -1077,15 +1049,9 @@ AAPL, 2200"></textarea>
     }
 
     /* minor gaps and the no-gap notes sit after the hero */
-    if(!major) h.push(gapsHtml);
+    if(!major) tail.push(gapsHtml);
 
 
-    /* Tabs.
-       The hero and the gaps panel stay ABOVE the tabs and are never inside
-       one. A gap hidden behind a tab nobody clicks is the same as no gap at
-       all, and the rule is that a reader sees what is missing before the
-       numbers. Each panel is still a single column read top to bottom, so
-       this groups findings without turning the page into a dashboard. */
     var ovl=[], own=[], sec=[];
 
     /* overlap: the point of the tool */
@@ -1191,76 +1157,35 @@ AAPL, 2200"></textarea>
       '<p>Excluded: non-equity positions inside funds (cash, bonds, futures), and holdings with no fund file yet. '+
       'Because of that, sector weights add up to less than 100% whenever either is present.</p></details>');
 
-    /* Emit the tabs. Order is the reading order of the finding: what you
-       own, then where it doubles up, then what it is. A panel with nothing in
-       it is still listed, with its own empty line, rather than hidden: a
-       missing tab reads as a broken page, an empty one reads as an answer. */
-    var TABS = [
-      {id:'own', label:'What you own',  body:own.join(''), empty:'Add your holdings to begin.'},
-      {id:'ovl', label:'Overlap',       body:ovl.join(''), empty:'Nothing overlaps yet.'},
-      {id:'sec', label:'Sectors',       body:sec.join(''), empty:'No sector data for these funds.'}
-    ];
-    h.push('<div class="tabs"><div role="tablist" aria-label="Your portfolio">');
-    TABS.forEach(function(t,i){
-      h.push('<button role="tab" id="tab-'+t.id+'" aria-controls="panel-'+t.id+'" '+
-        'aria-selected="'+(i===0?'true':'false')+'" tabindex="'+(i===0?'0':'-1')+'">'+
-        esc(t.label)+'</button>');
-    });
-    h.push('</div>');
-    TABS.forEach(function(t,i){
-      h.push('<div role="tabpanel" id="panel-'+t.id+'" aria-labelledby="tab-'+t.id+'" '+
-        'tabindex="0"'+(i===0?'':' hidden')+'>'+(t.body||'<p class="note">'+esc(t.empty)+'</p>')+'</div>');
-    });
-    h.push('</div>');
+    /* Dashboard: what is missing, the headline figures, the finding, sectors,
+       funds. Overlap checker: what doubles up, then every company. */
+    var stat=function(k,v){return '<div class="stat"><dt>'+k+'</dt><dd>'+v+'</dd></div>';};
+    var stats='<dl class="stats">'+stat('Portfolio value',money(total))+
+      stat('Companies',res.companies.length.toLocaleString('en-US'))+
+      stat('Top five companies',pct(res.top5,1))+
+      stat('Funds unwrapped',res.coverage.N+' of '+res.coverage.M)+'</dl>';
+    var panel=function(body){return '<section class="panel">'+body+'</section>';};
+    var largest='';
+    if(res.companies.length){
+      largest='<h2>Largest companies</h2><table><thead><tr><th scope="col">Company</th>'+
+        '<th scope="col" class="num">Weight</th><th scope="col" class="num">Value</th></tr></thead><tbody>'+
+        res.companies.slice(0,6).map(function(c){
+          return '<tr><td data-label="Company">'+nameCell(c)+'</td><td class="num" data-label="Weight">'+pct(c.pct)+
+            '</td><td class="num" data-label="Value">'+money(c.dollars)+'</td></tr>';
+        }).join('')+'</tbody></table>';
+    }
+    var dash='<h1>Your portfolio</h1>'+alerts.join('')+stats+
+      '<div class="grid"><div class="col">'+panel(heroP.join(''))+(largest? panel(largest) : '')+'</div>'+
+        panel(sec.join(''))+'</div>'+
+      panel('<h2>Your funds</h2>'+info+fundsP.join(''))+
+      (tail.join('') ? panel(tail.join('')) : '');
+    var pointer = gaps.length || major ? '<p class="flag pointer">Some figures are incomplete. '+
+      '<button type="button" class="linkish" data-gaps>Read what is missing first.</button></p>' : '';
+    var over='<h1>Overlap checker</h1>'+alerts.filter(function(x){return x.indexOf('data-gaps')<0 && x.indexOf('id="gaps"')<0;}).join('')+
+      pointer+'<div style="margin-top:24px">'+panel(ovl.join(''))+panel(own.join(''))+'</div>';
 
     var out=document.getElementById('out');
-    out.innerHTML=h.join('');
-
-    /* Tab switching. Arrow keys move between tabs and Home/End jump to the
-       ends, which is what a screen reader user expects from a tablist. */
-    (function(){
-      var list = out.querySelector('[role="tablist"]');
-      if(!list) return;
-      var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
-      function select(i){
-        tabs.forEach(function(t,j){
-          var on = i===j;
-          t.setAttribute('aria-selected', on?'true':'false');
-          t.tabIndex = on?0:-1;
-          var panel = document.getElementById(t.getAttribute('aria-controls'));
-          if(panel) panel.hidden = !on;
-        });
-      }
-      list.addEventListener('click', function(ev){
-        var t = ev.target.closest && ev.target.closest('[role="tab"]');
-        if(t) select(tabs.indexOf(t));
-      });
-      list.addEventListener('keydown', function(ev){
-        var i = tabs.indexOf(document.activeElement);
-        if(i<0) return;
-        var n = null;
-        if(ev.key==='ArrowRight') n=(i+1)%tabs.length;
-        else if(ev.key==='ArrowLeft') n=(i-1+tabs.length)%tabs.length;
-        else if(ev.key==='Home') n=0;
-        else if(ev.key==='End') n=tabs.length-1;
-        if(n===null) return;
-        ev.preventDefault(); select(n); tabs[n].focus();
-      });
-    })();
-
-    /* Open a sector into its companies. Delegated, because the table is
-       rewritten on every keystroke. No transition: DESIGN.md allows one
-       animated moment on the page and the hero already has it. */
-    out.addEventListener('click', function(ev){
-      var b = ev.target.closest && ev.target.closest('button.disclose');
-      if(!b) return;
-      var box = document.getElementById(b.getAttribute('aria-controls'));
-      if(!box) return;
-      var open = b.getAttribute('aria-expanded')==='true';
-      b.setAttribute('aria-expanded', open?'false':'true');
-      b.querySelector('.mk').textContent = open?'+':'\u2212';
-      box.hidden = open;
-    });
+    out.innerHTML=pages(dash, over);
 
     /* one count-up, on the first result only: shown figure to true figure */
     if(anim && !render.played){
@@ -1777,19 +1702,21 @@ AAPL, 2200"></textarea>
     });
     var anyInput = portEl.value.trim() || picked.some(function(p){ return String(p.v||'').trim(); });
     if(!anyInput){
-      out.innerHTML='<p class="note">Search for a fund or company above, then enter its dollar value.</p>';
+      out.innerHTML=emptyPages();
+      save();
       renderChecklist([]);
       return;
     }
     var holdings = merge(fromRows.concat(pasted.holdings));
     if(!holdings.length){
-      out.innerHTML='<div class="flag bad"><strong>No holdings read</strong>'+
+      out.innerHTML=emptyPages('<div class="flag bad"><strong>No holdings read</strong>'+
         'Enter a dollar value for each row, or paste lines like <code>VOO, 14000</code>.'+
         (problems.length? '<br><br>'+problems.slice(0,6).map(esc).join('<br>') : '')+
-        '</div>';
+        '</div>');
       renderChecklist([]);
       return;
     }
+    save();
     var eff = effectiveFunds(holdings);
     lastFunds = eff.funds;
     var res = lookThrough(holdings, eff.funds, overrides);
@@ -1901,9 +1828,80 @@ AAPL, 2200"></textarea>
     portEl.value="VOO, 14000\nQQQ, 6000\nIWR, 3500\nAAPL, 2200";
     openPaste(true);
     compute();
+    drawer.close();
+  });
+
+  /* ---------- the add panel, the two pages, and the saved list ---------- */
+  var drawer=document.getElementById('drawer');
+  var outEl=document.getElementById('out');
+  var STORE='look-through-holdings';
+
+  function save(){
+    try{
+      var rows=picked.map(function(p){return {t:p.t,n:p.n,k:p.k,v:p.v};});
+      if(rows.length || portEl.value.trim()) localStorage.setItem(STORE, JSON.stringify({picked:rows, pasted:portEl.value}));
+      else localStorage.removeItem(STORE);
+    }catch(e){ /* storage can be blocked; the page still works, it just forgets */ }
+  }
+  function restore(){
+    try{
+      var d=JSON.parse(localStorage.getItem(STORE)||'null');
+      if(!d) return false;
+      picked=(d.picked||[]).filter(function(p){return p && typeof p.t==='string';});
+      portEl.value=d.pasted||'';
+      if(picked.length) renderPicked();
+      if(portEl.value) openPaste(true);
+      return true;
+    }catch(e){ return false; }
+  }
+
+  function openDrawer(){
+    if(drawer.showModal && !drawer.open) drawer.showModal();
+    findEl.focus();
+  }
+  function go(v){
+    view=v;
+    var d=document.getElementById('view-dash'), o=document.getElementById('view-over');
+    if(d) d.hidden = v!=='dash';
+    if(o) o.hidden = v!=='over';
+    var nd=document.getElementById('nav-dash'), no=document.getElementById('nav-over');
+    if(nd.setAttribute){
+      if(v==='dash'){ nd.setAttribute('aria-current','page'); no.removeAttribute('aria-current'); }
+      else { no.setAttribute('aria-current','page'); nd.removeAttribute('aria-current'); }
+    }
+  }
+  document.getElementById('add-btn').addEventListener('click', openDrawer);
+  document.getElementById('drawer-close').addEventListener('click', function(){ drawer.close(); });
+  document.getElementById('nav-dash').addEventListener('click', function(){ go('dash'); });
+  document.getElementById('nav-over').addEventListener('click', function(){ go('over'); });
+  document.getElementById('clear').addEventListener('click', function(){
+    picked=[]; fundFiles={}; fileNames=[]; overrides={};
+    portEl.value=''; renderPicked(); showFiles(); openPaste(false); compute();
+  });
+
+  /* One listener for everything inside the results, attached once. Results are
+     rewritten often, and a listener added on each rewrite would toggle twice. */
+  outEl.addEventListener('click', function(ev){
+    var el=ev.target.closest && ev.target.closest('button');
+    if(!el) return;
+    if(el.hasAttribute('data-add')){ openDrawer(); return; }
+    if(el.hasAttribute('data-gaps')){
+      go('dash');
+      var g=document.getElementById('gaps');
+      if(g) g.scrollIntoView({block:'center'});
+      return;
+    }
+    if(!el.classList.contains('disclose')) return;
+    var box=document.getElementById(el.getAttribute('aria-controls'));
+    if(!box) return;
+    var open=el.getAttribute('aria-expanded')==='true';
+    el.setAttribute('aria-expanded', open?'false':'true');
+    el.querySelector('.mk').textContent = open?'+':'\u2212';
+    box.hidden=open;
   });
 
   renderChecklist([]);
+  if(restore()) compute(); else outEl.innerHTML=emptyPages();
 
   /* expose for tests */
   // seriesOf and the two counts are exported so scripts/served.py can check

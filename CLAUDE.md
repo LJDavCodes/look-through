@@ -54,24 +54,10 @@ message.** This has already happened once here — see BRIEF.md on the ticker bu
 
 ## Design
 
-Every finance tool is dark mode, neon red/green, dense grid. This one is not,
-on purpose: a terminal says *act fast*, this says *read this carefully*.
-
-**DESIGN.md is authoritative.** Read it before any visual change; the summary
-below is a reminder, not a spec.
-
-- IBM Plex Sans for text, IBM Plex Mono for figures. Mono means "measured
-  quantity" and is never used for small labels
-- Near-white `#FCFCFB` as the base — not cream, never black
-- One accent `#1F5C4D`, and it appears **only on a difference**: the corrected
-  figure, a combined overlapping weight, a weight bar. Never on a heading,
-  a button border or a divider. If colour appears, it means "this is the part
-  you did not know"
-- No tracked-out ALL-CAPS labels, no middle-dot meta strings, no arrow glyphs
-  on links. These are the tells DESIGN.md bans
-- **No red/green anywhere.** This shows composition, not gains and losses.
-  Trading colors would import exactly the mental model the tool exists to break.
-- Warnings in muted amber. A missing file is a gap in evidence, not a crisis.
+**DESIGN.md is authoritative.** Read it before any visual change. Its
+"Dashboard" section describes the current design: two pages (Dashboard and
+Overlap checker), a + button to add holdings, dark panels, one cyan data accent,
+no red or green, gaps above the numbers, mono only for figures.
 
 ## Working practices
 
