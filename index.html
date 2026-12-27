@@ -37,6 +37,7 @@
   p{margin:0 0 1rem}
   .lede{color:var(--ink-soft);max-width:64ch;margin:0 0 1rem}
   .note{font-size:.875rem;color:var(--ink-soft);margin:.5rem 0 0}
+  .note + table{margin-top:1.25rem}
   .fig{font-family:var(--mono);font-variant-numeric:tabular-nums}
   a{color:var(--ink);text-decoration-thickness:1px;text-underline-offset:3px}
   :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -101,6 +102,8 @@
     font-family:var(--mono);font-size:4.2rem;font-weight:500;line-height:1;
     letter-spacing:-.035em;color:var(--mark);font-variant-numeric:tabular-nums;margin-top:.15rem;
   }
+  /* the dollar line sits inside the large figure: reset what it would inherit from it */
+  .fig-true .combo{letter-spacing:normal;line-height:1.5;margin-top:.5rem}
   .hero-via{margin:1.25rem 0 0;font-size:1rem}
   .summary{color:var(--ink-soft);font-size:.9375rem;margin:1.75rem 0 0}
   .summary .fig{color:var(--ink)}
