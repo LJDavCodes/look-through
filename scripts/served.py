@@ -105,6 +105,55 @@ def main():
             else:
                 print('  ok   keeps the ticker the user typed')
 
+            # A fund that holds other funds must not turn them into companies.
+            # VTTSX held four child funds and the page called them four
+            # companies with a 54.6% largest position and a concentration
+            # index of 4,350, one of them a bond fund. It holds thousands of
+            # companies in reality, so that was close to the opposite of true.
+            print('\n--- a fund of funds is not a set of companies ---')
+            pg.fill('#port', 'VTTSX, 100000')
+            pg.wait_for_timeout(5000)
+            body = pg.inner_text('body')
+
+            for bad, why in [
+                ('4 companies', 'does not report the child funds as companies'),
+                ('Concentration index 4,350',
+                 'does not compute concentration over child funds'),
+            ]:
+                if bad in body:
+                    failures.append(f'VTTSX page still shows "{bad}"')
+                    print(f'  FAIL {why}')
+                else:
+                    print(f'  ok   {why}')
+
+            for must, why in [
+                ('held in funds that your funds own', 'reports the weight as a gap'),
+                ('Vanguard Total International Stock Index Fund',
+                 'names the child funds it could not see through'),
+            ]:
+                if must in body:
+                    print(f'  ok   {why}')
+                else:
+                    failures.append(f'VTTSX page never says "{must}"')
+                    print(f'  FAIL {why}')
+
+            # Partial case: VNQ holds 140 companies and 14.61% of a sister
+            # fund, which was showing up as its third largest company.
+            print('\n--- a partly-fund-of-funds keeps its real companies ---')
+            pg.fill('#port', 'VNQ, 100000')
+            pg.wait_for_timeout(5000)
+            body = pg.inner_text('body')
+            if 'Vanguard Real Estate II Index Fund' in body.split('Everything you own')[-1]:
+                failures.append('VNQ still lists its sister fund among companies')
+                print('  FAIL sister fund kept out of the company table')
+            else:
+                print('  ok   sister fund kept out of the company table')
+            if 'is held in other funds' in body or 'held in funds that your funds own' in body:
+                print('  ok   reports the 14.6% as a gap')
+            else:
+                failures.append('VNQ page does not report its child-fund weight')
+                print('  FAIL reports the 14.6% as a gap')
+
             b.close()
     finally:
         srv.shutdown()

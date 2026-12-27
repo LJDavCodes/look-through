@@ -333,6 +333,51 @@ reason is printed into the run log, so a build that skipped the size check
 always carries its justification. The waiver is narrow and tested: with a
 reason supplied, a build that also drops a fund still fails.
 
+## Fund-of-funds: child funds were being counted as companies
+
+**The bug.** A fund that holds other funds lists them where companies would be.
+In an N-PORT filing a child fund carries an LEI and a name and no ticker:
+
+    {"lei": "HJ2RZRUQEVF2A5SPRB21",
+     "name": "Vanguard Morningstar Total Stock Market Index Fund",
+     "ticker": null, "pct_value": 54.61}
+
+The page turned each one into a company. A VTTSX holder was told they held
+**"4 companies, top four 99.4%"** with a **"Concentration index 4,350"**, one
+of them a bond fund counted as company stock. VTTSX holds thousands of
+companies and is about as diversified as a portfolio gets, so the page
+reported close to the opposite of the truth with no warning. This is the
+second confident wrong answer in this project, after the ticker bug.
+
+It was not only the 56 wholesale fund-of-funds. **VNQ holds 140 companies and
+14.61% of Vanguard Real Estate II Index Fund**, and that sister fund was
+showing as the holder's third largest company. Partial contamination is harder
+to notice than the wholesale case.
+
+**Where the weight goes.** Child-fund weight is its own bucket. It is not
+company stock. It is also **not non-equity**: calling it non-equity would
+describe VNQ's 14.61% as cash or bonds. It is equity the tool cannot see
+through. It stays inside `totalPct` so it is not mistaken for weight the
+filing failed to account for, which the page reports as non-equity, and it
+renders above the numbers like a missing file.
+
+**Detection: no ticker AND a fund-like name.** Checked against all 514
+committed funds. Every plain equity fund scores 0.0% (VTSAX, VFIAX, QQQM, SPY,
+FXAIX, VGT, SCHD, VYM) and every flagged row is a real fund, including the
+ones that look like false positives: VNQ 14.61% Vanguard Real Estate II Index
+Fund, DFSTX 7.81% The DFA Investment Trust Company, FADMX 15.37% Fidelity
+Hanover Street Trust. Requiring a **null ticker** is what keeps fund-sounding
+companies out, because a REIT called "...Realty Trust" has a ticker and a
+child fund does not. Do not loosen that half of the rule.
+
+An uploaded issuer file cannot produce this bug: a row only becomes a company
+if it has a ticker, so a child fund already falls into non-equity there. That
+is still the wrong bucket, and it is left alone rather than risk the verified
+fixture result.
+
+`scripts/served.py` asserts all of it, including the two exact strings the bug
+produced.
+
 ## Open gap: LEI is carried but not used
 
 `pipeline/holdings.py` reads `lei` from N-PORT and writes it into its output.

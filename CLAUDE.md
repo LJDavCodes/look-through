@@ -102,10 +102,11 @@ two different header layouts.
 - **Fund coverage is 514 series / ~2,000 tickers**, 269,920 equity rows.
   Widen it by re-running `make-universe.yml` with a larger count.
   See BRIEF.md "Fund universe".
-- **56 of the 514 funds hold other funds**, not companies, and are reported as
-  holding no company stock. Unwrapping them is blocked on a join key: a child
-  is stored with an LEI and a name and no ticker, and a per-fund file does not
-  record its own LEI. See BRIEF.md "Fund-of-funds".
+- **56 of the 514 funds hold other funds**, and 55 more hold some. Their child
+  funds are no longer counted as companies, and the weight is reported above
+  the numbers; they are not yet unwrapped. Unwrapping needs LEI -> series ->
+  ticker, and a per-fund file stores neither its own LEI nor its series id:
+  its `series` field is the series *name*. See BRIEF.md "Fund-of-funds".
 - **Issuer holdings files are not a reliable input.** Checked directly on
   2026-12-25: only iShares publishes a downloadable holdings CSV on its fund
   pages. State Street gates holdings behind a terms agreement requiring the
