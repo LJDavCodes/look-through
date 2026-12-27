@@ -124,11 +124,9 @@ two different header layouts.
   characteristics and sector weights but no holdings file and no export.
   Do not write Vanguard or State Street parsers; there is nothing to parse.
   See BRIEF.md "Holdings source" for what replaces them.
-- **Sector exposure is empty for every pipeline fund.** N-PORT carries no
-  sector, so all 514 funds produce one "Unclassified" row. SEC SIC codes reach
-  97%+ of portfolio weight, so coverage is solved, but SIC is not GICS: it puts
-  Alphabet and Meta in Information Technology, giving an S&P 500 fund 36.7% IT
-  and 1.6% Communication Services against a real ~33% and ~9%. Do not ship
-  SIC buckets as if they were the sectors a fund page publishes. See BRIEF.md
-  "Sector exposure".
+- **Sectors come from SEC SIC codes plus hand overrides, not GICS.**
+  `pipeline/build_sectors.py` writes `data/sectors.js`; corrections live in
+  `data/sector-overrides.js`. Validate against Communication Services,
+  Financials and Industrials, not the technology figure. Foreign companies are
+  Unclassified. See BRIEF.md "Sector exposure".
 - Headerless and credit-card-style exports are unhandled.

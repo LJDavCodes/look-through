@@ -502,6 +502,33 @@ source is the open question; the page is already built to display it.
 Until then the section should say plainly that sector data is not available for
 these funds, rather than showing everything as Unclassified.
 
+### Shipped 2026-12-27
+
+`pipeline/build_sectors.py` writes `data/sectors.js` from the SIC join.
+`data/sector-overrides.js` holds 156 hand corrections. The page labels the
+section as grouped from SEC filing data and says it is not GICS. A sector column
+in an uploaded file wins over both.
+
+VFIAX against S&P 500 weights at 2026-09-30, the filing date:
+
+| Sector | This tool | Published |
+|---|---|---|
+| Information Technology | 39.9 | 39.7 |
+| Financials | 11.1 | 11.4 |
+| Communication Services | 9.8 | 9.9 |
+| Health Care | 9.2 | 9.3 |
+| Consumer Discretionary | 8.5 | 8.6 |
+| Industrials | 8.0 | 8.0 |
+
+The published figures are S&P's index weights as returned by a web search. The
+pages were not opened from this environment. The earlier "about 33%" for
+technology was out of date. Only this fund has been validated.
+
+Foreign listings reuse US tickers, so a ticker is mapped only when a company
+name agrees with the SEC registrant, and the page repeats that test for tickers
+two companies share. Foreign companies show as Unclassified: VOO plus VXUS
+leaves about 30% of a 2:1 portfolio without a sector.
+
 ## Competitors, checked properly 2026-12-26
 
 An earlier conclusion in this project was that Morningstar retired Instant

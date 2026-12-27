@@ -34,6 +34,9 @@ global.window = {};
 eval(fs.readFileSync(path.join(ROOT, 'data', 'known-funds.js'), 'utf8'));
 eval(fs.readFileSync(path.join(ROOT, 'data', 'share-classes.js'), 'utf8'));
 eval(fs.readFileSync(path.join(ROOT, 'data', 'commodity-funds.js'), 'utf8'));
+for (const f of ['sectors.js', 'sector-overrides.js']) {
+  eval(fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'));
+}
 global.FileReader = function(){};
 
 eval(code);

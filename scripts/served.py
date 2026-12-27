@@ -105,6 +105,20 @@ def main():
             else:
                 print('  ok   keeps the ticker the user typed')
 
+            # Sectors are grouped from SEC data, and the page must say so.
+            # The note sits in a tab panel, so open it before reading.
+            pg.get_by_role('tab', name='Sectors').click()
+            sectors = pg.inner_text('[role="tabpanel"]:not([hidden])')
+            for must, why in [
+                ('not the GICS sectors', 'says these are not GICS sectors'),
+                ('Communication Services', 'files Alphabet and Meta under Communication Services'),
+            ]:
+                ok = must in sectors
+                print(f'  {"ok  " if ok else "FAIL"} {why}')
+                if not ok:
+                    failures.append(f'Sectors tab never says "{must}"')
+            pg.get_by_role('tab', name='What you own').click()
+
             # A fund that holds other funds must not turn them into companies.
             # VTTSX held four child funds and the page called them four
             # companies with a 54.6% largest position and a concentration

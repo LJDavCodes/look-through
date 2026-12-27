@@ -272,6 +272,8 @@ AAPL, 2200"></textarea>
 <script src="data/known-funds.js"></script>
 <script src="data/share-classes.js"></script>
 <script src="data/commodity-funds.js"></script>
+<script src="data/sectors.js"></script>
+<script src="data/sector-overrides.js"></script>
 <script>
 (function(){
   "use strict";
@@ -498,6 +500,31 @@ AAPL, 2200"></textarea>
     return Object.prototype.hasOwnProperty.call(PAIR_LABEL, t) ? PAIR_LABEL[t] : t;
   }
 
+  /* ---------- sectors for companies whose file gives none ----------
+     data/sectors.js groups SEC SIC codes; data/sector-overrides.js corrects the
+     largest companies by hand. Neither is GICS, and the page says so. A sector
+     column in an uploaded file always wins over both. */
+  var SECTORS = window.LT_SECTORS || null;
+  var SECTOR_OVERRIDES = window.LT_SECTOR_OVERRIDES || {};
+  /* The same name test as pipeline/build_sectors.py. Foreign listings reuse US
+     tickers, so a guarded ticker needs the row's name to agree. */
+  var NAME_STOP = /^(INC|CORP|CO|LTD|PLC|THE|HOLDINGS|HOLDING|GROUP|COMPANY|CORPORATION|INCORPORATED|LLC|NV|SA|AG|AND|NEW|CLASS|COM|TRUST|LIMITED|INTERNATIONAL|DE)$/;
+  function nameKey(n){
+    return String(n||"").toUpperCase().replace(/[&.']/g,"").split(/[^A-Z0-9]+/)
+      .filter(function(w){return w && !NAME_STOP.test(w);}).join("");
+  }
+  function sectorOf(rowTicker, rowName){
+    if(!SECTORS) return "";
+    var t=String(rowTicker||"").split(" + ")[0].toUpperCase().replace(/[^A-Z0-9]/g,"");
+    var own=Object.prototype.hasOwnProperty;
+    if(SECTORS.guard && own.call(SECTORS.guard,t) && rowName){
+      var a=nameKey(rowName), b=SECTORS.guard[t], n=Math.min(a.length,b.length,5);
+      if(!n || a.slice(0,n)!==b.slice(0,n)) return "";
+    }
+    if(own.call(SECTOR_OVERRIDES,t)) return SECTOR_OVERRIDES[t];
+    return own.call(SECTORS.map,t) ? SECTORS.labels[SECTORS.map[t]] : "";
+  }
+
   /* ---------- what each holding with no file is ----------
      Data comes from data/known-funds.js (hand-maintained, incomplete).
      A known fund with no file is "pending": it waits for its file and is counted nowhere.
@@ -588,7 +615,11 @@ AAPL, 2200"></textarea>
     });
 
     var list = Object.keys(companies).map(function(k){return companies[k];});
-    list.forEach(function(c){ c.pct = total? c.dollars/total*100 : 0; });
+    list.forEach(function(c){
+      c.pct = total? c.dollars/total*100 : 0;
+      if(!c.sector) c.sector=sectorOf(c.ticker, c.name);
+    });
+    var unsectored = list.reduce(function(a,c){return a+(c.sector?0:c.dollars);},0);
     // stable order: dollars, then ticker, so the same input always gives the same rows
     list.sort(function(a,b){
       return (b.dollars-a.dollars) || (a.ticker<b.ticker?-1:(a.ticker>b.ticker?1:0));
@@ -627,6 +658,7 @@ AAPL, 2200"></textarea>
 
     return {
       total: total, companies: list, sectors: sectorList, overlaps: overlaps,
+      unsectored: unsectored, sectorData: !!SECTORS,
       unresolved: unresolved, pending: pending, direct: direct, nonEquity: nonEquity, leakage: leakage,
       top5: top5, hhi: hhi, coverage: coverage,
       dataMissing: !(window.LT_KNOWN_FUNDS && window.LT_SHARE_CLASS_PAIRS && window.LT_COMMODITY_FUNDS),
@@ -858,6 +890,14 @@ AAPL, 2200"></textarea>
         'funds with no company stock, or parts of a fund its file did not account for. It is excluded from every company and sector row. Those percentages '+
         'are still measured against your full '+money(total)+', so they add up to less than 100%.');
     }
+    if(!res.sectorData){
+      gaps.push('<strong>Sector data did not load.</strong>Companies show a sector only where your uploaded '+
+        'file gives one. Reload the page before relying on the sector figures.');
+    } else if(res.unsectored>0.005*total){
+      gaps.push('<strong>'+money(res.unsectored)+' ('+pct(res.unsectored/total*100,1)+') of your portfolio has no sector.</strong>'+
+        'These companies are listed as Unclassified in the sector figures. Many are companies listed outside '+
+        'the US, which the SEC data does not cover.');
+    }
     if(res.leakage.length){
       var nl=res.leakage.length;
       gaps.push('<strong>Weights did not sum to 100% in '+nl+' file'+(nl===1?'':'s')+'.</strong>'+
@@ -1024,7 +1064,7 @@ AAPL, 2200"></textarea>
     own.push('<table><thead><tr><th scope="col">Company</th><th scope="col">Sector</th>'+
       '<th scope="col" class="num">Weight</th><th scope="col" class="num">Value</th></tr></thead><tbody>');
     res.companies.slice(0,20).forEach(function(c){
-      own.push('<tr><td data-label="Company">'+nameCell(c)+(c.sector?'':'<span class="direct-note">Sector not in the fund file.</span>')+'</td>'+
+      own.push('<tr><td data-label="Company">'+nameCell(c)+(c.sector?'':'<span class="direct-note">No sector found.</span>')+'</td>'+
         '<td data-label="Sector">'+esc(c.sector||'')+'</td>'+
         '<td class="num" data-label="Weight">'+pct(c.pct)+
           '<span class="bar" style="width:'+barW(c.pct,maxC)+'%"></span></td>'+
@@ -1041,6 +1081,9 @@ AAPL, 2200"></textarea>
     /* sectors */
     sec.push('<h2>Sector exposure</h2>');
     sec.push('<p class="lede">By what the companies are, not what the funds are called.</p>');
+    sec.push('<p class="note">Sectors are grouped from SEC filing data, with the largest companies corrected by '+
+      'hand. These are not the GICS sectors, and they may differ from the sector weights a fund issuer '+
+      'publishes. Where your uploaded file gives a sector, that one is used.</p>');
     var maxS= res.sectors.length? res.sectors[0].pct : 1;
     /* Each sector opens into the companies inside it. A sector weight is the
        one figure on this page a reader is most likely to doubt, and the answer
@@ -1079,8 +1122,9 @@ AAPL, 2200"></textarea>
     sec.push('</tbody></table>');
     sec.push('<details class="how"><summary>How this was calculated</summary>'+
       '<p>Denominator: your whole portfolio, '+money(total)+'. Each company\'s dollars are grouped under the '+
-      'sector its fund file gives. A company with no sector in any file is grouped as Unclassified. Direct '+
-      'holdings are grouped the same way.</p>'+
+      'sector your uploaded file gives. Otherwise the sector comes from the company\'s SEC industry code (SIC), '+
+      'or from a hand-written correction for large companies. A company with neither is grouped as '+
+      'Unclassified. Direct holdings are grouped the same way.</p>'+
       '<p>Excluded: non-equity positions inside funds (cash, bonds, futures), and holdings with no fund file yet. '+
       'Because of that, sector weights add up to less than 100% whenever either is present.</p></details>');
 
