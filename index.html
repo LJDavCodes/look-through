@@ -277,7 +277,35 @@
   .mc{display:grid;place-items:center;min-height:46px;border-radius:8px}
   .mc.self{background:rgba(255,255,255,.04)}
 
+  #view-pick .panel{scroll-margin-top:90px}
+  #pk-detail{scroll-margin-top:90px}
+  .picks{list-style:none;padding:0;margin:12px 0 0}
+  .picks li{border-top:1px solid var(--rule)}
+  .picks button{display:grid;grid-template-columns:8.5rem minmax(0,1fr) 13rem 6rem 7rem;gap:12px;align-items:center;width:100%;
+    text-align:left;background:transparent;border:0;border-radius:10px;color:var(--ink);font-weight:400;padding:13px 10px}
+  .picks button:hover{background:rgba(255,255,255,.06)}
+  .picks button[aria-pressed="true"]{background:rgba(139,108,240,.18)}
+  .picks .pn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .picks .fig{text-align:right;font-size:.875rem}
+  .picks .you{color:var(--ink-soft)}
+  .spot h3{margin:22px 0 8px}
+  .fit{max-width:260px}
+  .stat small{display:block;color:var(--ink-soft);font-size:.75rem;line-height:1.35;margin-top:6px}
+  .twocols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin:14px 0}
+  .cols h4{font-size:.875rem;font-weight:500;color:var(--ink-soft);margin:0 0 8px}
+  .colrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .col1{text-align:center}
+  .col1 b{display:block;font-size:.8125rem;font-weight:400}
+  .col1 small{color:var(--ink-soft)}
+  .shaft{display:flex;align-items:flex-end;height:120px;margin:6px 0;border-bottom:1px solid var(--rule)}
+  .shaft i{display:block;width:100%;max-width:64px;margin:0 auto;border-radius:4px 4px 0 0}
+  .top-in{gap:18px}
+  .nav{white-space:nowrap;padding:7px 10px}
+
   @media (max-width:880px){
+    .picks button{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+    .picks .ticker{grid-column:1}
+    .twocols{grid-template-columns:minmax(0,1fr)}
     .two-in{grid-template-columns:minmax(0,1fr)}
     .home-hero,.cards.three,.foot-in{grid-template-columns:minmax(0,1fr)}
     .grid{grid-template-columns:minmax(0,1fr)}
@@ -323,7 +351,8 @@
     <nav aria-label="Pages">
       <button type="button" class="nav" id="nav-dash" aria-current="page">Dashboard</button>
       <button type="button" class="nav" id="nav-over">Overlap checker</button>
-      <button type="button" class="nav" id="nav-find">Stock finder</button>
+      <button type="button" class="nav" id="nav-find">Company lookup</button>
+      <button type="button" class="nav" id="nav-pick">Stock picker</button>
       <button type="button" class="nav" id="nav-add">Add a fund</button>
       <button type="button" class="nav" id="nav-how">How it works</button>
     </nav>
@@ -386,11 +415,21 @@ AAPL, 2200"></textarea>
   <div id="out" aria-live="polite"></div>
 
   <div id="view-find" hidden>
-    <h1>Stock finder</h1>
+    <h1>Company lookup</h1>
     <div id="find-gap"></div>
     <div class="searchbar"><label for="co-q">Company or ticker</label><input type="text" id="co-q" autocomplete="off" placeholder="NVDA or Apple">
       <div id="co-hits" class="chips"></div></div>
     <div id="co-out" aria-live="polite"></div>
+  </div>
+
+  <div id="view-pick" hidden>
+    <h1>Stock picker</h1>
+    <div id="pick-gap"></div>
+    <div class="searchbar"><label for="pk-q">Search a stock</label><input type="text" id="pk-q" autocomplete="off" placeholder="NVDA or Apple"></div>
+    <div id="pk-detail" aria-live="polite"></div>
+    <section class="panel"><h2 id="pk-title">Most widely held</h2>
+      <p class="note" id="pk-note">Ranked by how many funds hold each one. Not a recommendation. No price or forecast data.</p>
+      <div id="pk-list"></div></section>
   </div>
 
   <div id="view-add" hidden>
@@ -434,7 +473,7 @@ AAPL, 2200"></textarea>
     </div>
     <nav aria-label="Footer">
       <h2>Pages</h2>
-      <a href="#dashboard">Dashboard</a><a href="#overlap">Overlap checker</a><a href="#finder">Stock finder</a><a href="#add">Add a fund</a><a href="#how">How it works</a>
+      <a href="#dashboard">Dashboard</a><a href="#overlap">Overlap checker</a><a href="#finder">Company lookup</a><a href="#stocks">Stock picker</a><a href="#add">Add a fund</a><a href="#how">How it works</a>
     </nav>
     <div>
       <h2>Sources</h2>
@@ -2164,7 +2203,7 @@ AAPL, 2200"></textarea>
     if(drawer.showModal && !drawer.open) drawer.showModal();
     findEl.focus();
   }
-  /* ---------- Stock finder and Add a fund ----------
+  /* ---------- Company lookup and Add a fund ----------
      Both read data/reverse-index.json, built from the same filings by the same
      code as the dashboard. It is large, so it loads only when one is opened. */
   var rix=null, rixState='', rixHeld=null, sortLow=true, shown=25, pickedCo=null, pickedFund=null;
@@ -2172,10 +2211,10 @@ AAPL, 2200"></textarea>
   function loadRix(){
     if(rix || rixState==='loading') return;
     rixState='loading';
-    $('co-out').innerHTML=$('fd-table').innerHTML='<p class="note">Loading fund data.</p>';
+    $('co-out').innerHTML=$('pk-list').innerHTML=$('fd-table').innerHTML='<p class="note">Loading fund data.</p>';
     fetch('data/reverse-index.json').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
       .then(function(j){ rix=j; rixState=''; refreshTools(); },
-            function(){ rixState=''; $('co-out').innerHTML=$('fd-table').innerHTML='<p class="flag">The fund data did not load. Open the page again to retry.</p>'; });
+            function(){ rixState=''; $('co-out').innerHTML=$('pk-list').innerHTML=$('fd-table').innerHTML='<p class="flag">The fund data did not load. Open the page again to retry.</p>'; });
   }
   function myShares(){
     var m={}, sum=0;
@@ -2239,6 +2278,153 @@ AAPL, 2200"></textarea>
                 parts:[{v:h.p, c:own?'#5ee6ff':'#8b6cf0'}]};
       }), holders.length?holders[0].p:0)+'</section>';
   }
+  /* ---------- Stock picker ----------
+     A list to browse and what each stock would do to this portfolio. It holds
+     no price, forecast or rating, because the filings carry none. Company
+     figures come from data/fundamentals.json, built from 10-K filings. */
+  var held=null, pickedStock=null, listed=25, fin=null, finState='';
+  function loadFin(){
+    if(fin || finState==='loading') return;
+    finState='loading';
+    fetch('data/fundamentals.json').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(j){ fin=j; finState=''; drawFin(); }, function(){ finState='failed'; drawFin(); });
+  }
+  /* figures for a row, only when its name agrees where a ticker is shared */
+  function finOf(co){
+    var t=co[0].split(' + ')[0].replace(/[^A-Z0-9]/g,''), own=Object.prototype.hasOwnProperty;
+    if(!own.call(fin.t,t)) return null;
+    if(own.call(fin.guard,t)){
+      var a=nameKey(co[1]), b=fin.guard[t], n=Math.min(a.length,b.length,5);
+      if(!n || a.slice(0,n)!==b.slice(0,n)) return null;
+    }
+    return fin.c[fin.t[t]]||null;
+  }
+  function big(v){
+    var a=Math.abs(v), sign=v<0?'-':'';
+    return sign+'$'+(a>=1e12?(a/1e12).toFixed(2)+'T':a>=1e9?(a/1e9).toFixed(1)+'B':a>=1e6?(a/1e6).toFixed(0)+'M':Math.round(a).toLocaleString('en-US'));
+  }
+  function day(d){ return d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8); }
+  function columns(title, vals, end, color){
+    if(!vals || !vals.length) return '<div class="cols"><h4>'+title+'</h4><p class="note">Not available for this company.</p></div>';
+    var mx=vals.reduce(function(a,v){return Math.max(a,Math.abs(v||0));},0)||1, y=+end.slice(0,4);
+    return '<div class="cols"><h4>'+title+'</h4><div class="colrow">'+vals.map(function(v,i){return {v:v,y:y-i};}).reverse().map(function(x){
+      if(x.v===null) return '<div class="col1"><b class="fig">none</b><span class="shaft"></span><small>'+x.y+'</small></div>';
+      return '<div class="col1"><b class="fig">'+big(x.v)+'</b><span class="shaft"><i class="'+(x.v<0?'loss':'')+'" style="height:'+
+        Math.max(2,Math.abs(x.v)/mx*100)+'%;background:'+(x.v<0?GREY:color)+'"></i></span><small>'+x.y+(x.v<0?' loss':'')+'</small></div>';
+    }).join('')+'</div></div>';
+  }
+  function drawFin(){
+    var box=$('pk-fin'); if(!box || !pickedStock) return;
+    if(!fin){
+      box.innerHTML='<p class="note">'+(finState==='failed'?'Company figures did not load.':'Loading company figures.')+'</p>';
+      if(finState!=='failed') loadFin();
+      return;
+    }
+    var co=rix.co.filter(function(c){return c[0]===pickedStock;})[0], f=co && finOf(co);
+    if(!f){ box.innerHTML='<h3>Company figures</h3><p class="flag">No annual report (10-K) was read for this company. Foreign companies and recent listings file other forms.</p>'; return; }
+    var tile=function(k,v,n){return '<div class="stat"><dt>'+k+'</dt><dd>'+v+'</dd>'+(n?'<small>'+n+'</small>':'')+'</div>';};
+    var r=f.rev, n=f.ni, cards=[], risk=[];
+    if(r && r[1]>0) cards.push(tile('Revenue change', signed((r[0]/r[1]-1)*100), 'on the year before'));
+    if(r && n && r[0]>0) cards.push(tile('Profit margin', pct(n[0]/r[0]*100,1), 'profit out of revenue'));
+    if(f.ocf && f.capex) cards.push(tile('Free cash flow', big(f.ocf[0]-f.capex[0]), 'cash from operations less capital spending'));
+    if(n && f.eq>0) cards.push(tile('Return on equity', pct(n[0]/f.eq*100,1), 'profit out of shareholder equity'));
+    if(f.assets>0 && f.liab!==undefined) risk.push(tile('Liabilities', pct(f.liab/f.assets*100,0), 'of what it owns'+(f.derived?', worked out from equity':'')));
+    if(f.cl>0 && f.ca!==undefined) risk.push(tile('Current ratio', (f.ca/f.cl).toFixed(2), 'short-term assets per $1 due in a year'));
+    if(n) risk.push(tile('Loss years', n.filter(function(v){return v!==null && v<0;}).length+' of '+n.filter(function(v){return v!==null;}).length, 'in the latest report'));
+    if(f.cash!==undefined) risk.push(tile('Cash', big(f.cash), 'and equivalents, without other investments'));
+    box.innerHTML='<h3>Company figures</h3><p class="note">Year ended '+day(f.end)+', 10-K filed '+day(f.filed)+'. Later quarters are not included.</p>'+
+      '<div class="twocols">'+columns('Revenue', r, f.end, '#3d8bfd')+columns('Net income', n, f.end, '#8b6cf0')+'</div>'+
+      (cards.length?'<dl class="stats">'+cards.join('')+'</dl>':'')+
+      '<h3>Risk: the company</h3><dl class="stats">'+risk.join('')+'</dl>';
+  }
+  function signed(v){ return (v>0?'+':'')+pct(v,1); }
+  function holdCounts(){
+    if(held) return held;
+    held=rix.co.map(function(c,i){return {i:i, n:0, sum:0};});
+    Object.keys(rix.funds).forEach(function(t){
+      var w=rix.funds[t].w;
+      for(var k=0;k<w.length;k+=2){ held[w[k]].n++; held[w[k]].sum+=w[k+1]; }
+    });
+    return held;
+  }
+  function drawList(){
+    if(!rix || !lastRes) return;
+    var q=$('pk-q').value.trim(), stats=holdCounts(), rows;
+    if(q){
+      rows=search(q, stats, function(x){ return [rix.co[x.i][0], rix.co[x.i][1]]; });
+    } else {
+      /* a stock has a short ticker; bonds and unnamed lines do not */
+      rows=stats.filter(function(x){ return /^[A-Z]{1,5}( \+ [A-Z]{1,5})?$/.test(rix.co[x.i][0]); })
+        .sort(function(a,b){ return b.n-a.n || b.sum-a.sum; }).slice(0,listed);
+    }
+    var mine={}; lastRes.companies.forEach(function(c){ mine[c.ticker]=c.pct; });
+    $('pk-title').textContent=q?'Matches':'Most widely held';
+    $('pk-list').innerHTML=(rows.length?'<ul class="picks">'+rows.map(function(x){
+      var c=rix.co[x.i], m=mine[c[0]];
+      return '<li><button type="button" data-k="'+esc(c[0])+'"'+(pickedStock===c[0]?' aria-pressed="true"':'')+'>'+
+        '<b>'+esc(c[0])+'</b><span class="pn">'+esc(c[1])+'</span><span class="ticker">'+esc(c[2]||'Unclassified')+'</span>'+
+        '<span class="fig">'+x.n+' funds</span><span class="fig you">'+(m===undefined?'not owned':'you '+pct(m))+'</span></button></li>';
+    }).join('')+'</ul>':'<p class="note">No match in the data.</p>')+
+      (!q && listed<100?'<div class="actions"><button type="button" class="ghost" data-more>Show more</button></div>':'');
+  }
+  function drawStock(){
+    if(!rix || !lastRes) return;
+    var out=$('pk-detail');
+    if(!pickedStock){ out.innerHTML=''; return; }
+    var idx=-1; rix.co.some(function(c,i){ if(c[0]===pickedStock){ idx=i; return true; } return false; });
+    if(idx<0){ out.innerHTML=''; return; }
+    var co=rix.co[idx], st=holdCounts()[idx], sector=co[2]||'Unclassified';
+    var mine=lastRes.companies.filter(function(c){return c.ticker===pickedStock;})[0];
+    var amtEl=$('pk-amt');
+    var holders=[];
+    Object.keys(rix.funds).forEach(function(t){
+      var w=rix.funds[t].w;
+      for(var i=0;i<w.length;i+=2) if(w[i]===idx){ holders.push({t:t,p:w[i+1]}); break; }
+    });
+    holders.sort(function(a,b){return b.p-a.p;});
+    var tile=function(k,v){return '<div class="stat"><dt>'+k+'</dt><dd>'+v+'</dd></div>';};
+    var keep=amtEl?amtEl.value:'';
+    out.innerHTML='<section class="panel spot"><h2>'+esc(co[1]||co[0])+' <span class="ticker">'+esc(co[0])+', '+esc(sector)+'</span></h2>'+
+      '<dl class="stats">'+tile('You own now',pct(mine?mine.pct:0))+tile('Funds holding it',st.n+' of '+Object.keys(rix.funds).length)+
+        tile('Average weight in those',pct(st.sum/st.n))+tile('Rank after adding','<span id="pk-rank"></span>')+'</dl>'+
+      '<div id="pk-fin"></div>'+
+      '<h3>How it fits</h3><div class="fit"><label for="pk-amt">Dollar amount to try</label>'+
+      '<input type="text" id="pk-amt" inputmode="decimal" placeholder="1000" value="'+esc(keep)+'"></div>'+
+      '<div id="pk-fit"></div>'+
+      '<h3>Funds with the most of it</h3>'+
+      bars(holders.slice(0,6).map(function(h){
+        return {label:esc(rix.funds[h.t].n), sub:esc(fundLabel(h.t))+(youHold(h.t)?', you hold it':''), text:pct(h.p),
+                parts:[{v:h.p,c:'#8b6cf0'}]};
+      }), holders.length?holders[0].p:0)+'</section>';
+    drawFit(); drawFin();
+  }
+  /* only the fit figures redraw while typing, so the box keeps focus */
+  function drawFit(){
+    var box=$('pk-fit'); if(!box || !rix || !lastRes) return;
+    var idx=-1; rix.co.some(function(c,i){ if(c[0]===pickedStock){ idx=i; return true; } return false; });
+    var sector=rix.co[idx][2]||'Unclassified', total=lastRes.total;
+    var mine=lastRes.companies.filter(function(c){return c.ticker===pickedStock;})[0];
+    var have=mine?mine.dollars:0, amt=num($('pk-amt').value); if(!(amt>0)) amt=1000;
+    var after=total+amt;
+    var secNow=lastRes.sectors.filter(function(x){return x.sector===sector;})[0];
+    var secPct=secNow?secNow.pct:0;
+    var pair=function(label,a,b){
+      var mx=Math.max(a,b)||1;
+      return '<li><div class="b-head"><span>'+label+'</span><b class="fig">'+pct(a)+' to '+pct(b)+'</b></div>'+
+        '<div class="track thin"><i style="width:'+a/mx*100+'%;background:'+GREY+'"></i></div>'+
+        '<div class="track thin"><i style="width:'+b/mx*100+'%;background:#3d8bfd"></i></div></li>';
+    };
+    box.innerHTML='<p class="note">With '+money(amt)+' added. Grey is now, blue is after.</p><ul class="bars">'+
+      pair('This company', have/total*100, (have+amt)/after*100)+
+      pair(esc(sector)+' sector', secPct, (secPct*total/100+amt)/after*100)+'</ul>'+
+      '<h3>Risk: your portfolio</h3><p class="note">Your loss if this stock alone falls. Arithmetic, not a forecast.</p>'+
+      bars([10,25,50].map(function(d){
+        var loss=(have+amt)*d/100;
+        return {label:'Falls '+d+'%', sub:'', text:'-'+money(loss)+' <span class="combo">'+pct(loss/after*100)+' of portfolio</span>', parts:[{v:loss,c:'#c98500'}]};
+      }), (have+amt)*0.5);
+    $('pk-rank').textContent='#'+(1+lastRes.companies.filter(function(c){return c.ticker!==pickedStock && c.dollars>have+amt;}).length);
+  }
+
   function drawFund(){
     if(!rix || !lastRes) return;
     var out=$('fd-out'), mine=myShares();
@@ -2291,12 +2477,12 @@ AAPL, 2200"></textarea>
       (list.length>shown?'<div class="actions"><button type="button" class="ghost" data-more>Show more</button></div>':'');
   }
   function refreshTools(){
-    if(!lastRes || (view!=='find' && view!=='add')) return;
+    if(!lastRes || (view!=='find' && view!=='pick' && view!=='add')) return;
     var gap = lastRes.coverage.N<lastRes.coverage.M
       ? '<p class="flag">Only '+lastRes.coverage.N+' of '+lastRes.coverage.M+' funds were read. These results leave the others out.</p>' : '';
-    $('find-gap').innerHTML=$('add-gap').innerHTML=gap;
+    $('find-gap').innerHTML=$('add-gap').innerHTML=$('pick-gap').innerHTML=gap;
     if(!rix){ loadRix(); return; }
-    if(view==='find') drawCompany(); else { drawFund(); drawTable(); }
+    if(view==='find') drawCompany(); else if(view==='pick'){ drawStock(); drawList(); } else { drawFund(); drawTable(); }
   }
   $('co-q').addEventListener('input', function(){
     if(!rix) return;
@@ -2308,6 +2494,14 @@ AAPL, 2200"></textarea>
     var b=ev.target.closest('[data-k]'); if(!b) return;
     pickedCo=b.getAttribute('data-k'); drawCompany();
   });
+  $('pk-q').addEventListener('input', drawList);
+  $('pk-list').addEventListener('click', function(ev){
+    if(ev.target.closest('[data-more]')){ listed+=25; drawList(); return; }
+    var b=ev.target.closest('[data-k]'); if(!b) return;
+    pickedStock=b.getAttribute('data-k'); drawStock(); drawList();
+    if($('pk-detail').scrollIntoView) $('pk-detail').scrollIntoView({block:'start'});
+  });
+  $('pk-detail').addEventListener('input', drawFit);
   $('fd-q').addEventListener('input', function(){
     if(!rix) return;
     $('fd-hits').innerHTML=chips(search($('fd-q').value, Object.keys(rix.funds), function(t){
@@ -2333,10 +2527,10 @@ AAPL, 2200"></textarea>
   $('sort-low').addEventListener('click', function(){ setSort(true); });
   $('sort-high').addEventListener('click', function(){ setSort(false); });
 
-  var PAGES={dash:'#dashboard', over:'#overlap', find:'#finder', add:'#add', how:'#how'};
+  var PAGES={dash:'#dashboard', over:'#overlap', find:'#finder', pick:'#stocks', add:'#add', how:'#how'};
   function go(v){
     view=v;
-    ['dash','over','find','add','how'].forEach(function(k){
+    ['dash','over','find','pick','add','how'].forEach(function(k){
       var el=document.getElementById('view-'+k), nav=document.getElementById('nav-'+k);
       if(el) el.hidden = k!==v;
       if(nav && nav.setAttribute){
@@ -2351,7 +2545,7 @@ AAPL, 2200"></textarea>
     var h=(typeof location!=='undefined' && location.hash)||'';
     var v=Object.keys(PAGES).filter(function(k){return PAGES[k]===h;})[0]||'dash';
     /* the tools need a portfolio; a saved one is restored before this runs */
-    if((v==='find'||v==='add') && !lastRes) v='dash';
+    if((v==='find'||v==='pick'||v==='add') && !lastRes) v='dash';
     go(v);
     if(typeof window!=='undefined' && window.scrollTo) window.scrollTo(0,0);
   }
@@ -2365,6 +2559,7 @@ AAPL, 2200"></textarea>
   document.getElementById('nav-dash').addEventListener('click', function(){ show('dash'); });
   document.getElementById('nav-over').addEventListener('click', function(){ show('over'); });
   document.getElementById('nav-find').addEventListener('click', function(){ show('find'); });
+  document.getElementById('nav-pick').addEventListener('click', function(){ show('pick'); });
   document.getElementById('nav-add').addEventListener('click', function(){ show('add'); });
   document.getElementById('nav-how').addEventListener('click', function(){ show('how'); });
   document.getElementById('clear').addEventListener('click', function(){

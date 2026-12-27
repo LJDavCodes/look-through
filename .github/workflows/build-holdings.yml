@@ -128,15 +128,17 @@ jobs:
           SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
         run: python3 pipeline/build_sectors.py
 
-      - name: Rebuild the stock finder index
-        if: ${{ inputs.commit || github.event_name == 'schedule' }}
+      - name: Rebuild the fund index for the lookup, picker and add-a-fund pages
+        # Reads the holdings built above. Committed with them, never on its own.
         continue-on-error: true
-        run: |
-          node pipeline/build_reverse_index.js
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/reverse-index.json
-          if ! git diff --cached --quiet; then git commit -m "Rebuild the stock finder index" && git push; fi
+        run: node pipeline/build_reverse_index.js
+
+      - name: Rebuild the 10-K company figures
+        # A failure keeps the committed file and does not block the holdings.
+        continue-on-error: true
+        env:
+          SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
+        run: python3 pipeline/build_fundamentals.py
 
       - name: Keep the output as an artifact
         if: always()
@@ -152,7 +154,7 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/holdings data/search-index.json data/sectors.js
+          git add data/holdings data/search-index.json data/sectors.js data/reverse-index.json data/fundamentals.json
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else

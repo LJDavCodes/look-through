@@ -31,7 +31,10 @@ This file is the short version plus the rules.
 - `pipeline/guard_holdings.py` — refuses a data commit on a large size change,
   a fund-count drop, or widespread read failures. A deliberate change passes by
   giving a reason, never by raising the limit.
-- `pipeline/build.py` — fundamentals. **Skeleton only**, untested.
+- `pipeline/build_fundamentals.py` — annual figures from each company's latest
+  10-K, from the SEC's quarterly data sets, into `data/fundamentals.json`. Drops
+  a figure it cannot trust. No quarterly figures, no foreign filers, no prices.
+- `pipeline/build.py` — older fundamentals skeleton. Untested and unused.
 - The site is served at `ljdavcodes.github.io/look-through`. It must be served
   over HTTP, not opened from disk: a `file://` page cannot fetch the data.
 
@@ -58,8 +61,8 @@ message.** This has already happened once here — see BRIEF.md on the ticker bu
 "Visualizer" section is current: graphs first, few words, dark glass panels, a
 checked five-hue chart palette, no red or green, gaps above the numbers.
 
-`pipeline/build_reverse_index.js` writes `data/reverse-index.json` for the Stock
-finder and Add a fund pages. Run it after the holdings data changes.
+`pipeline/build_reverse_index.js` writes `data/reverse-index.json` for the Company
+lookup and Add a fund pages. Run it after the holdings data changes.
 
 ## Working practices
 

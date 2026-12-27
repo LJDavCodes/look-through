@@ -28,7 +28,9 @@ The owner chose a dashboard site over the single-column disclosure page.
 - Graphs first, few words. No marketing sections. Long notes go behind a
   disclosure. Gap notices stay.
 - One header button, "Add your portfolio". Tabs appear once a portfolio exists:
-  Dashboard, Overlap checker, Stock finder, Add a fund, How it works.
+  Dashboard, Overlap checker, Company lookup, Stock picker, Add a fund, How it
+  works. The picker shows measured facts only: no price, forecast or rating.
+  Its "Falls 10%" figures are arithmetic on the holding and say so.
 - Charts use one fixed set of hues checked for color blindness:
   `#3d8bfd #c98500 #8b6cf0 #0ea5b7 #d55181`, grey for the rest. No red or
   green. Color follows the sector or the fund, never rank on a filtered view.
