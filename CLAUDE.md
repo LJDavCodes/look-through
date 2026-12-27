@@ -96,6 +96,12 @@ two different header layouts.
 
 ## Open
 
+- **The niche is crowded.** At least seven live look-through tools, most free,
+  several with sectors, expense ratios and fund-of-funds already. The earlier
+  "Morningstar retired X-Ray and the only free replacement is European"
+  conclusion is wrong. The real edge is that this reads the *entire* filing
+  while the closest free competitor covers only "largest disclosed positions,
+  well under half of the fund". See BRIEF.md "Competitors".
 - **Name.** Working name only. Throughline, Plumbline and TrueWeight were all
   checked and are taken; Plumbline is already finance software. Decide when
   someone other than the author needs to find it.

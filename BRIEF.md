@@ -457,6 +457,46 @@ source is the open question; the page is already built to display it.
 Until then the section should say plainly that sector data is not available for
 these funds, rather than showing everything as Unclassified.
 
+## Competitors, checked properly 2026-12-26
+
+An earlier conclusion in this project was that Morningstar retired Instant
+X-Ray in April 2025 and the one free replacement was ISIN-native and aimed at
+European investors. **That is wrong, and acting on it would be a mistake.**
+A direct search finds at least seven live tools doing portfolio look-through,
+most of them free:
+
+- **myfinancialfreedomtracker.com** reads SEC N-PORT, free with no login, up to
+  150 holdings merged into one view with a Sources column, sector and country
+  breakdowns, weighted expense ratio, a concentration alert over 10%, and it
+  unpacks "every layer" when an ETF owns other ETFs.
+- **guardfolio.ai** licensed full holdings, whole-portfolio look-through,
+  read-only sync with 30+ brokers, free two-fund checker, paid above that.
+- **snowball-analytics.com** free overlap with expense ratios and sector
+  distributions.
+- **bestfolio.app**, **wealthypot.com**, **dividendvision.com**,
+  **marketxls.com** all free, all N-PORT or similar look-through.
+
+On features this tool is behind, not ahead. Several of them already have the
+three things still open here: sectors, expense ratios and fund-of-funds.
+
+**The one real edge, and it is a real one.** myfinancialfreedomtracker's own
+FAQ says its look-through "covers only each fund's largest disclosed
+positions", which "can be well under half of the fund" for broad index funds.
+This tool reads the entire filing: 3,517 rows for VTSAX, 8,824 for VTIAX,
+269,920 across the universe. A top-positions look-through cannot tell you your
+true weight in a company held at 0.4% in four funds, which is exactly the
+finding this tool is built to deliver.
+
+The second edge is the honest-gaps rule. Today's fund-of-funds bug is the
+example: the failure was shipped, found and reported rather than smoothed over.
+Competitors showing a partial look-through as if it were complete have the
+same class of problem and no stated policy about it.
+
+**What this changes.** "Nobody does this" is not true and must not be used.
+Completeness and honesty about coverage are the positioning, and both need to
+be provable on the page: say how many of a fund's rows were read, out of how
+many the filing contains, next to the result.
+
 ## Open gap: LEI is carried but not used
 
 `pipeline/holdings.py` reads `lei` from N-PORT and writes it into its output.
