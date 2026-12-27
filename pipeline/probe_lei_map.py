@@ -30,12 +30,11 @@ import urllib.error
 import urllib.request
 import zipfile
 
-CANDIDATES = [
-    "https://www.sec.gov/files/structureddata/data/"
-    "form-n-port-data-sets/2026q3_nport.zip",
-    "https://www.sec.gov/files/structureddata/data/"
-    "form-n-port-data-sets/2026q2_nport.zip",
-]
+# Reuse the URL and quarter list that make_universe.py already downloads this
+# archive with. An earlier version of this probe guessed a different path and
+# got HTTPError from both candidates.
+BULK = "https://www.sec.gov/files/dera/data/form-n-port-data-sets/{q}_nport.zip"
+QUARTERS = ("2026q4", "2026q3", "2026q2", "2026q1", "2025q4")
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 D = ROOT / "data" / "holdings"
 
@@ -44,15 +43,22 @@ def fetch():
     identity = os.environ.get("SEC_IDENTITY")
     if not identity:
         sys.exit("ERROR: SEC_IDENTITY is not set.")
-    for url in CANDIDATES:
+    for q in QUARTERS:
+        url = BULK.format(q=q)
         try:
             req = urllib.request.Request(url, headers={"User-Agent": identity})
             with urllib.request.urlopen(req, timeout=600) as r:
                 blob = r.read()
-            print(f"=== {url.rsplit('/', 1)[-1]} — {len(blob)/1e6:.1f} MB ===")
-            return zipfile.ZipFile(io.BytesIO(blob))
-        except (urllib.error.URLError, urllib.error.HTTPError, OSError) as e:
-            print(f"  not available: {type(e).__name__}")
+        except urllib.error.HTTPError as e:
+            # Say which status, so a wrong path is not mistaken for a quarter
+            # that is merely unpublished.
+            print(f"  {q}: HTTP {e.code} {e.reason} <- {url}")
+            continue
+        except (urllib.error.URLError, OSError) as e:
+            print(f"  {q}: {type(e).__name__}: {e} <- {url}")
+            continue
+        print(f"=== {q}_nport.zip - {len(blob)/1e6:.1f} MB ===")
+        return zipfile.ZipFile(io.BytesIO(blob))
     sys.exit("No N-PORT dataset could be downloaded.")
 
 
