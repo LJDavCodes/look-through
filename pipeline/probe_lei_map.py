@@ -183,9 +183,58 @@ def main():
         rows.append((p.stem, len(hs), have, miss, worst))
 
     rows.sort(key=lambda r: -r[3])
-    for t, n, have, miss, worst in rows[:25]:
+    for t, n, have, miss, worst in rows:
         print(f"{t:8} {n:>5} {have:>7.1f}% {miss:>7.1f}%  {worst[0]} ({worst[1]:.1f}%)")
     print(f"   ... {len(rows)} fund-of-funds in total")
+
+    # Why each unresolved child failed. This decides the roadmap: a child whose
+    # LEI IS a series LEI, just one we hold no file for, becomes resolvable by
+    # widening the universe. A child whose LEI is not a series LEI at all is
+    # reported at the registrant level - an umbrella trust holding dozens of
+    # series, such as "Fidelity Concord Street Trust" - and cannot be mapped to
+    # one portfolio however many funds we build.
+    all_series_leis = set(lei_to_series)
+    widen = trust = nolei = 0
+    widen_w = trust_w = nolei_w = 0.0
+    trust_names, widen_names = {}, {}
+    for p2 in sorted(D.glob("*.json")):
+        if p2.name == "manifest.json":
+            continue
+        j = json.loads(p2.read_text())
+        hs = j.get("holdings") or []
+        if not hs or len(hs) > 60:
+            continue
+        if sum(1 for h in hs
+               if FUNDWORDS.search(h.get("name") or "")) / len(hs) < 0.5:
+            continue
+        for h in hs:
+            lei = h.get("lei")
+            tk = (h.get("ticker") or "").upper()
+            if (lei in resolvable) or (tk and (D / f"{tk}.json").exists()):
+                continue
+            w = float(h.get("pct_value") or 0.0)
+            nm = (h.get("name") or "?")[:44]
+            if not lei:
+                nolei += 1; nolei_w += w
+            elif lei in all_series_leis:
+                widen += 1; widen_w += w
+                widen_names[nm] = widen_names.get(nm, 0) + w
+            else:
+                trust += 1; trust_w += w
+                trust_names[nm] = trust_names.get(nm, 0) + w
+
+    print("\nwhy unresolved children failed (count, and summed weight across parents)")
+    print(f"   LEI is a series LEI we hold no file for : {widen:>4} rows, {widen_w:>8.0f} pts")
+    print(f"      -> widening the universe fixes these")
+    print(f"   LEI is not a series LEI (registrant)    : {trust:>4} rows, {trust_w:>8.0f} pts")
+    print(f"      -> reported at trust level, cannot map to one portfolio")
+    print(f"   no LEI at all                           : {nolei:>4} rows, {nolei_w:>8.0f} pts")
+    print("\n   most costly 'widen the universe' children:")
+    for nm, w in sorted(widen_names.items(), key=lambda x: -x[1])[:10]:
+        print(f"      {w:>7.0f} pts  {nm}")
+    print("\n   most costly registrant-level children:")
+    for nm, w in sorted(trust_names.items(), key=lambda x: -x[1])[:10]:
+        print(f"      {w:>7.0f} pts  {nm}")
 
     full = sum(1 for r in rows if r[3] < 1.0)
     part = sum(1 for r in rows if 1.0 <= r[3] < 20.0)
