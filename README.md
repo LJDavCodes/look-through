@@ -27,15 +27,23 @@ still works from a file.
 
 1. Search for a fund or company, then enter its dollar value, like `14000`.
    Or press "or paste a list" and enter one per line: `VOO, 14000`
-2. Download each fund's holdings file from its issuer and drop it in.
-3. Results update as you type.
+2. Results update as you type.
 
-Any fund you don't supply a file for is reported as unresolved, never guessed.
+Around 2,000 fund tickers are already covered, read from the funds' own SEC
+Form N-PORT filings, so most portfolios need no files at all. For a fund that
+is not covered, drop in its holdings file and it will be read. Note that most
+issuers do not publish one: of the large issuers, only iShares offers a
+holdings CSV on its fund pages.
+
+A fund that is neither covered nor supplied is reported as unresolved, never
+guessed from its name.
 
 ## What it does not do
 
 It reports what your holdings add up to, using the funds' own published
-figures. **It does not recommend buying or selling anything, and it is not
+figures. It does not yet read through a fund that holds other funds, such as
+a target-date fund: those are reported as not unwrapped, with their child
+funds named, rather than counted as if the child funds were companies. **It does not recommend buying or selling anything, and it is not
 advice.** Concentration is not the same thing as risk: a concentrated
 portfolio may be exactly what you intend.
 
@@ -43,9 +51,13 @@ portfolio may be exactly what you intend.
 
 ```
 node scripts/verify.js      # math against an independent reference reader
-python3 scripts/shot.py     # the real page in a real browser
+python3 scripts/shot.py     # the real page in a real browser, uploaded files
+python3 scripts/served.py   # the page over HTTP, against the committed data
 python3 scripts/negative.py # confirms bad input warns instead of passing
 ```
+
+`shot.py` loads the page from disk, so it cannot reach the fund data; use
+`served.py` for anything that depends on it.
 
 See `CLAUDE.md` for the rules and `BRIEF.md` for the full background.
 
