@@ -92,7 +92,14 @@ def main():
     print(f"\nUsing {target} to build LEI -> SERIES_ID.")
 
     cols = lei_tables[target]
-    lei_col = next(c for c in cols if c.upper() in ("LEI", "REGISTRANT_LEI", "FUND_LEI"))
+    # Use the LEI column this table actually has. An earlier version matched
+    # against a hardcoded tuple that did not include SERIES_LEI, which is the
+    # name FUND_REPORTED_INFO.tsv uses, and raised StopIteration.
+    lei_col = next((c for c in cols if "LEI" in c.upper()), None)
+    if not lei_col:
+        print(f"{target} has no LEI column after all.")
+        return 1
+    print(f"  LEI column: {lei_col}")
     lei_to_series = {}
     with zf.open(target) as fh:
         rd = csv.DictReader(io.TextIOWrapper(fh, "utf-8", errors="replace"),
