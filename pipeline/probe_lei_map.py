@@ -1,0 +1,162 @@
+"""Can a child fund's LEI be mapped to a series we hold a file for?
+
+A fund-of-funds stores its children with an LEI and a name but no ticker:
+
+  {"lei": "HJ2RZRUQEVF2A5SPRB21",
+   "name": "Vanguard Morningstar Total Stock Market Index Fund",
+   "ticker": null, "pct_value": 54.61}
+
+and a per-fund file records its ticker and series id but not its own LEI, so
+there is nothing to join on. Unwrapping a target-date fund is impossible until
+that join exists.
+
+This answers three things and writes nothing:
+  1. Which members of the SEC's quarterly N-PORT dataset carry an LEI column.
+  2. Whether LEI and SERIES_ID appear in the same table, which would give a
+     direct LEI -> series map.
+  3. How much of each real fund-of-funds' weight that map would resolve.
+
+(3) is the one that decides whether the feature is worth building: a map that
+resolves the names but not the weight still cannot unwrap a portfolio honestly.
+"""
+import csv
+import io
+import json
+import os
+import pathlib
+import re
+import sys
+import urllib.error
+import urllib.request
+import zipfile
+
+CANDIDATES = [
+    "https://www.sec.gov/files/structureddata/data/"
+    "form-n-port-data-sets/2026q3_nport.zip",
+    "https://www.sec.gov/files/structureddata/data/"
+    "form-n-port-data-sets/2026q2_nport.zip",
+]
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+D = ROOT / "data" / "holdings"
+
+
+def fetch():
+    identity = os.environ.get("SEC_IDENTITY")
+    if not identity:
+        sys.exit("ERROR: SEC_IDENTITY is not set.")
+    for url in CANDIDATES:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": identity})
+            with urllib.request.urlopen(req, timeout=600) as r:
+                blob = r.read()
+            print(f"=== {url.rsplit('/', 1)[-1]} — {len(blob)/1e6:.1f} MB ===")
+            return zipfile.ZipFile(io.BytesIO(blob))
+        except (urllib.error.URLError, urllib.error.HTTPError, OSError) as e:
+            print(f"  not available: {type(e).__name__}")
+    sys.exit("No N-PORT dataset could be downloaded.")
+
+
+def main():
+    zf = fetch()
+
+    # 1 + 2. Which tables carry an LEI, and does one carry SERIES_ID too?
+    lei_tables = {}
+    for info in zf.infolist():
+        if not info.filename.lower().endswith((".tsv", ".csv")):
+            continue
+        with zf.open(info) as fh:
+            head = io.TextIOWrapper(fh, "utf-8", errors="replace").readline()
+        cols = [c.strip() for c in head.rstrip("\n").split("\t")]
+        if len(cols) < 2:
+            cols = [c.strip() for c in head.rstrip("\n").split(",")]
+        leis = [c for c in cols if "LEI" in c.upper()]
+        if leis:
+            lei_tables[info.filename] = cols
+            print(f"\n--- {info.filename} ({info.file_size/1e6:.0f} MB) ---")
+            print(f"    LEI columns: {leis}")
+            print(f"    has SERIES_ID: {'SERIES_ID' in cols}")
+            print(f"    all columns: {', '.join(cols)}")
+
+    target = next((n for n, c in lei_tables.items()
+                   if "SERIES_ID" in c and any("LEI" in x.upper() for x in c)), None)
+    if not target:
+        print("\nNo table carries both an LEI and a SERIES_ID.")
+        print("A direct LEI -> series map is not available from this dataset.")
+        return 0
+    print(f"\nUsing {target} to build LEI -> SERIES_ID.")
+
+    cols = lei_tables[target]
+    lei_col = next(c for c in cols if c.upper() in ("LEI", "REGISTRANT_LEI", "FUND_LEI"))
+    lei_to_series = {}
+    with zf.open(target) as fh:
+        rd = csv.DictReader(io.TextIOWrapper(fh, "utf-8", errors="replace"),
+                            delimiter="\t")
+        for row in rd:
+            lei, sid = (row.get(lei_col) or "").strip(), (row.get("SERIES_ID") or "").strip()
+            if lei and sid:
+                lei_to_series.setdefault(lei, sid)
+    print(f"  distinct LEIs mapped: {len(lei_to_series)}")
+
+    # 3. Turn that into LEI -> a ticker we hold, then measure real coverage.
+    series_to_ticker = {}
+    for p in D.glob("*.json"):
+        if p.name == "manifest.json":
+            continue
+        try:
+            j = json.loads(p.read_text())
+        except ValueError:
+            continue
+        if j.get("series"):
+            series_to_ticker.setdefault(j["series"], p.stem)
+    print(f"  series we hold a file for: {len(series_to_ticker)}")
+
+    resolvable = {lei: series_to_ticker[s] for lei, s in lei_to_series.items()
+                  if s in series_to_ticker}
+    print(f"  LEIs that resolve to a file we hold: {len(resolvable)}")
+
+    FUNDWORDS = re.compile(
+        r"\b(fund|etf|index|portfolio|trust|ishares|vanguard|schwab|spdr|"
+        r"institutional|investor|admiral|select|series)\b", re.I)
+
+    print("\nweight resolved per fund-of-funds, using the LEI map")
+    print(f'{"parent":8} {"kids":>5} {"wt have":>8} {"wt miss":>8}  biggest unresolved')
+    rows = []
+    for p in sorted(D.glob("*.json")):
+        if p.name == "manifest.json":
+            continue
+        j = json.loads(p.read_text())
+        hs = j.get("holdings") or []
+        if not hs or len(hs) > 60:
+            continue
+        if sum(1 for h in hs
+               if FUNDWORDS.search(h.get("name") or "")) / len(hs) < 0.5:
+            continue
+        have = miss = 0.0
+        worst = ("", 0.0)
+        for h in hs:
+            w = float(h.get("pct_value") or 0.0)
+            tk = (h.get("ticker") or "").upper()
+            if (h.get("lei") in resolvable) or (tk and (D / f"{tk}.json").exists()):
+                have += w
+            else:
+                miss += w
+                if w > worst[1]:
+                    worst = ((h.get("name") or "?")[:34], w)
+        rows.append((p.stem, len(hs), have, miss, worst))
+
+    rows.sort(key=lambda r: -r[3])
+    for t, n, have, miss, worst in rows[:25]:
+        print(f"{t:8} {n:>5} {have:>7.1f}% {miss:>7.1f}%  {worst[0]} ({worst[1]:.1f}%)")
+    print(f"   ... {len(rows)} fund-of-funds in total")
+
+    full = sum(1 for r in rows if r[3] < 1.0)
+    part = sum(1 for r in rows if 1.0 <= r[3] < 20.0)
+    poor = sum(1 for r in rows if r[3] >= 20.0)
+    print(f"\n   unresolved weight under 1%:   {full}  (could unwrap cleanly)")
+    print(f"   between 1% and 20%:           {part}  (unwrap, state the gap)")
+    print(f"   20% or more unresolved:       {poor}  (cannot honestly unwrap)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
