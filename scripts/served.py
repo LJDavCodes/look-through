@@ -154,6 +154,50 @@ def main():
                 failures.append('VNQ page does not report its child-fund weight')
                 print('  FAIL reports the 14.6% as a gap')
 
+            # Tabs group the findings, but the hero and the gaps panel must
+            # never sit inside one. A gap behind a tab nobody opens is the
+            # same as no gap at all.
+            print('\n--- tabs ---')
+            pg.fill('#port', 'VOO, 60000\nQQQM, 40000')
+            pg.wait_for_timeout(5000)
+
+            labels = pg.eval_on_selector_all('[role="tab"]', 't=>t.map(x=>x.innerText)')
+            print(f'  tabs: {labels}')
+            if len(labels) < 2:
+                failures.append(f'expected a tablist, got {labels}')
+
+            vis = pg.eval_on_selector_all('[role="tabpanel"]', 'p=>p.map(x=>!x.hidden)')
+            if sum(1 for v in vis if v) == 1:
+                print('  ok   exactly one panel visible')
+            else:
+                failures.append(f'panels visible: {vis}, expected exactly one')
+                print(f'  FAIL exactly one panel visible ({vis})')
+
+            for el, why in [
+                ('hero-true', 'hero is not inside a tab'),
+                ('gaps', 'gaps panel is not inside a tab'),
+            ]:
+                inside = pg.evaluate(
+                    "(id)=>{var e=document.getElementById(id);"
+                    "return !!(e && e.closest('[role=tabpanel]'));}", el)
+                if inside:
+                    failures.append(f'{el} is inside a tab panel')
+                    print(f'  FAIL {why}')
+                else:
+                    print(f'  ok   {why}')
+
+            # keyboard: a tablist a keyboard user cannot move through is broken
+            pg.eval_on_selector_all('[role="tab"]', 't=>t[t.length-1].focus()')
+            pg.keyboard.press('ArrowRight')
+            pg.wait_for_timeout(300)
+            sel = pg.eval_on_selector_all('[role="tab"]',
+                                          't=>t.map(x=>x.getAttribute("aria-selected"))')
+            if sel and sel[0] == 'true':
+                print('  ok   ArrowRight wraps to the first tab')
+            else:
+                failures.append(f'ArrowRight did not wrap: {sel}')
+                print(f'  FAIL ArrowRight wraps to the first tab ({sel})')
+
             b.close()
     finally:
         srv.shutdown()

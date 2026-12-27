@@ -132,6 +132,24 @@
   tr.kids td{border-bottom:0;padding:4px 14px 4px 0;color:var(--ink-soft)}
   tr.kids td:first-child{padding-left:18px}
   tr.kids .co{color:var(--ink)}
+  /* Tabs. A rule under the strip and a weight change on the selected tab,
+     no pill, no filled background: the accent means "a difference you did not
+     know" and a navigation control is not one. DESIGN.md "Color". */
+  .tabs{margin:2.5rem 0 0}
+  [role="tablist"]{display:flex;gap:1.5rem;border-bottom:1px solid var(--rule)}
+  [role="tab"]{
+    all:unset;cursor:pointer;padding:0 0 10px;font-size:1rem;color:var(--ink-soft);
+    border-bottom:2px solid transparent;margin-bottom:-1px;
+  }
+  [role="tab"][aria-selected="true"]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+  [role="tab"]:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  [role="tabpanel"]{padding-top:.5rem}
+  [role="tabpanel"]:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+  [role="tabpanel"] h2:first-child{margin-top:1.5rem}
+  @media (max-width:560px){
+    [role="tablist"]{gap:1rem}
+    [role="tab"]{font-size:.9375rem}
+  }
   button.disclose{
     all:unset;cursor:pointer;display:inline-flex;align-items:baseline;gap:.45rem;
     color:var(--ink);
@@ -958,16 +976,25 @@ AAPL, 2200"></textarea>
     /* minor gaps and the no-gap notes sit after the hero */
     if(!major) h.push(gapsHtml);
 
+
+    /* Tabs.
+       The hero and the gaps panel stay ABOVE the tabs and are never inside
+       one. A gap hidden behind a tab nobody clicks is the same as no gap at
+       all, and the rule is that a reader sees what is missing before the
+       numbers. Each panel is still a single column read top to bottom, so
+       this groups findings without turning the page into a dashboard. */
+    var ovl=[], own=[], sec=[];
+
     /* overlap: the point of the tool */
-    h.push('<h2>Where your funds overlap</h2>');
+    ovl.push('<h2>Where your funds overlap</h2>');
     if(!res.overlaps.length){
-      h.push('<p class="note">No company is reached through more than one fund. With only one fund '+
+      ovl.push('<p class="note">No company is reached through more than one fund. With only one fund '+
         'unwrapped, this is expected.</p>');
     } else {
       var maxO=res.overlaps.reduce(function(a,c){return Math.max(a,c.pct);},0);
-      h.push('<p class="lede">These companies arrive through several funds at once. The combined weight '+
+      ovl.push('<p class="lede">These companies arrive through several funds at once. The combined weight '+
         'is what you own. No single fund\'s page shows it.</p>');
-      h.push('<table><thead><tr><th scope="col">Company</th><th scope="col" class="num">Combined</th>'+
+      ovl.push('<table><thead><tr><th scope="col">Company</th><th scope="col" class="num">Combined</th>'+
         '<th scope="col">Arrives through</th></tr></thead><tbody>');
       res.overlaps.forEach(function(c){
         var cv=viaOf(c);
@@ -975,15 +1002,15 @@ AAPL, 2200"></textarea>
           return esc(v)+' <span class="fig">'+pct(c.via[v]/total*100,2)+'</span> '+
             '<span class="combo">'+money(c.via[v])+'</span>';
         }).join(', ');
-        h.push('<tr><td data-label="Company">'+nameCell(c)+'</td>'+
+        ovl.push('<tr><td data-label="Company">'+nameCell(c)+'</td>'+
           '<td class="num" data-label="Combined">'+pct(c.pct)+
             '<span class="combo" style="display:block">'+money(c.dollars)+'</span>'+
             '<span class="bar" style="width:'+barW(c.pct,maxO)+'%"></span></td>'+
           '<td data-label="Arrives through">'+detail+'</td></tr>');
       });
-      h.push('</tbody></table>');
+      ovl.push('</tbody></table>');
     }
-    h.push('<details class="how"><summary>How this was calculated</summary>'+
+    ovl.push('<details class="how"><summary>How this was calculated</summary>'+
       '<p>Denominator: your whole portfolio, '+money(total)+'. Combined is a company\'s total dollars across '+
       'all your funds plus any direct holding, divided by that total. Each fund figure is only that fund\'s '+
       'dollars for the company, divided by the same total, so direct holdings are not in those figures.</p>'+
@@ -992,28 +1019,28 @@ AAPL, 2200"></textarea>
       '</details>');
 
     /* every company, largest first */
-    h.push('<h2>Everything you own</h2>');
+    own.push('<h2>Everything you own</h2>');
     var maxC= top? top.pct : 1;
-    h.push('<table><thead><tr><th scope="col">Company</th><th scope="col">Sector</th>'+
+    own.push('<table><thead><tr><th scope="col">Company</th><th scope="col">Sector</th>'+
       '<th scope="col" class="num">Weight</th><th scope="col" class="num">Value</th></tr></thead><tbody>');
     res.companies.slice(0,20).forEach(function(c){
-      h.push('<tr><td data-label="Company">'+nameCell(c)+(c.sector?'':'<span class="direct-note">Sector not in the fund file.</span>')+'</td>'+
+      own.push('<tr><td data-label="Company">'+nameCell(c)+(c.sector?'':'<span class="direct-note">Sector not in the fund file.</span>')+'</td>'+
         '<td data-label="Sector">'+esc(c.sector||'')+'</td>'+
         '<td class="num" data-label="Weight">'+pct(c.pct)+
           '<span class="bar" style="width:'+barW(c.pct,maxC)+'%"></span></td>'+
         '<td class="num" data-label="Value">'+money(c.dollars)+'</td></tr>');
     });
-    h.push('</tbody></table>');
+    own.push('</tbody></table>');
     if(res.companies.length>20){
-      h.push('<p class="note">Showing the largest 20 of '+res.companies.length+' companies. The other '+
+      own.push('<p class="note">Showing the largest 20 of '+res.companies.length+' companies. The other '+
         (res.companies.length-20)+' make up '+
         pct(res.companies.slice(20).reduce(function(a,b){return a+b.pct;},0),1)+' ('+money(restDollars)+
         ') of the portfolio.</p>');
     }
 
     /* sectors */
-    h.push('<h2>Sector exposure</h2>');
-    h.push('<p class="lede">By what the companies are, not what the funds are called.</p>');
+    sec.push('<h2>Sector exposure</h2>');
+    sec.push('<p class="lede">By what the companies are, not what the funds are called.</p>');
     var maxS= res.sectors.length? res.sectors[0].pct : 1;
     /* Each sector opens into the companies inside it. A sector weight is the
        one figure on this page a reader is most likely to doubt, and the answer
@@ -1023,7 +1050,7 @@ AAPL, 2200"></textarea>
       var k=c.sector||'Unclassified';
       (bySector[k]=bySector[k]||[]).push(c);
     });
-    h.push('<table><thead><tr><th scope="col">Sector</th><th scope="col" class="num">Weight</th>'+
+    sec.push('<table><thead><tr><th scope="col">Sector</th><th scope="col" class="num">Weight</th>'+
       '<th scope="col" class="num">Value</th></tr></thead><tbody>');
     res.sectors.forEach(function(s,si){
       var kids=(bySector[s.sector]||[]).slice().sort(function(a,b){return b.pct-a.pct;});
@@ -1033,32 +1060,86 @@ AAPL, 2200"></textarea>
             esc(s.sector)+' <span class="count">'+kids.length+' compan'+(kids.length===1?'y':'ies')+
             '</span></button>'
           : esc(s.sector);
-      h.push('<tr'+(kids.length?' class="open-row"':'')+'><td data-label="Sector">'+label+'</td>'+
+      sec.push('<tr'+(kids.length?' class="open-row"':'')+'><td data-label="Sector">'+label+'</td>'+
         '<td class="num" data-label="Weight">'+pct(s.pct)+
           '<span class="bar" style="width:'+barW(s.pct,maxS)+'%"></span></td>'+
         '<td class="num" data-label="Value">'+money(s.dollars)+'</td></tr>');
       if(kids.length){
-        h.push('<tr class="kids" id="'+id+'" hidden><td colspan="3"><table><tbody>');
+        sec.push('<tr class="kids" id="'+id+'" hidden><td colspan="3"><table><tbody>');
         kids.slice(0,12).forEach(function(c){
-          h.push('<tr><td><span class="co">'+esc(c.ticker||c.name||'')+'</span> '+esc(c.name||'')+'</td>'+
+          sec.push('<tr><td><span class="co">'+esc(c.ticker||c.name||'')+'</span> '+esc(c.name||'')+'</td>'+
             '<td class="num">'+pct(c.pct)+'</td><td class="num">'+money(c.dollars)+'</td></tr>');
         });
         if(kids.length>12){
-          h.push('<tr><td colspan="3">and '+(kids.length-12)+' more in this sector</td></tr>');
+          sec.push('<tr><td colspan="3">and '+(kids.length-12)+' more in this sector</td></tr>');
         }
-        h.push('</tbody></table></td></tr>');
+        sec.push('</tbody></table></td></tr>');
       }
     });
-    h.push('</tbody></table>');
-    h.push('<details class="how"><summary>How this was calculated</summary>'+
+    sec.push('</tbody></table>');
+    sec.push('<details class="how"><summary>How this was calculated</summary>'+
       '<p>Denominator: your whole portfolio, '+money(total)+'. Each company\'s dollars are grouped under the '+
       'sector its fund file gives. A company with no sector in any file is grouped as Unclassified. Direct '+
       'holdings are grouped the same way.</p>'+
       '<p>Excluded: non-equity positions inside funds (cash, bonds, futures), and holdings with no fund file yet. '+
       'Because of that, sector weights add up to less than 100% whenever either is present.</p></details>');
 
+    /* Emit the tabs. Order is the reading order of the finding: what you
+       own, then where it doubles up, then what it is. A panel with nothing in
+       it is still listed, with its own empty line, rather than hidden: a
+       missing tab reads as a broken page, an empty one reads as an answer. */
+    var TABS = [
+      {id:'own', label:'What you own',  body:own.join(''), empty:'Add your holdings to begin.'},
+      {id:'ovl', label:'Overlap',       body:ovl.join(''), empty:'Nothing overlaps yet.'},
+      {id:'sec', label:'Sectors',       body:sec.join(''), empty:'No sector data for these funds.'}
+    ];
+    h.push('<div class="tabs"><div role="tablist" aria-label="Your portfolio">');
+    TABS.forEach(function(t,i){
+      h.push('<button role="tab" id="tab-'+t.id+'" aria-controls="panel-'+t.id+'" '+
+        'aria-selected="'+(i===0?'true':'false')+'" tabindex="'+(i===0?'0':'-1')+'">'+
+        esc(t.label)+'</button>');
+    });
+    h.push('</div>');
+    TABS.forEach(function(t,i){
+      h.push('<div role="tabpanel" id="panel-'+t.id+'" aria-labelledby="tab-'+t.id+'" '+
+        'tabindex="0"'+(i===0?'':' hidden')+'>'+(t.body||'<p class="note">'+esc(t.empty)+'</p>')+'</div>');
+    });
+    h.push('</div>');
+
     var out=document.getElementById('out');
     out.innerHTML=h.join('');
+
+    /* Tab switching. Arrow keys move between tabs and Home/End jump to the
+       ends, which is what a screen reader user expects from a tablist. */
+    (function(){
+      var list = out.querySelector('[role="tablist"]');
+      if(!list) return;
+      var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
+      function select(i){
+        tabs.forEach(function(t,j){
+          var on = i===j;
+          t.setAttribute('aria-selected', on?'true':'false');
+          t.tabIndex = on?0:-1;
+          var panel = document.getElementById(t.getAttribute('aria-controls'));
+          if(panel) panel.hidden = !on;
+        });
+      }
+      list.addEventListener('click', function(ev){
+        var t = ev.target.closest && ev.target.closest('[role="tab"]');
+        if(t) select(tabs.indexOf(t));
+      });
+      list.addEventListener('keydown', function(ev){
+        var i = tabs.indexOf(document.activeElement);
+        if(i<0) return;
+        var n = null;
+        if(ev.key==='ArrowRight') n=(i+1)%tabs.length;
+        else if(ev.key==='ArrowLeft') n=(i-1+tabs.length)%tabs.length;
+        else if(ev.key==='Home') n=0;
+        else if(ev.key==='End') n=tabs.length-1;
+        if(n===null) return;
+        ev.preventDefault(); select(n); tabs[n].focus();
+      });
+    })();
 
     /* Open a sector into its companies. Delegated, because the table is
        rewritten on every keystroke. No transition: DESIGN.md allows one

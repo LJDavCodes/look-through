@@ -88,6 +88,23 @@ Single column, roughly 900px, left-aligned throughout. No cards, no grid of
 tiles, no sidebar. The page is read top to bottom like a finding, because that
 is what it is.
 
+**Tabs, added 2026-12-26.** The findings below the hero are grouped into tabs:
+what you own, overlap, sectors. This does not make the page a dashboard, and
+the rules above still hold inside every panel: single column, left aligned, no
+cards, read top to bottom.
+
+Two things are fixed and must not move:
+
+- **The hero and the gaps panel live above the tab strip, never inside a
+  panel.** A gap behind a tab nobody opens is the same as no gap at all, and
+  the rule is that a reader sees what is missing before the numbers.
+- **A tab is navigation, not a difference.** It gets a weight change and a
+  rule beneath the selected one. No pill, no filled background, and never
+  `--mark`, which means "this is the part you did not know".
+
+An empty panel says so in its own words rather than disappearing: a missing
+tab reads as a broken page, an empty one reads as an answer.
+
 ```
 +--------------------------------------------------+
 |  Look-Through                                    |
