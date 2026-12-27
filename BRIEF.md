@@ -287,8 +287,16 @@ the top 500, including **SPY** — it files no N-PORT, so it has no net-assets
 row to rank by, and a pure ranking would have silently dropped one of the most
 widely held ETFs there is. GLD, MDY and SPLG are in the same position.
 
-**Result:** 514 series, 282,766 equity rows, 29 MB, 438 ok / 74 no company
+**Result:** 514 series, **269,920 equity rows**, 29 MB, 438 ok / 74 no company
 stock / 2 not covered / 0 errors. Search index: 12,101 companies.
+
+That build's own log says 282,766 rows, and it was counting three files that
+should not have been there: VOO, VTI and VXUS became share-class aliases and
+stopped being written, but the copies from the 84-fund build were still on
+disk, so the size report and the guard both counted them. 505 + 3,517 + 8,824
+is exactly the 12,846-row difference. The build now prunes anything the
+manifest does not list before it reports or guards, so the figures it prints
+describe what it actually built. Prefer 269,920.
 
 To widen it, re-run `make-universe.yml` with a larger count. Expect the size
 guard to need a reason; that is the point of it.
