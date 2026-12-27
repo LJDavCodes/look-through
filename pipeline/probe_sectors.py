@@ -129,9 +129,13 @@ def main() -> int:
                 sic = (row.get("sic") or "").strip()
                 if cik and sic:
                     cik_to_sic.setdefault(cik, sic)
-        used_q = q
-        print(f"  {q}: {len(blob)/1e6:.0f} MB, CIK -> SIC pairs: {len(cik_to_sic)}")
-        break
+        used_q = (used_q + " " + q).strip()
+        print(f"  {q}: {len(blob)/1e6:.0f} MB, CIK -> SIC pairs so far: {len(cik_to_sic)}")
+        # A company's SIC does not change, and each quarter only covers filers
+        # who filed that quarter, so merging a few quarters costs one download
+        # each and reaches companies that did not file recently.
+        if len(used_q.split()) >= 3:
+            break
     if not cik_to_sic:
         print("No financial statement data set could be read.")
         return 1
@@ -145,13 +149,23 @@ def main() -> int:
     # 1. coverage across the search index
     idx_path = HERE.parent / "data" / "search-index.json"
     idx = json.loads(idx_path.read_text()) if idx_path.exists() else {}
-    comps = idx.get("companies") or idx.get("c") or []
-    names = [c[0] if isinstance(c, list) else (c.get("ticker") if isinstance(c, dict) else c)
-             for c in comps]
-    names = [str(n).upper() for n in names if n]
+    # The index is {"funds": N, "companies": N, "entries": [{t,n,k}, ...]}.
+    # "companies" is a COUNT, not a list; an earlier version iterated it and
+    # crashed with TypeError: 'int' object is not iterable.
+    entries = idx.get("entries") or []
+    names = [str(e.get("t")).upper() for e in entries
+             if isinstance(e, dict) and e.get("k") == "company" and e.get("t")]
     hit = sum(1 for n in names if sector_for(n))
+    # A ticker that is all digits is a foreign listing (Korean, Japanese and
+    # similar), which has no SEC CIK and can never get an SIC. Counting those
+    # as misses understates what is reachable.
+    foreign = sum(1 for n in names if n.isdigit())
+    us = [n for n in names if not n.isdigit()]
+    hit_us = sum(1 for n in us if sector_for(n))
     print(f"\nsearch index companies: {len(names)}")
-    print(f"   get a sector: {hit}  ({hit/max(len(names),1)*100:.1f}%)")
+    print(f"   all-digit (foreign listing, no CIK possible): {foreign}")
+    print(f"   get a sector, of all          : {hit}  ({hit/max(len(names),1)*100:.1f}%)")
+    print(f"   get a sector, of US-style only: {hit_us}  ({hit_us/max(len(us),1)*100:.1f}%)")
 
     # 2. coverage by weight, which is the number that decides it
     print("\ncoverage by weight, per fund")
