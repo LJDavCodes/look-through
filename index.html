@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Look-Through — what you actually own</title>
+<title>Look-Through: see the companies inside your funds</title>
+<meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
+<meta name="theme-color" content="#070A12">
+<meta property="og:title" content="Look-Through: see the companies inside your funds">
+<meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070A12'/%3E%3Ccircle cx='13' cy='16' r='8' fill='none' stroke='%236C7BFF' stroke-width='2.5'/%3E%3Ccircle cx='19' cy='16' r='8' fill='none' stroke='%235EE6FF' stroke-width='2.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -32,7 +38,7 @@
     background:rgba(7,10,18,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
   .top-in{max-width:1120px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:28px}
   .brand{font-weight:600;margin:0;white-space:nowrap}
-  nav{display:flex;gap:6px;flex:1}
+  .top nav{display:flex;gap:6px;flex:1}
   .nav{background:transparent;border:1px solid transparent;color:var(--ink-soft);font-weight:500;padding:7px 14px}
   .nav:hover{background:var(--panel);color:var(--ink)}
   .nav[aria-current="page"]{color:var(--ink);background:var(--panel);border-color:var(--rule);font-weight:600}
@@ -121,7 +127,6 @@
   .grid .col{display:grid;gap:18px;min-width:0}
   .grid{margin-bottom:18px}
   .empty{max-width:640px;margin:8vh auto 0;text-align:center}
-  .empty h1{font-size:3.25rem}
   .empty p{color:var(--ink-soft);font-size:1.125rem}
   .empty .actions{justify-content:center}
 
@@ -180,20 +185,61 @@
   details.how summary{cursor:pointer;color:var(--ink);text-decoration:underline;text-underline-offset:3px;list-style:none}
   details.how summary::-webkit-details-marker{display:none}
   details.how p{margin:.6rem 0 0;max-width:64ch}
-  .foot{margin-top:56px;padding-top:24px;border-top:1px solid var(--rule);font-size:.8125rem;color:var(--ink-soft);max-width:80ch}
-  .foot strong{color:var(--ink);font-weight:600}
+
+  .brand{display:flex;align-items:center;gap:9px}
+  h3{font-size:1.0625rem;font-weight:600;margin:0 0 6px}
+  .home-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;padding:40px 0 24px}
+  .home-hero h1{font-size:3.5rem}
+  .home-hero p{color:var(--ink-soft);font-size:1.125rem}
+  .home-hero p.note{font-size:.875rem;margin-top:14px}
+  .diagram{margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:22px;padding:24px}
+  .diagram svg{display:block;width:100%;height:auto}
+  .diagram .node rect{fill:#121A30;stroke:rgba(148,170,220,.35)}
+  .diagram .node text{fill:#EEF2FA;font:500 16px var(--sans);text-anchor:middle}
+  figcaption{font-size:.875rem;color:var(--ink-soft);text-align:center;margin-top:12px}
+  .band{margin:56px 0 18px;font-size:1.5rem}
+  .cards{display:grid;gap:18px;padding:0;margin:0 0 18px;list-style:none}
+  .cards.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cards .panel{margin:0}
+  .cards .panel p{color:var(--ink-soft);margin:0}
+  ol.cards{counter-reset:step}
+  ol.cards li{counter-increment:step}
+  ol.cards li::before{content:counter(step);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;
+    border:1px solid var(--rule);font-family:var(--mono);font-size:.875rem;margin-bottom:14px}
+  .faq details{border-top:1px solid var(--rule);padding:14px 0}
+  .faq details:last-child{padding-bottom:0}
+  .faq summary{cursor:pointer;font-weight:500}
+  .faq details p{color:var(--ink-soft);margin:10px 0 0;max-width:72ch}
+  .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .page-head h1{margin:0}
+  .foot{border-top:1px solid var(--rule);background:rgba(10,14,26,.7);font-size:.875rem;color:var(--ink-soft)}
+  .foot-in,.legal{max-width:1120px;margin:0 auto;padding:36px 24px}
+  .foot-in{display:grid;grid-template-columns:2fr 1fr 1fr;gap:28px}
+  .foot .brand{color:var(--ink);margin-bottom:8px}
+  .foot h2{font-size:.875rem;color:var(--ink);margin:0 0 10px}
+  .foot a{display:block;color:var(--ink-soft);text-decoration:none;padding:3px 0}
+  .foot a:hover{color:var(--ink);text-decoration:underline}
+  .foot nav{display:block}
+  .legal{border-top:1px solid var(--rule);padding-top:20px;font-size:.8125rem}
+  .legal p{max-width:90ch;margin:0 0 .6rem}
+  .legal strong{color:var(--ink)}
 
   @media (max-width:880px){
+    .home-hero,.cards.three,.foot-in{grid-template-columns:minmax(0,1fr)}
     .grid{grid-template-columns:minmax(0,1fr)}
     .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
   @media (max-width:600px){
     .top-in{padding:10px 14px;gap:10px;flex-wrap:wrap}
     .brand{flex:1}
-    nav{order:3;flex:1 0 100%}
+    .top nav{order:3;flex:1 0 100%;overflow-x:auto}
+    .nav{padding:7px 10px;white-space:nowrap}
+    .cards.two{grid-template-columns:minmax(0,1fr)}
+    .home-hero{padding-top:8px;gap:24px}
+    .home-hero h1{font-size:2.5rem}
     .wrap{padding:24px 14px 64px}
     h1{font-size:2rem}
-    .empty h1{font-size:2.25rem}
     .panel{padding:16px}
     .stats{gap:10px}
     .stat{padding:14px}
@@ -212,10 +258,11 @@
 <body>
 <header class="top">
   <div class="top-in">
-    <p class="brand">Look-Through</p>
+    <p class="brand"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="16" r="9" fill="none" stroke="#6C7BFF" stroke-width="2.5"/><circle cx="20" cy="16" r="9" fill="none" stroke="#5EE6FF" stroke-width="2.5"/></svg>Look-Through</p>
     <nav aria-label="Pages">
       <button type="button" class="nav" id="nav-dash" aria-current="page">Dashboard</button>
       <button type="button" class="nav" id="nav-over">Overlap checker</button>
+      <button type="button" class="nav" id="nav-how">How it works</button>
     </nav>
     <button type="button" class="plus" id="add-btn" aria-label="Add what you own" aria-haspopup="dialog">+</button>
   </div>
@@ -275,7 +322,44 @@ AAPL, 2200"></textarea>
 
   <div id="out" aria-live="polite"></div>
 
-  <footer class="foot">
+  <div id="view-how" hidden>
+    <h1>How it works</h1>
+    <p class="lede">A fund is a list of companies. Look-Through reads each list, multiplies every weight by what you hold, and adds up the companies that appear more than once.</p>
+    <div class="cards three">
+      <section class="panel"><h2>Where the data comes from</h2><p>Fund holdings come from Form N-PORT filings with the US Securities and Exchange Commission. About 500 ETFs and mutual funds are covered. Each fund shows the date of its own filing. A job is scheduled to rebuild the data each month.</p></section>
+      <section class="panel"><h2>How the math works</h2><p>Your $10,000 in a fund that puts 5% in a company is $500 of that company. The same company from a second fund is added to it. Every percentage uses your whole portfolio as the base.</p></section>
+      <section class="panel"><h2>What stays private</h2><p>Your amounts never leave your browser, and your list is saved only there. To unwrap a fund, the page downloads its public file, so the web host sees which fund files were requested. Fonts load from Google Fonts.</p></section>
+    </div>
+    <section class="panel faq">
+      <h2>Questions</h2>
+      <details><summary>Why is my fund missing?</summary><p>Some funds file no N-PORT, and others are not in the data yet. The page lists a missing fund as unresolved and never estimates it. You can add the holdings file from the fund issuer with the + button.</p></details>
+      <details><summary>What happens with gold and commodity funds?</summary><p>Products such as GLD hold no company stock. They count as non-equity, with bonds and cash. This grouping comes from a list kept by hand.</p></details>
+      <details><summary>Are the sectors the official GICS sectors?</summary><p>No. Sectors are grouped from SEC industry codes, with the largest companies corrected by hand. They differ from the figures some fund issuers publish. Many foreign companies show as Unclassified.</p></details>
+      <details><summary>How old are the figures?</summary><p>Funds file with a delay, so holdings are weeks to months old. Check the "Figures as of" column in your fund list.</p></details>
+      <details><summary>Is this investment advice?</summary><p>No. It measures what you hold. It does not tell you to buy or sell anything.</p></details>
+    </section>
+  </div>
+
+
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-about">
+      <p class="brand">Look-Through</p>
+      <p>See the companies inside your ETFs and mutual funds.</p>
+    </div>
+    <nav aria-label="Footer">
+      <h2>Pages</h2>
+      <a href="#dashboard">Dashboard</a><a href="#overlap">Overlap checker</a><a href="#how">How it works</a>
+    </nav>
+    <div>
+      <h2>Sources</h2>
+      <a href="https://www.sec.gov/edgar" rel="noopener">SEC EDGAR filings</a>
+      <a href="https://github.com/LJDavCodes/look-through" rel="noopener">Source code on GitHub</a>
+    </div>
+  </div>
+  <div class="legal">
     <p><strong>What this does and does not do.</strong> It reports what your holdings add up to, using
     the funds' own published figures. It does not recommend buying or selling anything, and it is not
     advice. Concentration is not the same thing as risk. A concentrated portfolio may be exactly what
@@ -283,8 +367,8 @@ AAPL, 2200"></textarea>
     <p>Fund weights are as of each file's own date, which may differ between files. Cash, bonds,
     futures and other non-equity positions inside a fund are counted separately and never attributed
     to a company.</p>
-  </footer>
-</main>
+  </div>
+</footer>
 
 <script src="data/known-funds.js"></script>
 <script src="data/share-classes.js"></script>
@@ -701,10 +785,32 @@ AAPL, 2200"></textarea>
 
   /* Two pages share one set of results. Gaps render above the numbers on both. */
   var view = 'dash';
-  var EMPTY_INTRO = '<div class="empty"><h1>See what you actually own.</h1>'+
-    '<p>Several index funds hold the same companies many times over. Add your funds and this lists every '+
-    'company behind them once. Everything runs in this browser. Nothing is uploaded.</p>'+
-    '<div class="actions"><button type="button" data-add>Add what you own</button></div></div>';
+  var EMPTY_INTRO =
+    '<div class="home-hero"><div><h1>See what you actually own.</h1>'+
+    '<p>Index funds often hold the same companies. Enter your funds and see every company behind them, '+
+    'counted once, with your overlap and sector exposure.</p>'+
+    '<div class="actions"><button type="button" data-add>Add what you own</button>'+
+    '<button type="button" class="ghost" data-example>See an example</button></div>'+
+    '<p class="note">Free. No account. Your amounts stay in your browser.</p></div>'+
+    '<figure class="diagram"><svg viewBox="0 0 420 260" role="img" aria-label="VOO and QQQ both hold NVIDIA, Apple and Microsoft">'+
+      '<g fill="none" stroke="#5EE6FF" stroke-opacity=".45" stroke-width="1.5">'+
+        '<path d="M122 80C190 80 190 46 262 46"/><path d="M122 80C190 80 190 130 262 130"/><path d="M122 80C190 80 190 214 262 214"/>'+
+        '<path d="M122 180C190 180 190 46 262 46"/><path d="M122 180C190 180 190 130 262 130"/><path d="M122 180C190 180 190 214 262 214"/></g>'+
+      '<g class="node">'+
+        [['VOO',12,56,110],['QQQ',12,156,110],['NVIDIA',262,22,146],['Apple',262,106,146],['Microsoft',262,190,146]].map(function(n){
+          return '<rect x="'+n[1]+'" y="'+n[2]+'" width="'+n[3]+'" height="48" rx="12"/>'+
+                 '<text x="'+(n[1]+n[3]/2)+'" y="'+(n[2]+30)+'">'+n[0]+'</text>';
+        }).join('')+
+      '</g></svg><figcaption>Two funds, one set of companies.</figcaption></figure></div>'+
+    '<h2 class="band">Three steps</h2><ol class="cards three">'+
+      '<li class="panel"><h3>Add your funds</h3><p>Search by ticker, paste a list, or load a holdings file.</p></li>'+
+      '<li class="panel"><h3>The page unwraps them</h3><p>It reads each fund\'s filing and adds up every company.</p></li>'+
+      '<li class="panel"><h3>Read your exposure</h3><p>See your largest companies, your overlap and your sectors.</p></li></ol>'+
+    '<h2 class="band">What you get</h2><div class="cards two">'+
+      '<section class="panel"><h3>Every company, counted once</h3><p>Weight and dollar value across all your funds and direct shares.</p></section>'+
+      '<section class="panel"><h3>Overlap checker</h3><p>Which companies arrive through more than one fund, and how much from each.</p></section>'+
+      '<section class="panel"><h3>Sector exposure</h3><p>Grouped by what the companies are, not by what the funds are called.</p></section>'+
+      '<section class="panel"><h3>Gaps shown first</h3><p>When a fund cannot be read, the page says so above the figures.</p></section></div>';
 
   function pages(dash, over){
     return '<div id="view-dash"'+(view==='dash'?'':' hidden')+'>'+dash+'</div>'+
@@ -1174,7 +1280,12 @@ AAPL, 2200"></textarea>
             '</td><td class="num" data-label="Value">'+money(c.dollars)+'</td></tr>';
         }).join('')+'</tbody></table>';
     }
-    var dash='<h1>Your portfolio</h1>'+alerts.join('')+stats+
+    var dates=res.fundRows.map(function(r){return r.asOf;}).filter(function(d){return /^\d{4}-/.test(d||'');}).sort();
+    var head='<div class="page-head"><div><h1>Your portfolio</h1>'+
+      (dates.length ? '<p class="note">Fund holdings dated '+(dates[0]===dates[dates.length-1] ? dates[0] :
+        dates[0]+' to '+dates[dates.length-1])+'.</p>' : '')+
+      '</div><button type="button" class="ghost" data-add>Add or edit holdings</button></div>';
+    var dash=head+alerts.join('')+stats+
       '<div class="grid"><div class="col">'+panel(heroP.join(''))+(largest? panel(largest) : '')+'</div>'+
         panel(sec.join(''))+'</div>'+
       panel('<h2>Your funds</h2>'+info+fundsP.join(''))+
@@ -1859,21 +1970,34 @@ AAPL, 2200"></textarea>
     if(drawer.showModal && !drawer.open) drawer.showModal();
     findEl.focus();
   }
+  var PAGES={dash:'#dashboard', over:'#overlap', how:'#how'};
   function go(v){
     view=v;
-    var d=document.getElementById('view-dash'), o=document.getElementById('view-over');
-    if(d) d.hidden = v!=='dash';
-    if(o) o.hidden = v!=='over';
-    var nd=document.getElementById('nav-dash'), no=document.getElementById('nav-over');
-    if(nd.setAttribute){
-      if(v==='dash'){ nd.setAttribute('aria-current','page'); no.removeAttribute('aria-current'); }
-      else { no.setAttribute('aria-current','page'); nd.removeAttribute('aria-current'); }
-    }
+    ['dash','over','how'].forEach(function(k){
+      var el=document.getElementById('view-'+k), nav=document.getElementById('nav-'+k);
+      if(el) el.hidden = k!==v;
+      if(nav && nav.setAttribute){
+        if(k===v) nav.setAttribute('aria-current','page'); else nav.removeAttribute('aria-current');
+      }
+    });
+    outEl.hidden = v==='how';
   }
+  /* each page has an address, so links and the back button work */
+  function route(){
+    var h=(typeof location!=='undefined' && location.hash)||'';
+    go(h==='#overlap' ? 'over' : h==='#how' ? 'how' : 'dash');
+    if(typeof window!=='undefined' && window.scrollTo) window.scrollTo(0,0);
+  }
+  function show(v){
+    if(typeof location!=='undefined' && location.hash!==PAGES[v]) location.hash=PAGES[v];
+    go(v);
+  }
+  if(typeof window!=='undefined' && window.addEventListener) window.addEventListener('hashchange', route);
   document.getElementById('add-btn').addEventListener('click', openDrawer);
   document.getElementById('drawer-close').addEventListener('click', function(){ drawer.close(); });
-  document.getElementById('nav-dash').addEventListener('click', function(){ go('dash'); });
-  document.getElementById('nav-over').addEventListener('click', function(){ go('over'); });
+  document.getElementById('nav-dash').addEventListener('click', function(){ show('dash'); });
+  document.getElementById('nav-over').addEventListener('click', function(){ show('over'); });
+  document.getElementById('nav-how').addEventListener('click', function(){ show('how'); });
   document.getElementById('clear').addEventListener('click', function(){
     picked=[]; fundFiles={}; fileNames=[]; overrides={};
     portEl.value=''; renderPicked(); showFiles(); openPaste(false); compute();
@@ -1885,8 +2009,9 @@ AAPL, 2200"></textarea>
     var el=ev.target.closest && ev.target.closest('button');
     if(!el) return;
     if(el.hasAttribute('data-add')){ openDrawer(); return; }
+    if(el.hasAttribute('data-example')){ document.getElementById('demo').click(); return; }
     if(el.hasAttribute('data-gaps')){
-      go('dash');
+      show('dash');
       var g=document.getElementById('gaps');
       if(g) g.scrollIntoView({block:'center'});
       return;
@@ -1902,6 +2027,7 @@ AAPL, 2200"></textarea>
 
   renderChecklist([]);
   if(restore()) compute(); else outEl.innerHTML=emptyPages();
+  route();
 
   /* expose for tests */
   // seriesOf and the two counts are exported so scripts/served.py can check

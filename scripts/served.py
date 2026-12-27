@@ -216,6 +216,16 @@ def main():
             pg.wait_for_timeout(2000)
             check('See what you actually own' in pg.inner_text('#view-dash'), 'Clear forgets the list')
 
+            print('\n--- home and how it works ---')
+            pg.click('#nav-how')
+            check(pg.is_visible('#view-how') and not pg.is_visible('#out'), 'How it works is its own page')
+            pg.go_back()
+            pg.wait_for_timeout(500)
+            check(pg.is_visible('#view-dash') and not pg.is_visible('#view-how'), 'back returns home')
+            pg.click('[data-example]:visible')
+            pg.wait_for_timeout(5000)
+            check('Portfolio value' in pg.inner_text('#view-dash'), 'the example fills the dashboard')
+
             b.close()
     finally:
         srv.shutdown()

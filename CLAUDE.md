@@ -55,8 +55,8 @@ message.** This has already happened once here — see BRIEF.md on the ticker bu
 ## Design
 
 **DESIGN.md is authoritative.** Read it before any visual change. Its
-"Dashboard" section describes the current design: two pages (Dashboard and
-Overlap checker), a + button to add holdings, dark panels, one cyan data accent,
+"Dashboard" section describes the current design: three pages (Dashboard,
+Overlap checker, How it works), a + button to add holdings, dark panels, one cyan data accent,
 no red or green, gaps above the numbers, mono only for figures.
 
 ## Working practices

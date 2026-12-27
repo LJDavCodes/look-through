@@ -7,7 +7,10 @@ agent together with CLAUDE.md.
 
 The owner chose a dashboard site over the single-column disclosure page.
 
-- Two pages: Dashboard (first) and Overlap checker. A round + button, top
+- Three pages: Dashboard (first), Overlap checker and How it works, each with
+  its own address. With no holdings the Dashboard is a home page. A footer on
+  every page holds links, sources and the disclaimer.
+- A round + button, top
   right, opens the panel for adding holdings.
 - Dark ground with a faint grid and glow, rounded panels, a tile row for the
   headline figures. This replaces the near-white ground, the no-cards rule and
