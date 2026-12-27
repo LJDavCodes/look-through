@@ -54,10 +54,12 @@ message.** This has already happened once here — see BRIEF.md on the ticker bu
 
 ## Design
 
-**DESIGN.md is authoritative.** Read it before any visual change. Its
-"Dashboard" section describes the current design: three pages (Dashboard,
-Overlap checker, How it works), a + button to add holdings, dark panels, one cyan data accent,
-no red or green, gaps above the numbers, mono only for figures.
+**DESIGN.md is authoritative.** Read it before any visual change. The
+"Visualizer" section is current: graphs first, few words, dark glass panels, a
+checked five-hue chart palette, no red or green, gaps above the numbers.
+
+`pipeline/build_reverse_index.js` writes `data/reverse-index.json` for the Stock
+finder and Add a fund pages. Run it after the holdings data changes.
 
 ## Working practices
 

@@ -23,6 +23,17 @@ The owner chose a dashboard site over the single-column disclosure page.
 - Unchanged: gaps show above the numbers on both pages, no red or green, no
   advice, mono only for figures.
 
+## Visualizer, added 2026-12-27. This wins over everything below and above
+
+- Graphs first, few words. No marketing sections. Long notes go behind a
+  disclosure. Gap notices stay.
+- One header button, "Add your portfolio". Tabs appear once a portfolio exists:
+  Dashboard, Overlap checker, Stock finder, Add a fund, How it works.
+- Charts use one fixed set of hues checked for color blindness:
+  `#3d8bfd #c98500 #8b6cf0 #0ea5b7 #d55181`, grey for the rest. No red or
+  green. Color follows the sector or the fund, never rank on a filtered view.
+- Add a fund measures overlap. It never ranks funds as good or recommends one.
+
 ## What this thing actually is
 
 Not a dashboard. Not a portfolio tracker. It is a **disclosure**.

@@ -128,6 +128,16 @@ jobs:
           SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
         run: python3 pipeline/build_sectors.py
 
+      - name: Rebuild the stock finder index
+        if: ${{ inputs.commit || github.event_name == 'schedule' }}
+        continue-on-error: true
+        run: |
+          node pipeline/build_reverse_index.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/reverse-index.json
+          if ! git diff --cached --quiet; then git commit -m "Rebuild the stock finder index" && git push; fi
+
       - name: Keep the output as an artifact
         if: always()
         uses: actions/upload-artifact@v4
