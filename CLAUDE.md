@@ -59,7 +59,8 @@ message.** This has already happened once here — see BRIEF.md on the ticker bu
 
 **DESIGN.md is authoritative.** Read it before any visual change. The
 "Visualizer" section is current: graphs first, few words, dark glass panels, a
-checked five-hue chart palette, no red or green, gaps above the numbers.
+checked five-hue chart palette, green only for a computed good reading, no red,
+gaps above the numbers.
 
 `pipeline/build_reverse_index.js` writes `data/reverse-index.json` for the Company
 lookup and Add a fund pages. Run it after the holdings data changes.

@@ -244,15 +244,26 @@ def main():
             d = pg.inner_text('#pk-detail')
             check('How it fits' in d and '$5,000 added' in d and 'Funds with the most of it' in d,
                   'a stock opens with its fit and holders')
-            pg.wait_for_function("document.querySelector('#pk-fin .colrow')", timeout=20000)
+            pg.wait_for_function("document.querySelector('#pk-fin .plot')", timeout=20000)
             d = pg.inner_text('#pk-detail')
             check('Revenue' in d and '10-K filed' in d and 'Risk: the company' in d, 'a stock shows its 10-K figures')
             check('Falls 25%' in d and 'not a forecast' in d, 'the fall calculator is labelled as arithmetic')
             check('NaN' not in d and 'undefined' not in d, 'no broken figures in a stock')
+            # badges are earned from the figures, never decoration
+            def open_stock(q):
+                pg.fill('#pk-q', q)
+                pg.locator(f'#pk-list [data-k="{q}"]').click()
+                return pg.inner_text('#pk-detail')
+            check('Low risk' in open_stock('NVDA') and pg.is_visible('#pk-active'), 'NVDA earns Active and Low risk')
+            check('Low risk' not in open_stock('JPM'), 'a bank with 90% liabilities gets no Low risk pill')
+            check('Low risk' not in open_stock('INTC'), 'a company with loss years gets no Low risk pill')
+            pg.fill('#pk-amt', '$5,000')
+            check('$5,000 added' in pg.inner_text('#pk-fit'), 'an amount with a dollar sign is read')
             # a foreign filer has no 10-K: say so, never borrow another company's
             pg.fill('#pk-q', 'Nestle')
             pg.locator('#pk-list [data-k]').first.click()
-            check('No annual report (10-K) was read' in pg.inner_text('#pk-fin'), 'a company without a 10-K shows a gap')
+            check('No annual report (10-K) was read' in pg.inner_text('#pk-fin') and not pg.is_visible('#pk-active'),
+                  'a company without a 10-K shows a gap and no Active pill')
             pg.fill('#pk-q', 'costco')
             check('COST' in pg.inner_text('#pk-list'), 'picker search finds a company by name')
             pg.click('#nav-add')

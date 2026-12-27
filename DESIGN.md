@@ -34,6 +34,14 @@ The owner chose a dashboard site over the single-column disclosure page.
 - Charts use one fixed set of hues checked for color blindness:
   `#3d8bfd #c98500 #8b6cf0 #0ea5b7 #d55181`, grey for the rest. No red or
   green. Color follows the sector or the fund, never rank on a filtered view.
+- Reference polish, 2026-12-27, owner's call: green marks a good reading (Active,
+  Low risk, no loss years). Red is still never used. Figures are bold sans with
+  tabular numerals, which replaces the mono rule. Pills, gradients and arrows
+  are allowed.
+- Every pill is computed. "Active": a 10-K in the past 15 months. "Low risk":
+  liabilities under 40%, three years without a loss, current ratio of 1 or more,
+  and the page prints that rule. A missing figure means no pill.
+- Badges are initials, not logos.
 - Add a fund measures overlap. It never ranks funds as good or recommends one.
 
 ## What this thing actually is

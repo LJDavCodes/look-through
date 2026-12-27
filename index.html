@@ -12,7 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070A12'/%3E%3Ccircle cx='13' cy='16' r='8' fill='none' stroke='%236C7BFF' stroke-width='2.5'/%3E%3Ccircle cx='19' cy='16' r='8' fill='none' stroke='%235EE6FF' stroke-width='2.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     color-scheme:dark;
@@ -342,6 +342,73 @@
     td[data-label]::before{content:attr(data-label);display:block;font-size:.8125rem;color:var(--ink-soft);font-family:var(--sans)}
     .bar{margin-left:0}
   }
+
+  /* reference polish: bold sans figures, layered tracks, pills, badges */
+  :root{--good:#4ADE9B;--mono:var(--sans)}
+  .fig,.stat dd,.fig-true,.fig-shown,th.num,td.num,.d-fig{font-family:var(--sans);font-variant-numeric:tabular-nums}
+  .stat dd{font-weight:700;color:#fff;font-size:1.75rem;letter-spacing:-.015em}
+  h1,h2,.spot h3,.panel h3{font-weight:700;color:#fff}
+  .spot h3{font-size:1.1875rem;margin:34px 0 10px}
+  .b-head b.fig,td.num,.legend b{font-weight:600;color:#fff}
+  .combo{font-weight:400}
+  .fig-true{font-weight:700}
+  .stat{position:relative;background:linear-gradient(160deg,rgba(86,110,160,.2),rgba(60,78,120,.1));border-color:rgba(148,170,220,.2)}
+  .stats .stat{border-top-color:rgba(148,170,220,.2)}
+  .stat dt{padding-right:34px}
+  .stat .ind,.stat>.pill{position:absolute;top:16px;right:16px}
+  .ind{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .ind .up{stroke:var(--good)} .ind circle.up{fill:var(--good)} .ind g.up circle{fill:none}
+  .ind .flat{stroke:var(--ink-soft)} .ind.soft{stroke:var(--ink-soft)}
+  .mr0{stroke:rgba(148,170,220,.22);stroke-width:4} .mr1{stroke:#7C8CFF;stroke-width:4;stroke-linecap:butt}
+  .pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.75rem;font-weight:600;line-height:1.5;border:1px solid transparent;white-space:nowrap}
+  .pill.good{color:var(--good);background:rgba(74,222,155,.12);border-color:rgba(74,222,155,.3)}
+  .b-head .pill{font-size:.8125rem}
+  .b-head .pill.plain{color:#fff;background:rgba(148,170,220,.12);border-color:rgba(148,170,220,.25)}
+  .b-head .pill.blue{color:#7CC4FF;background:rgba(61,139,253,.14);border-color:rgba(61,139,253,.4)}
+  .b-head .pill.amber{color:#F6BE58;background:rgba(242,184,75,.1);border-color:rgba(242,184,75,.4)}
+  .move{display:flex;gap:7px;align-items:center;justify-content:flex-end;flex-wrap:wrap;flex:none;color:var(--ink-soft)}
+  .stock-head{display:flex;gap:16px;align-items:center;margin-bottom:20px}
+  .stock-head h2{margin:0;font-size:1.625rem}
+  .stock-head .sub{margin:4px 0 0;color:var(--ink-soft);font-size:.9375rem}
+  .stock-head .pill{margin-left:6px}
+  .badge{display:grid;place-items:center;flex:none;font-weight:700;color:#fff;border:1px solid var(--b);
+    background:linear-gradient(145deg,color-mix(in srgb,var(--b) 55%,#0B101D),color-mix(in srgb,var(--b) 20%,#0B101D))}
+  .badge.logo{width:60px;height:60px;border-radius:14px;font-size:.9375rem}
+  .badge.round{width:36px;height:36px;border-radius:50%;font-size:.8125rem}
+  .tag{display:inline-block;background:#1B2336;border:1px solid rgba(148,170,220,.2);color:#C3CCDF;border-radius:6px;padding:0 7px;font-size:.75rem;font-weight:500;line-height:1.6}
+  .box,.chart{background:linear-gradient(160deg,rgba(86,110,160,.16),rgba(60,78,120,.07));border:1px solid rgba(148,170,220,.18);border-radius:16px;padding:18px 20px}
+  .twocols{gap:18px}
+  .chart h4{font-size:1rem;font-weight:700;color:#fff;margin:0 0 12px}
+  .plot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative}
+  .plot::before{content:"";position:absolute;left:0;right:0;top:0;height:200px;pointer-events:none;
+    background:repeating-linear-gradient(to bottom,rgba(148,170,220,.16) 0 1px,transparent 1px 40px)}
+  .shaft{position:relative;flex-direction:column;justify-content:flex-end;align-items:center;height:200px;margin:0 0 8px;border-bottom:1px solid rgba(148,170,220,.35)}
+  .shaft b{font-weight:700;color:#fff;font-size:.875rem;margin-bottom:6px}
+  .shaft i{width:56%;max-width:84px;margin:0;border-radius:6px 6px 0 0}
+  .shaft i.rev{background:linear-gradient(to top,#3B82F6,#13D3FA);box-shadow:0 0 22px rgba(34,190,250,.25)}
+  .shaft i.inc{background:linear-gradient(to top,#7446EC,#B08CFF);box-shadow:0 0 22px rgba(139,108,240,.28)}
+  .shaft i.loss{background:linear-gradient(to top,#4A5369,#7B869E)}
+  .track{background:rgba(148,170,220,.13);box-shadow:inset 0 1px 2px rgba(0,0,0,.45)}
+  .track i{background-image:linear-gradient(90deg,rgba(6,9,18,.38),rgba(6,9,18,0))}
+  .track.thin{height:7px;margin-top:5px}
+  .track i.now{background:linear-gradient(90deg,#5C667D,#8B96AE)}
+  .track i.then{background:linear-gradient(90deg,#3563E9,#22C3F3)}
+  .track i.amberbar{background:linear-gradient(90deg,#A8690C,#F5AE2B)}
+  .track i.violet{background:linear-gradient(90deg,#9B72F7,#5B5BE8)}
+  .funds li{display:flex;gap:13px;align-items:center}
+  .funds li>div{flex:1;min-width:0}
+  @media (max-width:600px){
+    .stat dd{font-size:1.375rem}
+    .stat .ind,.stat>.pill{top:12px;right:10px}
+    .stat>.pill{position:static;float:right;margin:0 0 4px 4px}
+    .badge.logo{width:50px;height:50px}
+    .box,.chart{padding:14px}
+    .b-head{flex-wrap:wrap}
+  }
+  .spot .note{margin-bottom:14px}
+  .box>.bars:first-child{margin-top:-4px}
+  .move{margin-left:auto}
+  @media (max-width:600px){ .funds .b-head{flex-wrap:nowrap} }
 </style>
 </head>
 <body>
@@ -931,7 +998,7 @@ AAPL, 2200"></textarea>
     return '<ul class="bars">'+rows.map(function(r){
       return '<li><div class="b-head"><span>'+r.label+(r.sub?' <span class="ticker">'+r.sub+'</span>':'')+'</span>'+
         '<b class="fig">'+r.text+'</b></div><div class="track">'+r.parts.map(function(q){
-          return '<i style="width:'+(max?q.v/max*100:0)+'%;background:'+q.c+'" title="'+esc(q.t||'')+'"></i>';
+          return '<i style="width:'+(max?q.v/max*100:0)+'%;background-color:'+q.c+'" title="'+esc(q.t||'')+'"></i>';
         }).join('')+'</div></li>';
     }).join('')+'</ul>';
   }
@@ -1495,11 +1562,11 @@ AAPL, 2200"></textarea>
 
     /* Dashboard: what is missing, the headline figures, the finding, sectors,
        funds. Overlap checker: what doubles up, then every company. */
-    var stat=function(k,v){return '<div class="stat"><dt>'+k+'</dt><dd>'+v+'</dd></div>';};
+    var stat=function(k,v,side){return '<div class="stat">'+(side||'')+'<dt>'+k+'</dt><dd>'+v+'</dd></div>';};
     var stats='<dl class="stats">'+stat('Portfolio value',money(total))+
       stat('Companies',res.companies.length.toLocaleString('en-US'))+
-      stat('Top five companies',pct(res.top5,1))+
-      stat('Funds unwrapped',res.coverage.N+' of '+res.coverage.M)+'</dl>';
+      stat('Top five companies',pct(res.top5,1),miniRing(res.top5/100))+
+      stat('Funds unwrapped',res.coverage.N+' of '+res.coverage.M,miniRing(res.coverage.M?res.coverage.N/res.coverage.M:0))+'</dl>';
     var panel=function(body){return '<section class="panel">'+body+'</section>';};
     var largest='';
     if(res.companies.length){
@@ -2272,11 +2339,7 @@ AAPL, 2200"></textarea>
             : '<p>You do not own this company through anything that was read.</p>')+
       (meta[2]?'<p class="note">Sector: '+esc(meta[2])+'</p>':'')+'</section>'+
       '<section class="panel"><h2>Funds that hold it</h2><p class="note">'+holders.length+' funds. Weight in each.</p>'+
-      bars(holders.slice(0,20).map(function(h){
-        var own=youHold(h.t);
-        return {label:esc(rix.funds[h.t].n), sub:esc(fundLabel(h.t))+(own?', you hold it':''), text:pct(h.p),
-                parts:[{v:h.p, c:own?'#5ee6ff':'#8b6cf0'}]};
-      }), holders.length?holders[0].p:0)+'</section>';
+      fundBars(holders.slice(0,20))+'</section>';
   }
   /* ---------- Stock picker ----------
      A list to browse and what each stock would do to this portfolio. It holds
@@ -2304,13 +2367,53 @@ AAPL, 2200"></textarea>
     return sign+'$'+(a>=1e12?(a/1e12).toFixed(2)+'T':a>=1e9?(a/1e9).toFixed(1)+'B':a>=1e6?(a/1e6).toFixed(0)+'M':Math.round(a).toLocaleString('en-US'));
   }
   function day(d){ return d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8); }
-  function columns(title, vals, end, color){
-    if(!vals || !vals.length) return '<div class="cols"><h4>'+title+'</h4><p class="note">Not available for this company.</p></div>';
+  /* Badges are initials. No logo is fetched: a logo service would learn which
+     companies are looked at, and the marks belong to their owners. */
+  function badge(text, seed, cls){
+    var h=0; for(var i=0;i<seed.length;i++) h=(h*31+seed.charCodeAt(i))>>>0;
+    return '<span class="badge '+(cls||'')+'" aria-hidden="true" style="--b:'+HUES[h%HUES.length]+'">'+esc(text)+'</span>';
+  }
+  function fundBadge(name){
+    var w=String(name).replace(/[^A-Za-z ]/g,'').split(' ').filter(Boolean);
+    var known={VANGUARD:'V', FIDELITY:'F', ISHARES:'iS', INVESCO:'IN', VANECK:'VE', SCHWAB:'CS', STATE:'SS'}[(w[0]||'').toUpperCase()];
+    return badge(known || ((w[0]||'?').charAt(0)+((w[1]||'').charAt(0))).toUpperCase(), (w[0]||'?').toUpperCase(), 'round');
+  }
+  /* ticker as a tag, other share classes as plain text after it */
+  function tags(t){
+    var a=rix.funds[t].a;
+    return '<span class="tag">'+esc(t)+'</span>'+(a.length?' <span class="ticker">also '+esc(a.slice(0,3).join(', '))+'</span>':'')+
+      (youHold(t)?' <span class="ticker">you hold it</span>':'');
+  }
+  function miniRing(share){
+    var c=2*Math.PI*9, on=Math.max(0,Math.min(1,share))*c;
+    return '<svg class="ind" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="mr0"/>'+
+      '<circle cx="12" cy="12" r="9" class="mr1" stroke-dasharray="'+on+' '+(c-on)+'" transform="rotate(-90 12 12)"/></svg>';
+  }
+  function spark(vals){
+    var v=vals.filter(function(x){return x!==null && x!==undefined;}); if(v.length<2) return '';
+    var lo=Math.min.apply(null,v), hi=Math.max.apply(null,v), up=v[v.length-1]>=v[0];
+    var pts=v.map(function(x,i){return [3+i/(v.length-1)*34, hi===lo?9:15-(x-lo)/(hi-lo)*12];});
+    var end=pts[pts.length-1];
+    return '<svg class="ind" width="40" height="18" viewBox="0 0 40 18" aria-hidden="true"><polyline class="'+(up?'up':'flat')+'" points="'+
+      pts.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' ')+'"/><circle class="'+(up?'up':'flat')+'" cx="'+end[0]+'" cy="'+end[1]+'" r="2"/></svg>';
+  }
+  var CHECK='<svg class="ind" width="20" height="20" viewBox="0 0 24 24" role="img" aria-label="No loss years"><g class="up"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.6"/></g></svg>';
+  var MEDAL='<svg class="ind soft" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg>';
+  /* "Low risk" needs all three. Where a figure is missing, no pill shows. */
+  function lowRisk(f){
+    return f.assets>0 && f.liab!==undefined && f.liab/f.assets<0.4 && f.cl>0 && f.ca/f.cl>=1 &&
+      f.ni && f.ni.length===3 && f.ni.every(function(v){return v!==null && v>=0;});
+  }
+  function isActive(f){
+    var d=Date.parse(day(f.filed)); return (Date.now()-d)/86400000 < 456;   // a 10-K in the past 15 months
+  }
+  function columns(title, vals, end, kind){
+    if(!vals || !vals.length) return '<div class="chart"><h4>'+title+'</h4><p class="note">Not available for this company.</p></div>';
     var mx=vals.reduce(function(a,v){return Math.max(a,Math.abs(v||0));},0)||1, y=+end.slice(0,4);
-    return '<div class="cols"><h4>'+title+'</h4><div class="colrow">'+vals.map(function(v,i){return {v:v,y:y-i};}).reverse().map(function(x){
-      if(x.v===null) return '<div class="col1"><b class="fig">none</b><span class="shaft"></span><small>'+x.y+'</small></div>';
-      return '<div class="col1"><b class="fig">'+big(x.v)+'</b><span class="shaft"><i class="'+(x.v<0?'loss':'')+'" style="height:'+
-        Math.max(2,Math.abs(x.v)/mx*100)+'%;background:'+(x.v<0?GREY:color)+'"></i></span><small>'+x.y+(x.v<0?' loss':'')+'</small></div>';
+    return '<div class="chart"><h4>'+title+'</h4><div class="plot">'+vals.map(function(v,i){return {v:v,y:y-i};}).reverse().map(function(x){
+      if(x.v===null) return '<div class="col1"><span class="shaft"><b class="fig">none</b></span><small>'+x.y+'</small></div>';
+      return '<div class="col1"><span class="shaft"><b class="fig">'+big(x.v)+'</b><i class="'+(x.v<0?'loss':kind)+'" style="height:'+
+        Math.max(1.5,Math.abs(x.v)/mx*82)+'%"></i></span><small>'+x.y+(x.v<0?' loss':'')+'</small></div>';
     }).join('')+'</div></div>';
   }
   function drawFin(){
@@ -2321,21 +2424,24 @@ AAPL, 2200"></textarea>
       return;
     }
     var co=rix.co.filter(function(c){return c[0]===pickedStock;})[0], f=co && finOf(co);
-    if(!f){ box.innerHTML='<h3>Company figures</h3><p class="flag">No annual report (10-K) was read for this company. Foreign companies and recent listings file other forms.</p>'; return; }
-    var tile=function(k,v,n){return '<div class="stat"><dt>'+k+'</dt><dd>'+v+'</dd>'+(n?'<small>'+n+'</small>':'')+'</div>';};
-    var r=f.rev, n=f.ni, cards=[], risk=[];
-    if(r && r[1]>0) cards.push(tile('Revenue change', signed((r[0]/r[1]-1)*100), 'on the year before'));
+    if(!f){ if($('pk-active')) $('pk-active').hidden=true; box.innerHTML='<h3>Company figures</h3><p class="flag">No annual report (10-K) was read for this company. Foreign companies and recent listings file other forms.</p>'; return; }
+    var tile=function(k,v,n,side){return '<div class="stat">'+(side||'')+'<dt>'+k+'</dt><dd>'+v+'</dd>'+(n?'<small>'+n+'</small>':'')+'</div>';};
+    var r=f.rev, n=f.ni, cards=[], risk=[], low=lowRisk(f);
+    var act=$('pk-active'); if(act) act.hidden=!isActive(f);
+    if(r && r[1]>0) cards.push(tile('Revenue change', signed((r[0]/r[1]-1)*100), 'on the year before', spark(r.slice().reverse())));
     if(r && n && r[0]>0) cards.push(tile('Profit margin', pct(n[0]/r[0]*100,1), 'profit out of revenue'));
     if(f.ocf && f.capex) cards.push(tile('Free cash flow', big(f.ocf[0]-f.capex[0]), 'cash from operations less capital spending'));
     if(n && f.eq>0) cards.push(tile('Return on equity', pct(n[0]/f.eq*100,1), 'profit out of shareholder equity'));
-    if(f.assets>0 && f.liab!==undefined) risk.push(tile('Liabilities', pct(f.liab/f.assets*100,0), 'of what it owns'+(f.derived?', worked out from equity':'')));
+    if(f.assets>0 && f.liab!==undefined) risk.push(tile('Liabilities', pct(f.liab/f.assets*100,0), 'of what it owns'+(f.derived?', worked out from equity':''), low?'<span class="pill good">Low risk</span>':''));
     if(f.cl>0 && f.ca!==undefined) risk.push(tile('Current ratio', (f.ca/f.cl).toFixed(2), 'short-term assets per $1 due in a year'));
-    if(n) risk.push(tile('Loss years', n.filter(function(v){return v!==null && v<0;}).length+' of '+n.filter(function(v){return v!==null;}).length, 'in the latest report'));
+    if(n) risk.push(tile('Loss years', n.filter(function(v){return v!==null && v<0;}).length+' of '+n.filter(function(v){return v!==null;}).length, 'in the latest report',
+      n.length===3 && n.every(function(v){return v!==null && v>=0;}) ? CHECK : ''));
     if(f.cash!==undefined) risk.push(tile('Cash', big(f.cash), 'and equivalents, without other investments'));
     box.innerHTML='<h3>Company figures</h3><p class="note">Year ended '+day(f.end)+', 10-K filed '+day(f.filed)+'. Later quarters are not included.</p>'+
-      '<div class="twocols">'+columns('Revenue', r, f.end, '#3d8bfd')+columns('Net income', n, f.end, '#8b6cf0')+'</div>'+
+      '<div class="twocols">'+columns('Revenue', r, f.end, 'rev')+columns('Net income', n, f.end, 'inc')+'</div>'+
       (cards.length?'<dl class="stats">'+cards.join('')+'</dl>':'')+
-      '<h3>Risk: the company</h3><dl class="stats">'+risk.join('')+'</dl>';
+      '<h3>Risk: the company</h3>'+(low?'<p class="note">Low risk means three things here: liabilities under 40%, no loss in three years, and a current ratio of 1 or more. It says nothing about the share price.</p>':'')+
+      '<dl class="stats">'+risk.join('')+'</dl>';
   }
   function signed(v){ return (v>0?'+':'')+pct(v,1); }
   function holdCounts(){
@@ -2367,6 +2473,14 @@ AAPL, 2200"></textarea>
     }).join('')+'</ul>':'<p class="note">No match in the data.</p>')+
       (!q && listed<100?'<div class="actions"><button type="button" class="ghost" data-more>Show more</button></div>':'');
   }
+  function fundBars(list){
+    var mx=list.length?list[0].p:0;
+    return '<ul class="bars funds">'+list.map(function(h){
+      var n=rix.funds[h.t].n;
+      return '<li>'+fundBadge(n)+'<div><div class="b-head"><span>'+esc(n)+' '+tags(h.t)+'</span><b class="fig">'+pct(h.p)+'</b></div>'+
+        '<div class="track"><i class="violet" style="width:'+(mx?h.p/mx*100:0)+'%"></i></div></div></li>';
+    }).join('')+'</ul>';
+  }
   function drawStock(){
     if(!rix || !lastRes) return;
     var out=$('pk-detail');
@@ -2384,18 +2498,20 @@ AAPL, 2200"></textarea>
     holders.sort(function(a,b){return b.p-a.p;});
     var tile=function(k,v){return '<div class="stat"><dt>'+k+'</dt><dd>'+v+'</dd></div>';};
     var keep=amtEl?amtEl.value:'';
-    out.innerHTML='<section class="panel spot"><h2>'+esc(co[1]||co[0])+' <span class="ticker">'+esc(co[0])+', '+esc(sector)+'</span></h2>'+
-      '<dl class="stats">'+tile('You own now',pct(mine?mine.pct:0))+tile('Funds holding it',st.n+' of '+Object.keys(rix.funds).length)+
-        tile('Average weight in those',pct(st.sum/st.n))+tile('Rank after adding','<span id="pk-rank"></span>')+'</dl>'+
+    var tick=co[0].split(' + ')[0], all=Object.keys(rix.funds).length;
+    tile=function(k,v,side,note){return '<div class="stat">'+(side||'')+'<dt>'+k+'</dt><dd>'+v+'</dd>'+(note||'')+'</div>';};
+    out.innerHTML='<section class="panel spot"><div class="stock-head">'+badge(tick.slice(0,4), tick, 'logo')+
+      '<div><h2>'+esc(co[1]||co[0])+'</h2><p class="sub">'+esc(co[0])+' \u00b7 '+esc(sector)+
+      ' <span class="pill good" id="pk-active" title="Filed a 10-K in the past 15 months" hidden>Active</span></p></div></div>'+
+      '<dl class="stats">'+tile('You own now',pct(mine?mine.pct:0),'<span id="pk-spark"></span>','<small id="pk-after"></small>')+
+        tile('Funds holding it',st.n+' of '+all, miniRing(st.n/all))+
+        tile('Average weight in those',pct(st.sum/st.n))+tile('Rank after adding','<span id="pk-rank"></span>',MEDAL)+'</dl>'+
       '<div id="pk-fin"></div>'+
-      '<h3>How it fits</h3><div class="fit"><label for="pk-amt">Dollar amount to try</label>'+
-      '<input type="text" id="pk-amt" inputmode="decimal" placeholder="1000" value="'+esc(keep)+'"></div>'+
-      '<div id="pk-fit"></div>'+
-      '<h3>Funds with the most of it</h3>'+
-      bars(holders.slice(0,6).map(function(h){
-        return {label:esc(rix.funds[h.t].n), sub:esc(fundLabel(h.t))+(youHold(h.t)?', you hold it':''), text:pct(h.p),
-                parts:[{v:h.p,c:'#8b6cf0'}]};
-      }), holders.length?holders[0].p:0)+'</section>';
+      '<h3>How it fits</h3><div class="box"><div class="fit"><label for="pk-amt">Dollar amount to try</label>'+
+      '<input type="text" id="pk-amt" inputmode="decimal" placeholder="$1,000" value="'+esc(keep)+'"></div>'+
+      '<div id="pk-fit"></div></div>'+
+      '<h3>Risk: your portfolio</h3><p class="note">Your loss if this stock alone falls. Arithmetic, not a forecast.</p><div class="box" id="pk-fall"></div>'+
+      '<h3>Funds with the most of it</h3>'+fundBars(holders.slice(0,6))+'</section>';
     drawFit(); drawFin();
   }
   /* only the fit figures redraw while typing, so the box keeps focus */
@@ -2408,20 +2524,25 @@ AAPL, 2200"></textarea>
     var after=total+amt;
     var secNow=lastRes.sectors.filter(function(x){return x.sector===sector;})[0];
     var secPct=secNow?secNow.pct:0;
+    var a0=have/total*100, a1=(have+amt)/after*100;
+    /* both bars share one scale of the larger figure, over a layered track */
     var pair=function(label,a,b){
       var mx=Math.max(a,b)||1;
-      return '<li><div class="b-head"><span>'+label+'</span><b class="fig">'+pct(a)+' to '+pct(b)+'</b></div>'+
-        '<div class="track thin"><i style="width:'+a/mx*100+'%;background:'+GREY+'"></i></div>'+
-        '<div class="track thin"><i style="width:'+b/mx*100+'%;background:#3d8bfd"></i></div></li>';
+      return '<li><div class="b-head"><span>'+label+'</span><span class="move"><b class="fig pill plain">'+pct(a)+'</b><span aria-label="to">\u2192</span>'+
+        '<b class="fig pill blue">'+pct(b)+'</b></span></div>'+
+        '<div class="track thin"><i class="now" style="width:'+a/mx*100+'%"></i></div>'+
+        '<div class="track thin"><i class="then" style="width:'+b/mx*100+'%"></i></div></li>';
     };
-    box.innerHTML='<p class="note">With '+money(amt)+' added. Grey is now, blue is after.</p><ul class="bars">'+
-      pair('This company', have/total*100, (have+amt)/after*100)+
-      pair(esc(sector)+' sector', secPct, (secPct*total/100+amt)/after*100)+'</ul>'+
-      '<h3>Risk: your portfolio</h3><p class="note">Your loss if this stock alone falls. Arithmetic, not a forecast.</p>'+
-      bars([10,25,50].map(function(d){
-        var loss=(have+amt)*d/100;
-        return {label:'Falls '+d+'%', sub:'', text:'-'+money(loss)+' <span class="combo">'+pct(loss/after*100)+' of portfolio</span>', parts:[{v:loss,c:'#c98500'}]};
-      }), (have+amt)*0.5);
+    box.innerHTML='<p class="note">With '+money(amt)+' added \u00b7 Gray is now, blue is after</p><ul class="bars">'+
+      pair('This company', a0, a1)+pair(esc(sector)+' sector', secPct, (secPct*total/100+amt)/after*100)+'</ul>';
+    $('pk-fall').innerHTML='<ul class="bars">'+[10,25,50].map(function(d){
+      var loss=(have+amt)*d/100;
+      return '<li><div class="b-head"><span>Falls '+d+'%</span><span class="move"><b class="fig pill amber">-'+money(loss)+'</b>'+
+        '<b class="fig pill amber">'+pct(loss/after*100)+' of portfolio</b></span></div>'+
+        '<div class="track"><i class="amberbar" style="width:'+d*2+'%"></i></div></li>';
+    }).join('')+'</ul>';
+    $('pk-spark').innerHTML=spark([a0,a1]);
+    $('pk-after').textContent=pct(a1)+' after adding '+money(amt);
     $('pk-rank').textContent='#'+(1+lastRes.companies.filter(function(c){return c.ticker!==pickedStock && c.dollars>have+amt;}).length);
   }
 
