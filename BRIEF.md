@@ -448,6 +448,51 @@ This matters more than it first looks:
 - The section currently renders a single Unclassified row, which looks broken
   rather than looking like a gap.
 
+### Measured 2026-12-26: SIC covers the weight, but misclassifies the mega-caps
+
+Coverage is not the problem. Joining ticker -> CIK -> SIC through the SEC's
+quarterly financial statement data sets (three quarters merged, 6,866 CIKs)
+reaches **97%+ of portfolio weight** on every broad fund tested: VFIAX 97.2,
+QQQM 99.7, VTSAX 97.2, VGT 99.9, SCHD 97.0, VYM 96.1, VNQ 82.8. By count it
+reaches only 36%, because 3,042 of the 12,101 index entries are all-digit
+foreign listings with no SEC CIK. Weight is what matters, and weight is fine.
+
+**The mapping is what is wrong.** VFIAX, an S&P 500 fund, comes out as:
+
+    36.7%  Information Technology      (real: about 33%)
+    16.2%  Industrials                 (real: about 8%)
+     8.6%  Financials                  (real: about 13%)
+     1.6%  Communication Services      (real: about 9%)
+
+Information Technology at 36.7% is close enough to look right, which is the
+trap. Communication Services at 1.6% is impossible: that index holds Alphabet,
+Meta, Netflix, Disney, Comcast, Verizon and AT&T, which are roughly 9% between
+them.
+
+The cause is structural, not a bug in the bucket table. **SIC is a 1970s
+classification and GICS is not.** Alphabet and Meta both file under SIC 7370,
+computer programming and data processing, so they land in Information
+Technology; GICS puts them in Communication Services. IT is inflated by very
+nearly the amount Communication Services is missing.
+
+**Why this cannot just be shipped.** Vanguard publishes sector weights on its
+own fund pages. A user who sees 36.7% here and 33% there concludes the tool is
+wrong, and then disbelieves the company figures too, which are correct. That is
+the confident wrong answer arriving through a side door.
+
+Two honest ways forward, and they combine:
+
+1. **Say what it is.** Label the section "grouped by the SEC's SIC code", and
+   state plainly that it differs from the GICS sectors fund pages publish.
+   Cheap, immediately honest, still useful for relative comparison.
+2. **Override the top names by weight.** Weight is concentrated: correcting a
+   few hundred companies by hand fixes most of the error, because the
+   misclassified mega-caps are exactly the ones carrying the weight. Bounded
+   work, and the overrides are checkable against any published fund page.
+
+What must not happen is presenting SIC-derived buckets as though they were the
+sectors a fund page shows.
+
 Sector data has to come from somewhere else. It is a ticker-to-sector mapping,
 roughly 12,100 companies in the search index, and it is static enough to ship
 as a data file. SEC `submissions` carries an SIC code per filer, which is a real
