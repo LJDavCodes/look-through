@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Underlay: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-rkyBdnfRVUacBUR8jx0gGkxAZwcbUEeVhODYEqPgDbY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-nVdlWQRBbtNzMMXv4ZVhbdEc4xCeTSy1cgiBQ1K3Sqo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
 <meta property="og:title" content="Underlay: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
@@ -677,6 +677,15 @@
   .fo-panel .actions{margin-top:12px} #fo-link{margin-top:16px}
   .fo-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .fo-row select,.fo-row input{width:100%}
   @media (max-width:480px){.folio label{display:none} .folio select{flex:1;min-width:0}}
+  .src-head{display:flex;align-items:center;gap:12px;margin:20px 0 12px;flex-wrap:wrap}
+  .src-name{flex:1;min-width:140px;font-weight:600} .src-sum{text-align:right} .src-sum b{display:block;font-size:1.5rem;font-weight:600;line-height:1.2} .src-sum span{font-size:0.875rem;color:var(--ink-soft)}
+  #view-over .panel{scroll-margin-top:24px}
+  button.tag.src{cursor:pointer;font-family:inherit;color:var(--link)} button.tag.src:hover{background:var(--accent-soft)}
+  .ov-try select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:12px;height:55px;width:100%;padding:0 16px;color-scheme:dark}
+  @media (max-width:480px){.src-sum{flex:1 0 100%;text-align:left}}
+  .ov-try{margin:16px 0 0} #ov-out{margin-top:20px} #ov-out .stats{margin-bottom:0}
+  .ov-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px} .ov-two h3{font-size:1rem;font-weight:600;margin:24px 0 0}
+  @media (max-width:899px){.ov-two{grid-template-columns:minmax(0,1fr)}}
   #ch-own{margin:0 0 20px} #ch-out .grid{margin-bottom:20px} .ch-stats{margin-bottom:20px} .ch-miss{margin:8px 0 0;padding:0;list-style:none}
   .ch-mini{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap} .ch-pills{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
   .ghost-link{border:1px solid var(--rule);border-radius:10px;padding:8px 16px;color:var(--ink);text-decoration:none;font-size:0.875rem;font-weight:500} .ghost-link:hover{border-color:rgba(141,180,245,.6)}
@@ -1568,8 +1577,7 @@ AAPL, 2200"></textarea>
       }};
   }
   function overlapStats(res){
-    var twice=res.companies.filter(function(c){return Object.keys(c.via).filter(function(v){return v!=='direct';}).length>1;});
-    var share=twice.reduce(function(a,c){return a+c.pct;},0), pr=pairs(res), top=null;
+    var twice=inTwoFunds(res), share=weightOf(twice), pr=pairs(res), top=null;
     pr.names.forEach(function(a,i){ pr.names.slice(i+1).forEach(function(b){
       var v=pr.shared(a,b); if(!top || v>top.v) top={v:v, n:a+' and '+b};
     }); });
@@ -1591,6 +1599,161 @@ AAPL, 2200"></textarea>
           return '<span class="mc fig" style="background:rgba(88,140,218,'+(0.08+v/100*0.6).toFixed(2)+')">'+Math.round(v)+'%</span>';
         }).join('');
       }).join('')+'</div>';
+  }
+  /* ---------- Overlap page ----------
+     Every figure here regroups company dollars that lookThrough already worked out:
+     c.via holds the dollars of one company by source, a fund's ticker or 'direct'. */
+  var DIRECT='#a9b5c7';                       // stock held directly: lighter than the grey for smaller funds
+  var ovCo=null, ovT=null, ovAmt=null, ovBase=0, ovMine={};   // the company shown, the holding being changed, the amount typed
+  /* ovMine marks what the reader chose. A default is worked out again on each result, since funds load one by one. */
+  function fundsIn(c){ return Object.keys(c.via).filter(function(v){return v!=='direct' && c.via[v]>0;}); }
+  function waysIn(c){ return fundsIn(c).concat(c.via.direct>0?['direct']:[]); }
+  function inTwoFunds(res){ return res.companies.filter(function(c){return fundsIn(c).length>1;}); }
+  function inTwoWays(res){ return res.companies.filter(function(c){return waysIn(c).length>1;}); }
+  function weightOf(list){ return list.reduce(function(a,c){return a+c.pct;},0); }
+  function waysText(c){
+    var n=fundsIn(c).length;
+    return (n?n+' fund'+(n===1?'':'s'):'')+(c.via.direct>0?(n?' + direct':'direct'):'');
+  }
+  function sourceName(v){ return v==='direct'?'Held directly':v; }
+  /* funds in one order everywhere on the page, largest first, then direct stock */
+  function sourceOrder(res){
+    return res.fundRows.slice().sort(function(a,b){return b.value-a.value;}).map(function(r){return r.t;}).concat(['direct']);
+  }
+  function sourceColor(fc, v){ return v==='direct'?DIRECT:fc[v]||GREY; }
+  function sourceKey(res, list){
+    var fc=fundColors(res), out={}, more=false;
+    sourceOrder(res).forEach(function(v){
+      if(!list.some(function(c){return c.via[v]>0;})) return;
+      if(v!=='direct' && fc[v]===GREY) more=true; else out[sourceName(v)]=sourceColor(fc,v);
+    });
+    if(more) out['Smaller funds']=GREY;
+    return key(out);
+  }
+  function sourceParts(res, via, fc){
+    return sourceOrder(res).filter(function(v){return via[v]>0;}).map(function(v){
+      var q=via[v]/res.total*100; return {v:q, c:sourceColor(fc,v), t:sourceName(v)+' '+pct(q)+', '+money(via[v])};
+    });
+  }
+
+  function sourcePanel(res){
+    var list=inTwoWays(res);
+    if(!list.length) return '<h2>Every source of one company</h2><p class="note">No company reaches you in two ways. With one fund, this is expected.</p>';
+    if(!ovMine.co || !res.companies.some(function(c){return c.ticker===ovCo;})) ovCo=list[0].ticker;
+    return '<h2>Every source of one company</h2><div class="chips" id="ov-pick" role="group" aria-label="Company">'+list.slice(0,8).map(function(c){
+        return '<button type="button" class="chip" data-src="'+esc(c.ticker)+'" aria-pressed="'+(c.ticker===ovCo)+'">'+esc(c.ticker.split(' + ')[0])+'</button>';}).join('')+'</div>'+
+      '<div id="ov-src" aria-live="polite">'+sourceBody(res)+'</div>';
+  }
+  function sourceBody(res){
+    var c=res.companies.filter(function(x){return x.ticker===ovCo;})[0], fc=fundColors(res), worth={};
+    res.fundRows.forEach(function(r){ worth[r.t]=r.value; });
+    var ways=waysIn(c).sort(function(a,b){return c.via[b]-c.via[a];}), d=c.via.direct||0;
+    return '<div class="src-head">'+coBadge(c.ticker, c.name)+'<div class="src-name">'+coLink(c.ticker, esc(c.name||c.ticker))+' <span class="tag">'+esc(c.ticker)+'</span></div>'+
+        '<div class="src-sum"><b class="fig">'+money(c.dollars)+'</b><span class="fig">'+pct(c.pct)+' of your portfolio</span></div></div>'+
+      '<div class="box">'+bars(ways.map(function(v){
+        return {label:v==='direct'?'Held directly':fundLink(v, esc(v)), sub:v!=='direct' && worth[v] ? '<span class="ticker">'+pct(c.via[v]/worth[v]*100)+' of the fund</span>' : '',
+          text:money(c.via[v])+' <span class="combo">'+pct(c.via[v]/c.dollars*100,0)+'</span>', parts:[{v:c.via[v], c:sourceColor(fc,v), t:pct(c.via[v]/res.total*100)+' of your portfolio'}]};
+      }), c.via[ways[0]])+'</div>'+
+      (d>0 && ways.length>1 ? '<p class="note">'+pct(d/c.dollars*100,0)+' held directly, '+pct(100-d/c.dollars*100,0)+' through funds.</p>' : '');
+  }
+
+  function rankPanel(res){
+    var list=inTwoWays(res).slice(0,25), fc=fundColors(res), first=10;
+    if(!list.length) return '<h2>Where your funds overlap</h2><p class="note">No company is reached through more than one fund.</p>';
+    return '<h2>Where your funds overlap</h2><p class="note">Most dollars first. Press a count to see every source.</p>'+sourceKey(res, list)+
+      '<div class="fill-list">'+bars(list.map(function(c,i){
+        return {extra:i>=first, badge:coBadge(c.ticker, c.name), label:coLink(c.ticker, esc(c.name||c.ticker)),
+          sub:'<button type="button" class="tag src" data-src="'+esc(c.ticker)+'" aria-label="'+esc((c.name||c.ticker)+', '+waysText(c)+', show every source')+'">'+waysText(c)+'</button>',
+          text:pct(c.pct)+' <span class="combo">'+money(c.dollars)+'</span>', parts:sourceParts(res, c.via, fc)};
+      }), list[0].pct)+(list.length>first?'<button type="button" class="linkish more" data-rows="'+list.length+'" aria-expanded="false">Show '+list.length+'</button>':'')+'</div>'+
+      '<details class="how"><summary>How is this calculated?</summary><p>Each weight is a company\'s dollars from every source, divided by your whole portfolio, '+money(res.total)+'. '+
+        'The list holds companies that reach you in two or more ways, counting stock you hold directly. Cash, bonds and futures inside funds are left out, and so are funds that were not read.</p>'+
+        '<p>Dollars are rounded, so a list and its total differ by a dollar at times.</p></details>';
+  }
+
+  /* which holding a sector weight, or the ten largest companies, comes from */
+  function addsPanel(res){
+    var fc=fundColors(res), sum=function(list){ var o={}; list.forEach(function(c){ Object.keys(c.via).forEach(function(v){ o[v]=(o[v]||0)+c.via[v]; }); }); return o; };
+    var ten=res.companies.slice(0,10), rows=[];
+    if(res.companies.length>10) rows.push({n:'Your ten largest companies', via:sum(ten), pct:weightOf(ten)});
+    res.sectors.slice(0,7).forEach(function(s){
+      rows.push({n:s.sector, via:sum(res.companies.filter(function(c){return (c.sector||'Unclassified')===s.sector;})), pct:s.pct});
+    });
+    var mx=rows.reduce(function(a,r){return Math.max(a,r.pct);},0);
+    return '<h2>What each holding adds</h2><p class="note">Percent of your portfolio, split by where it comes from.</p>'+sourceKey(res, res.companies)+
+      bars(rows.map(function(r){
+        var by=Object.keys(r.via).filter(function(v){return r.via[v]/res.total*100>=0.05;}).sort(function(a,b){return r.via[b]-r.via[a];});
+        return {label:esc(r.n), text:pct(r.pct,1), parts:sourceParts(res, r.via, fc),
+          sub:'<span class="ticker">'+by.slice(0,by.length>4?3:4).map(function(v){return (v==='direct'?'direct':esc(v))+' '+pct(r.via[v]/res.total*100,1);}).join(', ')+(by.length>4?' and '+(by.length-3)+' more':'')+'</span>'};
+      }), mx)+(res.sectors.length>7?'<p class="note">Your 7 largest sectors of '+res.sectors.length+'.</p>':'');
+  }
+
+  /* how much of a fund sits in companies the reader also reaches another way */
+  function repeated(res){
+    return res.fundRows.map(function(r){
+      var o={t:r.t, all:0, both:0, own:0};
+      res.companies.forEach(function(c){ var d=c.via[r.t]||0; if(!(d>0)) return; o.all+=d; if(waysIn(c).length>1) o.both+=d; else o.own++; });
+      return o;
+    }).filter(function(o){return o.all>0;}).sort(function(a,b){return b.both/b.all-a.both/a.all;});
+  }
+  function repeatPanel(res){
+    var missing=res.throughFunds+res.pending.concat(res.unresolved).reduce(function(a,x){return a+x.value;},0);
+    return '<h2>Held more than once</h2><p class="note">Share of each fund in companies you also hold another way.</p>'+
+      (missing>0?'<p class="flag">'+money(missing)+' of your portfolio was not read, so these shares could be higher.</p>':'')+
+      '<div class="key"><span><i style="background:'+HUES[0]+'"></i>Also held another way</span><span><i style="background:'+HUES[3]+'"></i>Only in this fund</span></div>'+
+      bars(repeated(res).map(function(o){
+        return {label:fundLink(o.t, esc(o.t)), sub:'<span class="ticker">'+(o.own?o.own.toLocaleString('en-US')+' compan'+(o.own===1?'y':'ies')+', '+money(o.all-o.both)+', only here':'nothing only here')+'</span>',
+          text:pct(o.both/o.all*100,1), parts:[{v:o.both/o.all*100, c:HUES[0], t:money(o.both)+' also held another way'},{v:100-o.both/o.all*100, c:HUES[3], t:money(o.all-o.both)+' only in this fund'}]};
+      }), 100)+
+      '<details class="how"><summary>How is this calculated?</summary><p>For each fund, the dollars in companies that also reach you through another fund or as stock, divided by all its dollars in company stock. '+
+      'This asks if you hold the company elsewhere, not how much. The grid compares amounts.</p></details>';
+  }
+
+  /* one holding at another amount: the same sums, run again */
+  function changePanel(res){
+    var h=ovMine.t && res.holdings.filter(function(x){return x.ticker===ovT;})[0];
+    if(!h){ h=res.holdings.filter(function(x){return res.fundRows.some(function(r){return r.t===x.ticker;});}).sort(function(a,b){return b.value-a.value;})[0] || res.holdings[0]; ovT=h.ticker; ovAmt=null; }
+    if(ovBase!==h.value){ ovBase=h.value; ovAmt=null; }
+    return '<h2>Change a holding</h2><p class="note">See the effect of another amount. Nothing is saved, and the rest of your list stays the same.</p>'+
+      '<div class="searchbar two-in ov-try"><div><label for="ov-t">Holding</label><select id="ov-t">'+res.holdings.map(function(x){
+          return '<option value="'+esc(x.ticker)+'"'+(x.ticker===ovT?' selected':'')+'>'+esc(x.ticker===CASH?'Cash':x.ticker)+', '+money(x.value)+'</option>';}).join('')+'</select></div>'+
+        '<div><label for="ov-amt">New amount</label><input type="text" id="ov-amt" inputmode="decimal" autocomplete="off" value="'+esc(ovAmt===null?Math.round(h.value).toLocaleString('en-US'):ovAmt)+'"></div>'+
+        '<div class="chips">'+[['0','Remove'],['0.5','Half'],['2','Double'],['1','As it is']].map(function(x){return '<button type="button" class="chip" data-times="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div></div>'+
+      '<div id="ov-out" aria-live="polite">'+changeBody(res)+'</div>';
+  }
+  function changeBody(res){
+    var h=res.holdings.filter(function(x){return x.ticker===ovT;})[0];
+    if(ovAmt===null) return '<p class="note">Type an amount, or press a button.</p>';
+    var v=amount(ovAmt);
+    if(v===null || !(v>=0)) return '<p class="note">Enter a dollar amount, like 5,000.</p>';
+    var list=res.holdings.map(function(x){return x===h ? {ticker:x.ticker, value:v} : x;}).filter(function(x){return x.value>0;});
+    if(!list.length) return '<p class="note">Nothing is left to measure without '+esc(h.ticker)+'.</p>';
+    var to=lookThrough(list, lastFunds, overrides);
+    to.fundRows=res.fundRows.map(function(r){return {t:r.t, value:r.t===h.ticker?v:r.value};}).filter(function(r){return r.value>0;});
+    var was=function(a){return 'now '+a;}, fa=fees(res), fb=fees(to);
+    var gather=function(la, lb, id, label){
+      var m={}; la.forEach(function(x){ m[x[id]]={n:label(x), a:x.pct, b:0}; });
+      lb.forEach(function(x){ (m[x[id]]=m[x[id]]||{n:label(x), a:0, b:0}).b=x.pct; });
+      return Object.keys(m).map(function(k){return m[k];}).filter(function(x){return Math.abs(x.b-x.a)>=0.005;})
+        .sort(function(x,y){return Math.abs(y.b-y.a)-Math.abs(x.b-x.a);}).slice(0,6);
+    };
+    var moveKey='<div class="key"><span><i class="now"></i>Now</span><span><i class="then"></i>Grows</span><span><i class="less"></i>Shrinks</span></div>';
+    var draw=function(rows){
+      var mx=rows.reduce(function(n,x){return Math.max(n,x.a,x.b);},0);
+      return rows.length ? '<ul class="bars stack">'+rows.map(function(x){return pairBar(x.n+' <span class="ticker">'+points(x)+'</span>', x.a, x.b, mx);}).join('')+'</ul>' : '<p class="note">No change of 0.01 points or more.</p>';
+    };
+    return '<dl class="stats">'+kpi('Portfolio value',money(to.total),'',was(money(res.total)))+
+        kpi('Companies',to.companies.length.toLocaleString('en-US'),'',was(res.companies.length.toLocaleString('en-US')))+
+        kpi('In two or more funds',pct(weightOf(inTwoFunds(to)),1),'',was(pct(weightOf(inTwoFunds(res)),1)))+
+        (fa.n && fa.n===fa.of ? kpi('Yearly fund fees',money(fb.dollars),'',was(money(fa.dollars))) : kpi('Top five companies',pct(to.top5,1),'',was(pct(res.top5,1))))+'</dl>'+
+      '<div class="ov-two"><div><h3>Companies that move most</h3>'+moveKey+draw(gather(res.companies, to.companies, 'ticker', function(c){return coLink(c.ticker, esc(c.name||c.ticker));}))+'</div>'+
+        '<div><h3>Sectors that move most</h3>'+moveKey+draw(gather(res.sectors, to.sectors, 'sector', function(x){return esc(x.sector);}))+'</div></div>'+
+      '<p class="note">Weights use the new total, so holdings you did not touch move too.</p>';
+  }
+  function showSource(t, jump){
+    ovCo=t; ovMine.co=true; $('ov-src').innerHTML=sourceBody(lastRes);
+    [].forEach.call($('ov-pick').children, function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-src')===t)); });
+    if(jump) $('ov-pick').parentNode.scrollIntoView({block:'start', behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   }
   function moneyByFund(res){
     var c=fundColors(res);
@@ -2164,48 +2327,10 @@ AAPL, 2200"></textarea>
 
     tail.push(gapsHtml);
 
-    var ovl=[], own=[], sec=[];
-
-    /* overlap: the point of the tool */
-    ovl.push('<h2>Where your funds overlap</h2>');
-    if(!res.overlaps.length){
-      ovl.push('<p class="note">No company is reached through more than one fund. With only one fund '+
-        'unwrapped, this is expected.</p>');
-    } else {
-      var maxO=res.overlaps.reduce(function(a,c){return Math.max(a,c.pct);},0);
-      var fc=fundColors(res), head=res.overlaps.slice(0,10), used={};
-      head.forEach(function(c){ viaOf(c).forEach(function(v){ if(fc[v]) used[v]=fc[v]; }); });
-      if(head.some(function(c){return c.via.direct;})) used['Held directly']=GREY;
-      ovl.push(key(used)+bars(head.map(function(c){
-        return {badge:coBadge(c.ticker, c.name), label:coLink(c.ticker, esc(c.name||c.ticker)), sub:'<span class="tag">'+esc(c.ticker)+'</span>', text:pct(c.pct),
-          parts:viaOf(c).concat(c.via.direct?['direct']:[]).map(function(v){ var p=c.via[v]/total*100; return {v:p, c:fc[v]||GREY, t:(v==='direct'?'Held directly':v)+' '+pct(p)+', '+money(c.via[v])}; })};
-      }), maxO)+'<details class="how"><summary>Show the numbers</summary>');
-      ovl.push('<table><thead><tr><th scope="col">Company</th><th scope="col" class="num">Combined</th>'+
-        '<th scope="col">Arrives through</th></tr></thead><tbody>');
-      res.overlaps.forEach(function(c){
-        var cv=viaOf(c);
-        var detail=cv.map(function(v){
-          return esc(v)+' <span class="fig">'+pct(c.via[v]/total*100,2)+'</span> '+
-            '<span class="combo">'+money(c.via[v])+'</span>';
-        }).join(', ');
-        ovl.push('<tr><td data-label="Company">'+nameCell(c)+'</td>'+
-          '<td class="num" data-label="Combined">'+pct(c.pct)+
-            '<span class="combo" style="display:block">'+money(c.dollars)+'</span>'+
-            '<span class="barwrap"><span class="bar" style="width:'+barW(c.pct,maxO)+'%"></span></span></td>'+
-          '<td data-label="Arrives through">'+detail+'</td></tr>');
-      });
-      ovl.push('</tbody></table></details>');
-    }
-    ovl.push('<details class="how"><summary>How is this calculated?</summary>'+
-      '<p>Denominator: your whole portfolio, '+money(total)+'. Combined is a company\'s total dollars across '+
-      'all your funds plus any direct holding, divided by that total. Each fund figure is only that fund\'s '+
-      'dollars for the company, divided by the same total, so direct holdings are not in those figures.</p>'+
-      '<p>Shown: companies reached through two or more funds, largest combined first, at most 12. '+
-      'Excluded: non-equity positions inside funds (cash, bonds, futures), and holdings with no fund file yet.</p>'+
-      '</details>');
+    var own=[], sec=[];
 
     /* every company, largest first */
-    own.push('<h2>Everything you own</h2>');
+    own.push('<h2>Everything you own</h2><details class="how"><summary>Show '+(res.companies.length>20?'your 20 largest of '+res.companies.length.toLocaleString('en-US')+' companies':'the list')+'</summary>');
     var maxC= top? top.pct : 1;
     own.push('<table><thead><tr><th scope="col">Company</th><th scope="col">Sector</th>'+
       '<th scope="col" class="num">Weight</th><th scope="col" class="num">Value</th></tr></thead><tbody>');
@@ -2223,6 +2348,7 @@ AAPL, 2200"></textarea>
         pct(res.companies.slice(20).reduce(function(a,b){return a+b.pct;},0),1)+' ('+money(restDollars)+
         ') of the portfolio.</p>');
     }
+    own.push('</details>');
 
     /* sectors */
     sec.push('<h2>Sector exposure</h2>');
@@ -2302,7 +2428,9 @@ AAPL, 2200"></textarea>
       '<div class="grid">'+(largest? panel(largest) : '')+panel(sec.join(''))+'</div>'+
       panel('<h2>Your funds</h2>'+moneyByFund(res)+info+filings(fundsP.join('')))+
       (tail.join('') ? panel(tail.join('')) : '');
-    var over='<h1>Overlap</h1>'+gapPill+overlapStats(res)+'<div>'+(fundMatrix(res)?panel(fundMatrix(res)):'')+panel(ovl.join(''))+panel(own.join(''))+'</div>';
+    var over='<h1>Overlap</h1>'+gapPill+overlapStats(res)+'<div>'+(res.companies.length ? panel(sourcePanel(res))+panel(rankPanel(res))+panel(addsPanel(res)) : '')+
+      (fundMatrix(res) ? '<div class="grid">'+panel(repeatPanel(res))+panel(fundMatrix(res))+'</div>' : '')+
+      (res.holdings && res.companies.length ? panel(changePanel(res)) : '')+panel(own.join(''))+'</div>';
 
     var out=document.getElementById('out');
     out.innerHTML=pages(dash, over);
@@ -2860,6 +2988,7 @@ AAPL, 2200"></textarea>
     lastFunds = eff.funds;
     var res = lookThrough(holdings, eff.funds, overrides);
     res.sources = eff.sources;
+    res.holdings = holdings;               // Overlap reruns the same sums with one amount changed
     res.dateSpread = dateSpread(eff.sources);
     res.pipeError = pipeError;
 
@@ -4355,6 +4484,13 @@ AAPL, 2200"></textarea>
       }
       return;
     }
+    if(el.hasAttribute('data-src')){ showSource(el.getAttribute('data-src'), el.classList.contains('src')); return; }
+    if(el.hasAttribute('data-times')){
+      ovMine.t=true;
+      ovAmt = el.getAttribute('data-times')==='1' ? null : (Math.round(ovBase*el.getAttribute('data-times')*100)/100).toLocaleString('en-US');
+      $('ov-amt').value = ovAmt===null ? Math.round(ovBase).toLocaleString('en-US') : ovAmt;
+      $('ov-out').innerHTML=changeBody(lastRes); return;
+    }
     if(el.hasAttribute('data-rows')){
       var on=el.getAttribute('aria-expanded')!=='true';
       [].forEach.call(el.parentNode.querySelectorAll('[data-extra]'), function(li){ li.hidden=!on; });
@@ -4369,6 +4505,16 @@ AAPL, 2200"></textarea>
     el.setAttribute('aria-expanded', open?'false':'true');
     el.querySelector('.mk').textContent = open?'+':'\u2212';
     box.hidden=open;
+  });
+
+  outEl.addEventListener('input', function(ev){
+    if(ev.target.id!=='ov-amt') return;
+    ovMine.t=true; ovAmt=ev.target.value; $('ov-out').innerHTML=changeBody(lastRes);
+  });
+  outEl.addEventListener('change', function(ev){
+    if(ev.target.id!=='ov-t') return;
+    ovMine.t=true; ovT=ev.target.value; ovAmt=null; ovBase=lastRes.holdings.filter(function(x){return x.ticker===ovT;})[0].value;
+    $('ov-amt').value=Math.round(ovBase).toLocaleString('en-US'); $('ov-out').innerHTML=changeBody(lastRes);
   });
 
   /* map tooltip: mouse, keyboard focus and tap share it */

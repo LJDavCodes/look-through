@@ -24,6 +24,16 @@ agent together with CLAUDE.md.
 - The example never replaces a saved list. It opens as an unsaved preview.
 
 
+### Overlap, rebuilt 2026-12-28
+
+- Order: figures, every source of one company, the ranking, what each holding adds, held more
+  than once beside the fund grid, change a holding, then the full list, folded.
+- Rank by dollars. The number of funds sits beside each company as a button that opens its sources.
+- Direct stock is its own light grey (`#a9b5c7`), never the grey used for smaller funds.
+- Change a holding reruns `lookThrough` with one amount changed. Nothing is saved. It shows what
+  moves and never says which amount is better. No overlap score, no grade, no "too much".
+- `scripts/overlap.py` works the figures out again from the raw filings. Run it after any change.
+
 ### What changed, added 2026-12-28
 
 - `#changed` compares each fund's newest filing with the one before, `#changed=VOO` one fund.

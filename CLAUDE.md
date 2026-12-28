@@ -54,6 +54,7 @@ This file is the short version plus the rules.
   fetches only what is missing. The newest filing is not always the newest period: an amendment
   for an old period arrives late, so `pick_report` in holdings.py chooses by period.
 - `scripts/changes.py` recomputes the changes from the raw filings, then drives the page.
+- `scripts/overlap.py` checks the Overlap page against the raw filings. Run it after any change to that page.
 - `scripts/csp.js` checks the script hash in the security policy. **After any edit
   to the script in `index.html`, run `node scripts/csp.js --write`.** With a stale
   hash the browser blocks the script and the page is dead. `verify.js` fails on it.
