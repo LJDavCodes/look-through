@@ -266,7 +266,7 @@ if (pairFund.error) {
 fails += pairFails;
 
 console.log('');
-console.log('=== LOOK-THROUGH VERIFICATION ===');
+console.log('=== UNDERLAY VERIFICATION ===');
 console.log(`portfolio                $${TOTAL.toLocaleString()}`);
 console.log(`funds unwrapped          ${res.fundsUsed}`);
 console.log(`distinct companies       ${res.companies.length}`);

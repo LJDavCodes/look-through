@@ -35,7 +35,20 @@ agent together with CLAUDE.md.
 - Every move is split in two: your changes, and new filings. The two always add up to the move.
 - Lines are steps. A weight holds until the next entry, so a slope would invent values.
 - No history is ever made up. With one entry the page says when it starts and shows no chart.
-- Coverage reads "about 500 funds, about 2,000 tickers". One number alone misleads.
+- Coverage gives two numbers, counted live on How it works: fund portfolios, and the tickers that
+  reach them. One number alone misleads.
+
+### Limits, stress test, report and discovery, added 2026-12-28
+
+- Limits: the reader's own numbers, on the Dashboard. No number is suggested. Bars share one scale.
+- Stress test (`#stress`, under Tools): falls the reader types, or one real calendar year with each
+  sector moved by a sector fund's return. The most specific line wins and lines never add up. Money
+  that was not read stays unmoved and the page says the real change could be larger.
+- Report (`#report`, third side of What changed): one month of the saved history, made to print. It
+  uses the same entries as Over time. Fees, limits and falls show only in the current month, because
+  the history does not store them. Paper prints black on white.
+- Risk on a company page shows the loss now and after adding an amount. New money grows the total too.
+- "Held by the same funds" counts funds holding both stocks out of funds holding either.
 
 ### Overlap, rebuilt 2026-12-28
 
@@ -283,7 +296,7 @@ tab reads as a broken page, an empty one reads as an answer.
 
 ```
 +--------------------------------------------------+
-|  Look-Through                                    |
+|  Underlay                                        |
 |  See what you actually own.                      |
 |                                                  |
 |  [ input: holdings ]                             |

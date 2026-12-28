@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Underlay: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-3Jw7nOCWP6HHjsVVoqT/kmwlQ7c3Ybfb2t0ht3pXHwI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Gi2lqF+rM3+y5MOmU126pSo5diZ247rrBTP/p6mCwn8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
 <meta property="og:title" content="Underlay: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
@@ -585,7 +585,7 @@
 
   .insights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px;margin:0}
   .insights>div{min-width:0}
-  .insights>div+div{border-left:1px solid var(--rule);padding-left:24px}
+  .insights{row-gap:24px!important} @media (min-width:700px){.insights>div:not(:nth-child(3n+1)){border-left:1px solid var(--rule);padding-left:24px}} .insights a.pill{text-decoration:none;color:var(--link)}
   .insights dt{font-size:0.875rem;color:var(--ink-soft)}
   .insights dd{margin:4px 0 0}
   .insights .val{font-size:1.5rem;font-weight:600}
@@ -690,6 +690,24 @@
   .hi-y{position:absolute;left:0;top:0;height:240px;width:36px;font-size:0.75rem;color:var(--ink-soft);font-variant-numeric:tabular-nums} .hi-y span{position:absolute;right:0;transform:translateY(-50%)}
   .hi-x{display:flex;justify-content:space-between;font-size:0.75rem;color:var(--ink-soft);margin-top:8px} #hi-at{position:absolute;top:0;bottom:0;width:1px;background:var(--ink-soft);pointer-events:none}
   .hi-list{list-style:none;margin:12px 0 0;padding:0} .hi-list li{display:flex;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--rule)} .hi-list li:first-child{border-top:0} .hi-list li>span:first-child{flex:1;min-width:0} .hi-list b{font-weight:500} .hi-list .note{margin:0} .hi-wide{overflow-x:auto}
+  .str-rows{margin-top:16px} .str-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 72px;gap:12px;align-items:end;margin-bottom:12px} .str-row .linkish{padding:16px 0;font-size:0.875rem}
+  :is(.str-row,.str-year,.rep-bar) select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:12px;height:55px;width:100%;padding:0 16px;color-scheme:dark}
+  .str-row input{height:55px;margin:0} .str-year{max-width:240px;margin-top:16px} #str-form{margin-bottom:20px} #str-out .stats{margin:0 0 20px}
+  .rep-bar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:16px 0 24px} .rep-bar>div{flex:0 1 260px} .rep-bar .ghost{height:55px}
+  .rep-h{font-size:2rem;margin:0} .rep header{margin-bottom:20px} .rep header .note{margin:0} .rep .stats{margin:20px 0} .rep-say{margin:0;padding-left:20px} .rep-say li{margin:6px 0}
+  #co-fall,#pk-fall .key{margin-top:12px} .insights+.how+.actions{margin-top:16px}
+  @media (max-width:699px){.str-row{grid-template-columns:minmax(0,1fr) 96px} .str-row .linkish{padding:0 0 8px;grid-column:1/3}}
+  @media print{
+    :root{color-scheme:light;--ground:#fff;--ink:#111827;--ink-soft:#4B5563;--rule:#D1D5DB;--edge:#D1D5DB;--panel:#fff;--inset:#fff;--solid:#fff;--fill:#EEF1F5;--link:#111827}
+    body::before,.top,.foot,.no-print,#preview,#folio,#more{display:none!important}
+    body,main.wrap{margin:0!important;padding:0!important;max-width:none!important;background:#fff} .panel,.stat{box-shadow:none!important;background:#fff!important;break-inside:avoid;padding:12px!important}
+    .rep{font-size:0.8125rem} .rep .grid{grid-template-columns:1fr 1fr!important} .rep a{text-decoration:none;color:inherit} *{animation:none!important}
+  }
+  /* the dashboard's one large figure */
+  .lead{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))}
+  .lead>.stat{display:flex;flex-direction:column;justify-content:center} .lead>.stat:first-child{background:linear-gradient(120deg,rgba(59,111,212,.34),rgba(59,111,212,.1)),var(--panel);border-color:rgba(141,180,245,.34);padding:24px 28px}
+  .lead>.stat:first-child dt{font-size:1rem;color:var(--ink)} .lead>.stat:first-child dd{font-size:clamp(2.25rem,4vw,3.25rem);line-height:1.1;font-weight:700;letter-spacing:-.025em;overflow-wrap:anywhere}
+  @media (max-width:1099px){.lead{grid-template-columns:repeat(3,minmax(0,1fr))} .lead>.stat:first-child{grid-column:1/-1}}
   .lim-list{list-style:none;margin:16px 0 0;padding:0} .lim-list li{padding:12px 0}
   .lim-bar{position:relative} .lim-at{position:absolute;top:-4px;width:2px;height:16px;background:var(--ink);border-radius:1px;transform:translateX(-1px)}
   .lim-foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:8px} .lim-foot .note{margin:0} .lim-foot .linkish{font-size:0.875rem;margin-left:auto}
@@ -732,6 +750,7 @@
 
   @media (max-width:880px){
     .insights{grid-template-columns:minmax(0,1fr);gap:16px}
+    .insights{row-gap:16px!important} .lead>.stat:not(:first-child){justify-content:flex-start} .lead>.stat:not(:first-child) dt{padding-right:0} .lead>.stat:not(:first-child) .ind,.lead>.stat:not(:first-child)>:not(dt):not(dd):not(small){display:none}
     .insights>div+div{border-left:0;padding-left:0;border-top:1px solid var(--rule);padding-top:16px}
     .six{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
@@ -770,7 +789,7 @@
     .land .top nav{display:none}
     body:not(.land) .top nav{position:fixed;inset:auto 0 0;z-index:20;gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));
       background:rgba(11,15,25,.97);border-top:1px solid var(--rule)}
-    :is(#nav-find,#nav-pick,#nav-mix){display:none!important}   /* the Tools tab opens these */
+    :is(#nav-find,#nav-pick,#nav-mix,#nav-str){display:none!important}   /* the Tools tab opens these */
     body:not(.land) #nav-more{display:flex}
     body:not(.land) .nav{flex:1 1 0;min-width:0;flex-direction:column;gap:4px;padding:8px 0;font-size:0.75rem}
     .nav .wide{display:none} .nav .cap{display:inline-block} .nav .cap::first-letter{text-transform:uppercase}
@@ -790,6 +809,7 @@
       <p class="nav-cap">Tools</p>
       <button type="button" class="nav" id="nav-find" title="Company lookup"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.6-4.6"/></svg><span><i class="wide">Company </i><i class="cap">lookup</i></span></button>
       <button type="button" class="nav" id="nav-pick" title="Explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M15 9l-2 4-4 2 2-4z"/></svg><span>Explore</span></button>
+      <button type="button" class="nav" id="nav-str" title="Stress test"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l5 6 4-3 7 9M20 12v6h-6"/></svg><span>Stress <i class="wide">test</i></span></button>
       <button type="button" class="nav" id="nav-mix" title="Mixes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Mixes</span></button>
       <button type="button" class="nav" id="nav-more" title="Tools" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></svg><span>Tools</span></button>
     </nav>
@@ -894,14 +914,17 @@ AAPL, 2200"></textarea>
       <p class="note" id="pk-note"></p>
       <div class="filters" id="pk-filters">
         <label>Sector <select id="ex-sector"><option value="less">Ones you hold less of</option><option value="all">All sectors</option></select></label>
-        <label>Sort by <select id="ex-sort"><option value="n">Most widely held</option><option value="rev">Revenue growth</option><option value="margin">Profit margin</option></select></label>
+        <label>Sort by <select id="ex-sort"><option value="n">Most widely held</option><option value="rev">Revenue growth</option><option value="margin">Profit margin</option><option value="size">Largest revenue</option><option value="roe">Return on equity</option></select></label>
         <button type="button" class="chip" data-f="own" aria-pressed="true">You own under 0.1%</button>
         <button type="button" class="chip" data-f="up" aria-pressed="true">Profit rose last year</button>
-        <button type="button" class="chip" data-f="clean" aria-pressed="true">No loss in 3 years</button></div>
+        <button type="button" class="chip" data-f="clean" aria-pressed="true">No loss in 3 years</button>
+        <button type="button" class="chip" data-f="fcf" aria-pressed="false">Positive free cash flow</button>
+        <button type="button" class="chip" data-f="debt" aria-pressed="false">Liabilities under 40%</button></div>
       <div id="pk-list"></div>
       <details class="how"><summary>How is this calculated?</summary>
         <p>The list shows every stock that passes the filters above, and nothing else decides the order but the sort you pick. It starts on companies you barely own, in sectors where you hold less than the S&amp;P 500 fund does, that raised profit last year and had no loss in three years.</p>
         <p>Profit and revenue come from each company's latest 10-K. A company with no 10-K, such as most foreign ones, fails the profit filters. Stocks held by fewer than five funds are left out.</p>
+        <p>Free cash flow is cash from operations less capital spending. Liabilities are a share of what the company owns. Return on equity is profit out of shareholder equity, and needs equity above zero. A company missing a figure fails the filter that needs it.</p>
         <p>A past profit says nothing about the next one, and no share price is used. This is a filter, not a list to buy.</p></details></section>
   </div>
 
@@ -948,19 +971,32 @@ AAPL, 2200"></textarea>
 
   <div id="view-his" hidden>
     <div class="view-top"><h1>What changed</h1>
-      <div class="seg" role="group" aria-label="What to compare"><button type="button" aria-pressed="false" data-his="chg">Fund filings</button><button type="button" aria-pressed="true">Over time</button></div></div>
+      <div class="seg" role="group" aria-label="What to compare"><button type="button" aria-pressed="false" data-his="chg">Fund filings</button><button type="button" aria-pressed="true">Over time</button><button type="button" aria-pressed="false" data-his="rep">Report</button></div></div>
     <p class="note lead-note">Your portfolio, from one date to another.</p>
     <div id="hi-out"></div>
   </div>
 
   <div id="view-chg" hidden>
     <div class="view-top"><h1>What changed</h1>
-      <div class="seg" role="group" aria-label="What to compare"><button type="button" aria-pressed="true">Fund filings</button><button type="button" aria-pressed="false" data-his="his">Over time</button></div></div>
+      <div class="seg" role="group" aria-label="What to compare"><button type="button" aria-pressed="true">Fund filings</button><button type="button" aria-pressed="false" data-his="his">Over time</button><button type="button" aria-pressed="false" data-his="rep">Report</button></div></div>
     <p class="note lead-note">Each fund's newest SEC filing, against the one before.</p>
     <div class="searchbar"><label for="ch-q">Fund or ticker</label><input type="text" id="ch-q" autocomplete="off" spellcheck="false" placeholder="VOO or small cap">
       <div id="ch-hits" class="chips"></div></div>
     <div id="ch-own" class="chips"></div>
     <div id="ch-out"></div>
+  </div>
+
+  <div id="view-rep" hidden>
+    <div class="view-top no-print"><h1>What changed</h1>
+      <div class="seg" role="group" aria-label="What to compare"><button type="button" aria-pressed="false" data-his="chg">Fund filings</button><button type="button" aria-pressed="false" data-his="his">Over time</button><button type="button" aria-pressed="true">Report</button></div></div>
+    <div id="rep-out"></div>
+  </div>
+
+  <div id="view-str" hidden>
+    <h1>Stress test</h1>
+    <p class="note lead-note">What a fall would cost, across every fund you hold. Arithmetic, not a forecast.</p>
+    <div id="str-form"></div>
+    <div id="str-out" aria-live="polite"></div>
   </div>
 
   <div id="view-cmp" hidden>
@@ -975,12 +1011,13 @@ AAPL, 2200"></textarea>
   <div id="view-how" hidden>
     <h1>How it works</h1>
     <div class="cards three">
-      <section class="panel"><span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg></span><h2>Data</h2><p>SEC N-PORT filings: about 500 funds, which trade under about 2,000 tickers. A monthly rebuild is scheduled.</p></section>
+      <section class="panel"><span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg></span><h2>Data</h2><p id="cov">SEC N-PORT filings: about 500 funds, which trade under about 2,000 tickers. A monthly rebuild is scheduled.</p></section>
       <section class="panel"><span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></span><h2>Math</h2><p>$10,000 in a fund with 5% in a company is $500 of that company.</p></section>
       <section class="panel"><span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span><h2>Privacy</h2><p>Amounts stay in your browser. The host sees which fund files load. Fonts come from Google.</p></section>
     </div>
     <section class="panel faq">
       <h2>Questions</h2>
+      <details><summary>How many funds are covered?</summary><p id="cov-how">About 500 separate fund portfolios, under about 2,000 tickers. One portfolio often sells under several tickers: VOO and VFIAX hold the same stocks and differ in fee. Stock funds are split into companies. Bond, target-date and commodity funds are recognized and labeled, with no companies listed.</p></details>
       <details><summary>Why is my fund missing?</summary><p>It has no filing in the data. Add the issuer's holdings file.</p></details>
       <details><summary>Gold and commodity funds?</summary><p>No company stock. They count as non-equity, from a hand-kept list.</p></details>
       <details><summary>How are companies matched?</summary><p>By the legal ID (LEI) in each SEC filing. Rows without one use the ticker, then the full legal name. Uploaded files use the ticker.</p></details>
@@ -993,7 +1030,7 @@ AAPL, 2200"></textarea>
 </main>
 <div id="tip" role="tooltip" hidden></div>
 
-<div id="more" hidden><a href="#finder">Company lookup</a><a href="#stocks">Explore</a><a href="#mixes">Mixes</a></div>
+<div id="more" hidden><a href="#finder">Company lookup</a><a href="#stocks">Explore</a><a href="#stress">Stress test</a><a href="#mixes">Mixes</a></div>
 <footer class="foot">
   <div class="foot-in">
     <div class="foot-about">
@@ -1001,7 +1038,7 @@ AAPL, 2200"></textarea>
     </div>
     <nav aria-label="Footer">
       <h2>Pages</h2>
-      <a href="#dashboard">Dashboard</a><a href="#overlap">Overlap</a><a href="#changed">What changed</a><a href="#history">Over time</a><a href="#compare">Compare funds</a><a href="#finder">Company lookup</a><a href="#stocks">Explore stocks</a><a href="#add">Explore funds</a><a href="#mixes">Mixes</a><a href="#how">How it works</a>
+      <a href="#dashboard">Dashboard</a><a href="#overlap">Overlap</a><a href="#changed">What changed</a><a href="#history">Over time</a><a href="#report">Monthly report</a><a href="#stress">Stress test</a><a href="#compare">Compare funds</a><a href="#finder">Company lookup</a><a href="#stocks">Explore stocks</a><a href="#add">Explore funds</a><a href="#mixes">Mixes</a><a href="#how">How it works</a>
     </nav>
     <div>
       <h2>Sources</h2>
@@ -1894,11 +1931,17 @@ AAPL, 2200"></textarea>
       ? item('Weighted expense ratio', pct(fee.rate,2), 'About '+money(fee.dollars)+' a year on '+money(fee.value)+' in funds.',
           fee.n<fee.of?'<span class="pill dim">'+fee.n+' of '+fee.of+' funds have a fee</span>':'')
       : item('Weighted expense ratio', '', feeState==='loading' ? 'Loading.' : feeState==='failed' ? 'The fee file did not load.' : 'No fee on file for these funds.');
-    return '<h2>Portfolio insights</h2><dl class="insights">'+overlap+conc+cost+'</dl>'+
+    var twice=inTwoFunds(res), inCo=res.companies.reduce(function(a,c){return a+c.dollars;},0), rest=Math.max(0,res.total-inCo);
+    var more=(res.fundRows.length>1 ? item('In two or more funds', pct(weightOf(twice),1), twice.length.toLocaleString('en-US')+' companies reach you through more than one fund.','<a class="pill dim" href="'+PAGES.over+'">See overlap</a>') : '')+
+      (bigCo ? item('If '+esc(bigCo.name||bigCo.ticker)+' falls 25%', '-'+money(bigCo.dollars*.25), pct(bigCo.pct*.25,1)+' of your portfolio, if nothing else moves.','<a class="pill dim" href="'+PAGES.str+'">Test other falls</a>') : '')+
+      item('Not in company stock', pct(rest/res.total*100,1), money(rest)+' in bonds, cash, other assets, or funds that were not read.');
+    return '<h2>Portfolio insights</h2><dl class="insights">'+overlap+conc+cost+more+'</dl>'+
       '<details class="how"><summary>How is this calculated?</summary>'+
       '<p>Overlap: for one pair of funds at a time, the smaller of the two weights in each company, added up. Only company stock counts. The figure is the pair that shares the most, not your whole portfolio.</p>'+
       '<p>Concentration: your ten largest companies as a share of the whole portfolio, then your largest sector and largest company.</p>'+
-      '<p>Expense ratio: each fund\'s yearly fee, net of any waiver, weighted by your dollars in it. Fees come from each fund\'s latest prospectus filed with the SEC, for the exact share class you typed. A fund with no fee on file is left out, never estimated.</p></details>';
+      '<p>Expense ratio: each fund\'s yearly fee, net of any waiver, weighted by your dollars in it. Fees come from each fund\'s latest prospectus filed with the SEC, for the exact share class you typed. A fund with no fee on file is left out, never estimated.</p>'+
+      '<p>The 25% fall is an example size, not a forecast. It counts the company in every fund you hold and in stock you hold directly.</p></details>'+
+      '<div class="actions"><a class="ghost-link" href="'+PAGES.rep+'">Monthly report</a><a class="ghost-link" href="'+PAGES.str+'">Stress test</a></div>';
   }
   /* A fee belongs to one share class, so it is read only for the ticker you typed.
      data/fees.json, from fund prospectuses: {"fees":{"VOO":[0.03, 20260428]}}, percent and filing date. */
@@ -2431,7 +2474,7 @@ AAPL, 2200"></textarea>
     /* Dashboard: what is missing, the headline figures, the finding, sectors,
        funds. Overlap checker: what doubles up, then every company. */
     var stat=function(k,v,side){return '<div class="stat">'+(side||'')+'<dt>'+k+'</dt><dd>'+v+'</dd></div>';};
-    var stats='<dl class="stats">'+stat('Portfolio value',money(total),KPI.value)+
+    var stats='<dl class="stats lead">'+stat('Portfolio value',money(total),KPI.value)+
       stat('Companies',res.companies.length || !unread ? res.companies.length.toLocaleString('en-US') : 'No data',KPI.firms)+
       stat('Top five companies',res.companies.length || !unread ? pct(res.top5,1) : 'No data',res.companies.length?miniRing(res.top5/100):'')+
       stat('Funds unwrapped',res.coverage.N+' of '+res.coverage.M,miniRing(res.coverage.M?res.coverage.N/res.coverage.M:0))+'</dl>';
@@ -3376,10 +3419,12 @@ AAPL, 2200"></textarea>
       : lastRes ? '<p class="note">You do not own this company through anything that was read.</p>' : '')+
       (lastRes && idx>-1 ? '<div class="actions"><button type="button" class="ghost" data-fit="'+esc(pickedCo)+'">Try an amount</button></div>' : '')+
       '<div id="co-fin"></div>'+
-      (mine ? '<h3>Risk: your portfolio</h3><p class="note">Your loss if this stock alone falls: arithmetic, not a forecast.</p><div class="box" id="co-fall">'+fallBars(mine.dollars, lastRes.total)+'</div>' : '')+'</section>'+
+      (lastRes ? '<h3>Risk: your portfolio</h3><p class="note">Your loss if this stock alone falls: arithmetic, not a forecast.</p><div class="box"><div class="fit"><label for="co-amt">If you add</label>'+
+        '<input type="text" id="co-amt" inputmode="decimal" placeholder="$0" value="'+esc(coAmt)+'">'+[500,1000,5000].map(function(v){return '<button type="button" class="chip" data-coamt="'+v+'">'+money(v)+'</button>';}).join('')+
+        '<button type="button" class="chip" data-coamt="0">Nothing</button></div><div id="co-fall"></div></div>' : '')+'</section>'+
       '<section class="panel"><h2>Funds that hold it</h2><p class="note">'+holders.length+' funds. Weight in each.</p>'+
       fundBars(holders.slice(0,20))+'</section>';
-    drawFin();
+    drawCoFall(); drawFin();
   }
   /* ---------- Stock picker ----------
      A list to browse and what each stock would do to this portfolio. It holds
@@ -3548,6 +3593,10 @@ AAPL, 2200"></textarea>
         rev: r && r[1]>0 && r[0]!==null ? (r[0]/r[1]-1)*100 : null,
         margin: r && n && r[0]>0 && n[0]!==null ? n[0]/r[0]*100 : null,
         up: n && n.length>1 && n[0]!==null && n[1]!==null ? n[0]>n[1] : null,
+        size: r && r[0]!==null ? r[0] : null,
+        roe: n && n[0]!==null && f.eq>0 ? n[0]/f.eq*100 : null,
+        fcf: f.ocf && f.capex && f.ocf[0]!==null && f.capex[0]!==null ? f.ocf[0]-f.capex[0]>0 : null,
+        debt: f.assets>0 && f.liab!==undefined && f.liab!==null ? f.liab/f.assets<0.4 : null,
         clean: !!n && n.length===3 && n.every(function(v){return v!==null && v>=0;})
       } : null;
     }
@@ -3606,9 +3655,9 @@ AAPL, 2200"></textarea>
         if(x.n<5 || !isStock(c)) return false;
         if(want==='less' ? !less[sec] : want!=='all' && sec!==want) return false;
         if(ex.own && (mine[c[0]]||0)>=0.095) return false;   // 0.10% on screen is not under 0.1%
-        if(!ex.up && !ex.clean && sort==='n') return true;
+        if(!ex.up && !ex.clean && !ex.fcf && !ex.debt && sort==='n') return true;
         f=factsOf(x.i); if(!f) return false;
-        if(ex.up && f.up!==true || ex.clean && !f.clean) return false;
+        if(ex.up && f.up!==true || ex.clean && !f.clean || ex.fcf && f.fcf!==true || ex.debt && f.debt!==true) return false;
         return sort==='n' || f[sort]!==null;
       }).sort(function(a,b){
         return (sort==='n' ? 0 : factsOf(b.i)[sort]-factsOf(a.i)[sort]) || b.n-a.n || b.sum-a.sum;
@@ -3622,7 +3671,8 @@ AAPL, 2200"></textarea>
       return '<li><button type="button" data-k="'+esc(c[0])+'"'+(pickedStock===c[0]?' aria-pressed="true"':'')+'>'+
         coBadge(c[0], c[1])+'<span class="pn"><b>'+esc(c[1]||c[0])+'</b> <span class="tag">'+esc(c[0])+'</span></span><span class="ticker">'+esc(c[2]||'Unclassified')+'</span>'+
         '<span class="p-fact"><b class="fig">'+(f&&f.rev!==null?signed(f.rev):'no data')+'</b><small>revenue</small></span>'+
-        '<span class="p-fact"><b class="fig">'+(f&&f.margin!==null?pct(f.margin,1):'no data')+'</b><small>margin</small></span>'+
+        (sort==='size'||sort==='roe' ? '<span class="p-fact"><b class="fig">'+(sort==='size'?big(f.size):pct(f.roe,1))+'</b><small>'+(sort==='size'?'yearly revenue':'on equity')+'</small></span>' :
+        '<span class="p-fact"><b class="fig">'+(f&&f.margin!==null?pct(f.margin,1):'no data')+'</b><small>margin</small></span>')+
         '<span class="p-fact"><b class="fig">'+x.n+'</b><small>funds</small></span>'+
         '<span class="you">'+(m===undefined?'<span class="pill plain dim">Not owned</span>':'<span class="fig pill blue">You own '+pct(m)+'</span>')+'</span></button></li>';
     }).join('')+'</ul>':'<p class="note">'+(finState==='failed'?'Company figures did not load, so the profit filters find nothing.':'No stock passes these filters. Turn one off or pick another sector.')+'</p>')+
@@ -3635,6 +3685,26 @@ AAPL, 2200"></textarea>
       return '<li>'+fundBadge(n)+'<div><div class="b-head"><span>'+fundLink(h.t, esc(n))+' '+tags(h.t)+'</span><b class="fig">'+pct(h.p)+'</b></div>'+
         '<div class="track"><i class="share" style="width:'+(mx?h.p/mx*100:0)+'%"></i></div></div></li>';
     }).join('')+'</ul>';
+  }
+  /* Stocks that sit in the same funds: funds holding both, out of funds holding either. */
+  function peersOf(idx){
+    var st=holdCounts(), both={}, n=st[idx].n;
+    Object.keys(rix.funds).forEach(function(t){
+      var w=rix.funds[t].w, k, has1=false;
+      for(k=0;k<w.length;k+=2) if(w[k]===idx){ has1=true; break; }
+      if(has1) for(k=0;k<w.length;k+=2) both[w[k]]=(both[w[k]]||0)+1;
+    });
+    return Object.keys(both).map(Number).filter(function(i){return i!==idx && isStock(rix.co[i]) && st[i].n>=5;}).map(function(i){
+      return {i:i, both:both[i], any:n+st[i].n-both[i]};
+    }).sort(function(a,b){return b.both/b.any-a.both/a.any || b.both-a.both;});
+  }
+  function peersHtml(idx){
+    if(holdCounts()[idx].n<5) return '';
+    var list=peersOf(idx).slice(0,6); if(!list.length) return '';
+    return '<h3>Held by the same funds</h3><p class="note">Of the funds that hold either stock, how many hold both. Nothing about quality or price.</p><ul class="bars stack" id="pk-peers">'+list.map(function(x){
+      var c=rix.co[x.i], v=x.both/x.any*100;
+      return '<li><div class="b-head"><span><button type="button" class="linkish" data-peer="'+esc(c[0])+'">'+esc(c[1]||c[0])+'</button> <span class="ticker">'+esc(c[0])+' \u00b7 '+esc(c[2]||'Unclassified')+'</span></span><b class="fig">'+x.both+' of '+x.any+' funds</b></div>'+
+        '<div class="track"><i class="share" style="width:'+v+'%"></i></div></li>'; }).join('')+'</ul>';
   }
   function drawStock(){
     if(!rix || !lastRes) return;
@@ -3668,17 +3738,27 @@ AAPL, 2200"></textarea>
       '<button type="button" class="chip" data-plus="0">Clear</button></div>'+
       '<div id="pk-fit"></div></div>'+
       '<h3>Risk: your portfolio</h3><p class="note">Your loss if this stock alone falls: arithmetic, not a forecast.</p><div class="box" id="pk-fall"></div>'+
-      '<h3>Funds with the most of it</h3>'+fundBars(holders.slice(0,6))+'</section>';
+      '<h3>Funds with the most of it</h3>'+fundBars(holders.slice(0,6))+peersHtml(idx)+'</section>';
     drawFit(); drawFin();
   }
   /* only the fit figures redraw while typing, so the box keeps focus */
-  function fallBars(held, total){
-    return '<ul class="bars stack">'+[10,25,50].map(function(d){
-      var loss=held*d/100;
-      return '<li><div class="b-head"><span>Falls '+d+'%</span><span class="move"><b class="fig pill amber">-'+money(loss)+'</b>'+
-        '<b class="fig pill amber">'+pct(loss/total*100)+' of portfolio</b></span></div>'+
-        '<div class="track"><i class="fall" style="width:'+d*2+'%"></i></div></li>';
-    }).join('')+'</ul>';
+  /* the loss on what you own now, and on that plus new money put in */
+  function fallBars(held, total, add){
+    var then=held+add, mx=Math.max(held/total, then/(total+add))/2||1;
+    var pill=function(v, t){ return '<b class="fig pill amber">-'+money(v)+' \u00b7 '+pct(v/t*100)+'</b>'; };
+    return (add&&held?'<div class="key"><span><i style="background:var(--caution)"></i>Now</span><span><i class="then"></i>After adding '+money(add)+'</span></div>':add?'<p class="note">After adding '+money(add)+'. You own none now.</p>':'')+
+      '<ul class="bars stack">'+[10,25,50].map(function(d){
+      var a=held*d/100, b=then*d/100, x=a/total, y=b/(total+add), lo=add?Math.min(x,y):x;
+      return '<li><div class="b-head"><span>Falls '+d+'%</span><span class="move">'+(held?pill(a,total):'')+(add&&held?'<span aria-label="to">\u2192</span>':'')+(add?pill(b,total+add):'')+'</span></div>'+
+        '<div class="track fit-bar"><i class="'+(held?'fall':'then')+'" style="width:'+(held?lo:y)/mx*100+'%"></i>'+(held&&add&&Math.abs(y-x)>1e-6?'<i class="'+(y>x?'then':'less')+'" style="width:'+Math.abs(y-x)/mx*100+'%"></i>':'')+'</div></li>';
+    }).join('')+'</ul><p class="note">Dollars, then share of '+(add?'the portfolio at that point. The money you add is new, so the total grows by '+money(add)+' too.':'your portfolio.')+'</p>';
+  }
+  /* Company lookup: the same block with its own amount */
+  var coAmt='$1,000';
+  function drawCoFall(){
+    var box=$('co-fall'); if(!box || !lastRes) return;
+    var c=lastRes.companies.filter(function(x){return x.ticker===pickedCo;})[0], amt=num(coAmt); if(!(amt>0)) amt=0;
+    box.innerHTML=c||amt ? fallBars(c?c.dollars:0, lastRes.total, amt) : '<p class="note">You own none, so there is nothing to lose. Enter an amount above.</p>';
   }
   function drawFit(){
     var box=$('pk-fit'); if(!box || !rix || !lastRes) return;
@@ -3699,7 +3779,7 @@ AAPL, 2200"></textarea>
     box.innerHTML=FIT_KEY.replace(/<span><i class="less">.*?<\/span>/,'')+'<ul class="bars stack">'+
       pairBar('This company', a0, a1)+pairBar(esc(sector)+' sector', secPct, (secPct*total/100+amt)/after*100)+'</ul>'+
       (spx && sector!=='Unclassified'?'<p class="note" id="pk-bench">S&amp;P 500 fund (VFIAX): '+esc(shortSector(sector))+' '+pct(bench,1)+', '+esc(pickedStock.split(' + ')[0])+' '+(inSpx?pct(inSpx,1):'not held')+'.</p>':'');
-    $('pk-fall').innerHTML=have+amt>0 ? fallBars(have+amt, after) : '<p class="note">You own none, so there is nothing to lose. Enter an amount above.</p>';
+    $('pk-fall').innerHTML=have+amt>0 ? fallBars(have, total, amt) : '<p class="note">You own none, so there is nothing to lose. Enter an amount above.</p>';
     $('pk-spark').innerHTML=amt?spark([a0,a1]):'';
     $('pk-after').textContent=amt?pct(a1)+' after adding '+money(amt):'';
     $('pk-rank').textContent=have+amt>0?'#'+(1+lastRes.companies.filter(function(c){return c.ticker!==pickedStock && c.dollars>have+amt;}).length):'none';
@@ -3772,6 +3852,9 @@ AAPL, 2200"></textarea>
     if(view==='cmp'){ drawCompare(); return; }
     if(view==='chg'){ drawChanges(); return; }
     if(view==='his'){ drawHistory(); return; }
+    if(view==='rep'){ drawReport(); return; }
+    if(view==='str'){ drawStress(); return; }
+    if(view==='how'){ drawCover(); return; }
     if((!lastRes && view!=='find') || (view!=='find' && view!=='pick' && view!=='add')) return;
     var gap = lastRes && lastRes.coverage.N<lastRes.coverage.M
       ? '<p class="flag">Only '+lastRes.coverage.N+' of '+lastRes.coverage.M+' funds were read. These results leave the others out.</p>' : '';
@@ -3791,7 +3874,9 @@ AAPL, 2200"></textarea>
     if(typeof location!=='undefined') location.hash=PAGES.find+'='+encodeURIComponent(pickedCo);
     drawCompany();
   });
+  $('co-out').addEventListener('input', function(ev){ if(ev.target.id==='co-amt'){ coAmt=ev.target.value; drawCoFall(); } });
   $('co-out').addEventListener('click', function(ev){
+    var a=ev.target.closest('[data-coamt]'); if(a){ coAmt=+a.getAttribute('data-coamt') ? money(+a.getAttribute('data-coamt')) : ''; $('co-amt').value=coAmt; drawCoFall(); return; }
     var b=ev.target.closest('[data-fit]'); if(!b) return;
     pickStock(b.getAttribute('data-fit')); show('pick');
   });
@@ -3821,6 +3906,7 @@ AAPL, 2200"></textarea>
   });
   $('pk-detail').addEventListener('input', drawFit);
   $('pk-detail').addEventListener('click', function(ev){
+    var pe=ev.target.closest('[data-peer]'); if(pe){ pickStock(pe.getAttribute('data-peer')); $('pk-detail').scrollIntoView({block:'start'}); return; }
     var b=ev.target.closest('[data-plus]'); if(!b) return;
     var add=+b.getAttribute('data-plus'), now=num($('pk-amt').value);
     $('pk-amt').value=add ? money((now>0?now:0)+add) : '';
@@ -3879,7 +3965,7 @@ AAPL, 2200"></textarea>
     if(past || pastState==='loading') return;
     pastState='loading';
     fetch('data/returns.json').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(j){ past=j; pastState=''; drawMix(); }, function(){ pastState=''; $('mx-out').innerHTML='<p class="flag">The return data did not load. Open the page again to retry.</p>'; });
+      .then(function(j){ past=j; pastState=''; drawMix(); if(view==='str') drawStress(); }, function(){ pastState='failed'; if(view==='str'){ drawStrOut(); return; } $('mx-out').innerHTML='<p class="flag">The return data did not load. Open the page again to retry.</p>'; });
   }
   /* funds of one block under the fee limit, lowest fee first */
   function blockFunds(b){
@@ -4248,7 +4334,7 @@ AAPL, 2200"></textarea>
       Object.keys(tables).forEach(function(k){ h.f[k]=tables[k]; });
     }
     if(JSON.stringify(list)!==JSON.stringify(h.p[id]||[])){ h.p[id]=list; putHist(h); }
-    if(view==='his') drawHistory(); else if(view==='dash') drawMini();
+    if(view==='his') drawHistory(); else if(view==='rep') drawReport(); else if(view==='dash') drawMini();
   }
   /* entries from a backup file: only well-formed ones, and never over a date already here */
   function addHistory(id, list, filings){
@@ -4417,7 +4503,7 @@ AAPL, 2200"></textarea>
     tip.style.left=Math.max(8,Math.min(ev.clientX+14, window.innerWidth-tip.offsetWidth-8))+'px'; tip.style.top=Math.max(8,ev.clientY-tip.offsetHeight-12)+'px';
   });
   $('hi-out').addEventListener('pointerleave', function(){ hideTip(); if($('hi-at')) $('hi-at').hidden=true; });
-  ['view-his','view-chg'].forEach(function(k){ $(k).addEventListener('click', function(ev){ var b=ev.target.closest && ev.target.closest('[data-his]'); if(b) show(b.getAttribute('data-his')); }); });
+  ['view-his','view-chg','view-rep'].forEach(function(k){ $(k).addEventListener('click', function(ev){ var b=ev.target.closest && ev.target.closest('[data-his]'); if(b) show(b.getAttribute('data-his')); }); });
 
   /* ---------- Limits the reader sets ----------
      In this browser only: {portfolioId:[{k, v, o}]}. k says what is measured, v is the percent,
@@ -4552,6 +4638,166 @@ AAPL, 2200"></textarea>
   outEl.addEventListener('keydown', function(ev){ if(ev.target.id==='lim-v' && ev.key==='Enter'){ ev.preventDefault(); setLimit(); } });
   outEl.addEventListener('input', function(ev){ if(ev.target.id==='lim-v') limText=ev.target.value; });
   outEl.addEventListener('change', function(ev){ if(ev.target.id==='lim-what') limPick=ev.target.value; });
+
+  function drawCover(){
+    if(!pipeIndex || !Object.keys(pipeIndex).length) return;
+    var n=Object.keys(pipeIndex).length, t=n+Object.keys(pipeAlias).filter(function(k){return pipeIndex[pipeAlias[k]] && !pipeIndex[k];}).length;
+    n=n.toLocaleString('en-US'); t=t.toLocaleString('en-US');
+    $('cov').textContent='SEC N-PORT filings: '+n+' fund portfolios, which trade under '+t+' tickers. A monthly rebuild is scheduled.';
+    $('cov-how').textContent=$('cov-how').textContent.replace(/^.*?tickers\./, n+' separate fund portfolios, under '+t+' tickers.');
+  }
+
+  /* ---------- Stress test ----------
+     Two ways: falls the reader types, or one real calendar year, each sector moved by the
+     return of a fund for that sector (data/returns.json, from prospectuses). */
+  var strMode='own', strRows=[{k:'all', v:'25'}], strYear=2022;
+  /* move(company) gives a percent change, or 0 */
+  function stress(res, move){
+    var out={d:0, hit:0, co:[], by:{}, sec:{}};
+    res.companies.forEach(function(c){
+      var p=move(c); if(!p) return;
+      var d=c.dollars*p/100; out.d+=d; out.hit+=c.dollars; out.co.push({c:c, p:p, d:d});
+      out.sec[c.sector||'Unclassified']=(out.sec[c.sector||'Unclassified']||0)+d;
+      Object.keys(c.via).forEach(function(k){ out.by[k]=(out.by[k]||0)+c.via[k]*p/100; });
+    });
+    out.co.sort(function(a,b){return Math.abs(b.d)-Math.abs(a.d);});
+    return out;
+  }
+  /* a company uses its own line, else its sector's, else the line for all stocks */
+  function strMove(rows){
+    var m={}; rows.forEach(function(r){ m[r.k]=-r.n; });
+    return function(c){ var a='co:'+c.ticker, b='sec:'+(c.sector||'Unclassified'); return has(m,a)?m[a]:has(m,b)?m[b]:has(m,'all')?m.all:0; };
+  }
+  function strFall(v){ var t=String(v).trim().replace(/\s*%$/,''); return /^\d{1,3}(\.\d{1,2})?$/.test(t) && +t<=100 ? +t : null; }
+  function yearBy(y){
+    var i=past.years.indexOf(y), by={}; Object.keys(past.funds).forEach(function(t){ var f=past.funds[t]; if(!BLOCK[f.b] && !by[f.b]) by[f.b]={t:t, r:f.r[i]}; });
+    by['']={t:'VOO', r:past.funds.VOO.r[i]}; return by;
+  }
+  function yearOf(by, sec){ return by[sec] || by['']; }
+  function drawStress(){
+    var box=$('str-form'); if(!box) return;
+    if(!lastRes || !lastRes.companies.length){ box.innerHTML='<p class="note">Add your portfolio first. This page then works out what a fall in any stock, sector or the whole market would cost you.</p><div class="actions"><button type="button" class="cta" data-add>Add your portfolio</button></div>'; $('str-out').innerHTML=''; return; }
+    var res=lastRes, seg='<div class="seg" role="group" aria-label="Kind of test">'+[['own','Your own falls'],['year','A real year']].map(function(x){return '<button type="button" data-mode="'+x[0]+'" aria-pressed="'+(strMode===x[0])+'">'+x[1]+'</button>';}).join('')+'</div>', body;
+    if(strMode==='year'){
+      if(!past && pastState!=='failed') loadPast();
+      body=past ? '<div class="str-year"><label for="str-y">Year</label><select id="str-y">'+past.years.slice().reverse().map(function(y){return '<option'+(y===strYear?' selected':'')+'>'+y+'</option>';}).join('')+'</select></div>' : '';
+    } else {
+      body='<div class="str-rows">'+strRows.map(function(r,i){
+        var opt=function(k,t){return '<option value="'+esc(k)+'"'+(k===r.k?' selected':'')+'>'+esc(t)+'</option>';};
+        return '<div class="str-row"><div><label for="str-k'+i+'">What falls</label><select id="str-k'+i+'" data-i="'+i+'">'+opt('all','All company stock')+
+          '<optgroup label="Sectors">'+res.sectors.map(function(y){return opt('sec:'+y.sector, y.sector);}).join('')+'</optgroup>'+
+          '<optgroup label="Companies">'+res.companies.slice(0,50).map(function(c){return opt('co:'+c.ticker,(c.name||c.ticker)+' ('+c.ticker+')');}).join('')+'</optgroup></select></div>'+
+          '<div><label for="str-v'+i+'">Falls by (%)</label><input type="text" id="str-v'+i+'" data-i="'+i+'" inputmode="decimal" autocomplete="off" value="'+esc(r.v)+'"></div>'+
+          (strRows.length>1?'<button type="button" class="linkish" data-cut="'+i+'" aria-label="Remove line '+(i+1)+'">Remove</button>':'<span></span>')+'</div>';
+      }).join('')+'</div><div class="chips">'+[10,25,50].map(function(v){return '<button type="button" class="chip" data-all="'+v+'">All stock '+v+'%</button>';}).join('')+
+        (strRows.length<8?'<button type="button" class="chip" data-more-str>Add another line</button>':'')+'</div>';
+    }
+    box.innerHTML='<section class="panel">'+seg+body+'</section>'; drawStrOut();
+  }
+  function drawStrOut(){
+    var out=$('str-out'), res=lastRes; if(!out || !res) return;
+    var st, note='', table='';
+    if(strMode==='year'){
+      if(!past){ out.innerHTML=pastState==='failed'?'<p class="flag">The return data did not load. Open the page again to retry.</p>':'<p class="note">Loading yearly returns.</p>'; if(pastState==='failed') pastState=''; return; }
+      var by=yearBy(strYear); st=stress(res, function(c){return yearOf(by, c.sector).r;});
+      table='<section class="panel"><h2>Returns used, '+strYear+'</h2><ul class="hi-list">'+res.sectors.map(function(x){ var y=yearOf(by,x.sector); return '<li><span>'+esc(x.sector)+' <span class="ticker">'+esc(y.t)+(by[x.sector]?'':', the S&amp;P 500 fund')+'</span></span><b class="fig">'+(y.r>0?'+':'')+pct(y.r)+'</b></li>'; }).join('')+'</ul></section>';
+      note='<p>Each company moves by what a fund for its sector returned that year, after fees. Your companies did better or worse than their sector, and foreign ones use the same US sector fund. A sector with no such fund uses VOO.</p><p>This repeats one year on today\u2019s holdings. It does not say the year will repeat, and falls inside a year ran deeper than the yearly figure.</p>';
+    } else {
+      var rows=strRows.map(function(r){return {k:r.k, n:strFall(r.v)};}), seen={}, twice=rows.some(function(r){ var t=seen[r.k]; seen[r.k]=1; return t; });
+      if(rows.some(function(r){return r.n===null;})){ out.innerHTML='<p class="note">Enter a fall from 0 to 100 percent on each line.</p>'; return; }
+      if(twice){ out.innerHTML='<p class="note">Two lines name the same thing. Change or remove one.</p>'; return; }
+      st=stress(res, strMove(rows));
+      note='<p>A company uses its own line if it has one, else its sector\u2019s, else the line for all company stock. Lines never add up on one company.</p>';
+    }
+    var unread=res.throughFunds+res.pending.concat(res.unresolved).reduce(function(a,y){return a+y.value;},0), inCo=res.companies.reduce(function(a,c){return a+c.dollars;},0);
+    var sg=function(v){return (v<-0.005?'-':v>0.005?'+':'')+money(Math.abs(v));}, sp=function(v){return (v<-0.005?'-':v>0.005?'+':'')+pct(Math.abs(v));};
+    var list=function(l){ var mx=l.reduce(function(a,x){return Math.max(a,Math.abs(x.d));},0)||1; return l.length ? '<ul class="bars stack">'+l.map(function(x){return '<li><div class="b-head"><span>'+x.n+'</span><b class="fig">'+sg(x.d)+' <span class="combo">'+x.s+'</span></b></div><div class="track"><i class="'+(x.d<0?'fall':'share')+'" style="width:'+Math.abs(x.d)/mx*100+'%"></i></div></li>';}).join('')+'</ul>' : '<p class="note">Nothing here moves.</p>'; };
+    var val={}; res.holdings.forEach(function(h){ val[h.ticker]=(val[h.ticker]||0)+h.value; });
+    var direct=res.companies.reduce(function(a,c){return a+(c.via.direct||0);},0);
+    var from=Object.keys(st.by).map(function(k){ var v=k==='direct'?direct:val[k]; return {n:k==='direct'?'Stock you hold directly':fundLink(k, esc(k)), d:st.by[k], s:sp(st.by[k]/v*100)+' of it'}; }).sort(function(a,b){return Math.abs(b.d)-Math.abs(a.d);});
+    out.innerHTML=(unread>0.5?'<p class="flag">'+money(unread)+' of your money was not split into companies, so it stays unmoved here. The real change could be larger.</p>':'')+
+      '<dl class="stats">'+kpi('Change',sg(st.d))+kpi('Of your portfolio',sp(st.d/res.total*100))+kpi('Value after',money(res.total+st.d),'','now '+money(res.total))+kpi('Money that moves',pct(st.hit/res.total*100,1),'',money(st.hit)+' in company stock')+'</dl>'+
+      '<div class="grid"><section class="panel"><h2>By company</h2>'+list(st.co.slice(0,10).map(function(x){return {n:coLink(x.c.ticker, esc(x.c.name||x.c.ticker)), d:x.d, s:sp(x.p)};}))+'</section>'+
+      '<section class="panel"><h2>By holding</h2>'+list(from)+'</section></div>'+table+
+      '<details class="how"><summary>How is this calculated?</summary>'+note+'<p>Bonds, cash, gold and other assets do not move here: '+money(Math.max(0,res.total-inCo-unread))+' of your money. In a real fall they move too, in either direction.</p></details>';
+  }
+  $('view-str').addEventListener('click', function(ev){
+    var b=ev.target.closest && ev.target.closest('button'); if(!b) return; var i=b.getAttribute('data-cut'), f;
+    if(b.hasAttribute('data-add')) return openDrawer();
+    if(b.hasAttribute('data-mode')){ strMode=b.getAttribute('data-mode'); f='[data-mode="'+strMode+'"]'; }
+    else if(b.hasAttribute('data-all')){ strRows=[{k:'all', v:b.getAttribute('data-all')}]; f='[data-all="'+strRows[0].v+'"]'; }
+    else if(i!==null){ strRows.splice(+i,1); f='#str-v0'; }
+    else if(b.hasAttribute('data-more-str')){
+      var used=strRows.map(function(r){return r.k;}), free=lastRes.sectors.map(function(x){return 'sec:'+x.sector;}).concat(['all']).filter(function(k){return used.indexOf(k)<0;})[0];
+      strRows.push({k:free||'co:'+lastRes.companies[0].ticker, v:''}); f='#str-k'+(strRows.length-1);
+    } else return;
+    drawStress(); var el=$('view-str').querySelector(f); if(el) el.focus();
+  });
+  $('view-str').addEventListener('input', function(ev){ if(/^str-v/.test(ev.target.id)){ strRows[+ev.target.getAttribute('data-i')].v=ev.target.value; drawStrOut(); } });
+  $('view-str').addEventListener('change', function(ev){
+    if(/^str-k/.test(ev.target.id)){ strRows[+ev.target.getAttribute('data-i')].k=ev.target.value; drawStrOut(); }
+    else if(ev.target.id==='str-y'){ strYear=+ev.target.value; drawStrOut(); }
+  });
+
+  /* ---------- Monthly report ----------
+     One month of the saved history on one page, made to print. Built in the browser from the
+     same entries as Over time, so the two never disagree. */
+  var repMonth=null;
+  function monthName(m){ return ['January','February','March','April','May','June','July','August','September','October','November','December'][+m.slice(5,7)-1]+' '+m.slice(0,4); }
+  /* where the month began and ended: the last entry before it, and the last one in it */
+  function repSpan(L, m){
+    var before=L.filter(function(e){return e.d<m;}), upto=L.filter(function(e){return e.d.slice(0,7)<=m;});
+    var B=upto[upto.length-1], A=before[before.length-1]||upto[0]; return {A:A, B:B};
+  }
+  function drawReport(){
+    var out=$('rep-out'); if(!out) return;
+    if(!lastRes){ out.innerHTML='<p class="note">Add your portfolio first. Your browser then builds a report for each month.</p><div class="actions"><button type="button" class="cta" data-add>Add your portfolio</button></div>'; return; }
+    if(preview){ out.innerHTML='<p class="note">Examples and shared portfolios have no report. Press Keep to start one.</p>'; return; }
+    var h=hiEntries(), L=h.list;
+    if(!L.length){ out.innerHTML=hiWhy ? '<p class="flag">'+esc(hiWhy)+'</p>' : '<p class="note">Reading the filings.</p>'; return; }
+    var now=today().slice(0,7), months=[], m=L[0].d.slice(0,7);
+    while(m<=now && months.length<600){ months.push(m); var y=+m.slice(0,4), k=+m.slice(5,7)+1; if(k>12){ k=1; y++; } m=y+'-'+(k<10?'0':'')+k; }
+    if(!months.length) months=[L[L.length-1].d.slice(0,7)];
+    if(months.indexOf(repMonth)<0) repMonth=null;
+    var on=repMonth||months[months.length-1], live=on===now, s=repSpan(L,on), A=s.A, B=s.B, still=A===B, d=still?null:betweenDates(h.f,A,B);
+    var name=''; var bk=readBook(); if(bk) bk.all.forEach(function(e){ if(e.id===cur) name=e.name; });
+    var li=function(a,b){return '<li><span>'+a+'</span><b class="fig">'+b+'</b></li>';}, pt=function(v){return pts(v)+' points';};
+    var say=[], first=still && on===months[0];
+    if(first) say.push('This is the first entry. Changes show from the next one.');
+    else if(still) say.push('Your holdings and the filings behind them did not change this month.');
+    else {
+      say.push(d.edits.length ? 'You changed '+d.edits.length+' holding'+(d.edits.length===1?'':'s')+'. The total went from '+money(A.m.v)+' to '+money(B.m.v)+'.' : 'You changed no amounts.');
+      say.push(d.files.length ? d.files.length+' fund'+(d.files.length===1?'':'s')+' filed new holdings: '+esc(d.files.map(function(x){return x.t;}).join(', '))+'.' : 'No fund filed new holdings.');
+      if(d.sec[0]) say.push('Largest sector move: '+esc(d.sec[0].k)+', '+pt(d.sec[0].b-d.sec[0].a)+'.');
+      if(d.co[0]) say.push('Largest company move: '+esc(d.co[0].n)+', '+pt(d.co[0].b-d.co[0].a)+'.');
+      var top=function(e){return e.c.slice(0,10).map(function(x){return sameCo(x[0]);});}, a10=top(A), nw=B.c.slice(0,10).filter(function(x){return a10.indexOf(sameCo(x[0]))<0;});
+      if(nw.length) say.push('New in your ten largest: '+esc(nw.map(function(x){return x[1]||x[0];}).join(', '))+'.');
+    }
+    if(d && d.unread.length) say.push(esc(d.unread.map(tickerName).join(', '))+' could be read on only one of the two dates, so part of each move comes from that.');
+    if(B.x.length) say.push('Not read: '+esc(B.x.map(tickerName).join(', '))+'.');
+    var was=function(f){return still?'':'was '+f(A.m);}, move=function(l,nm){ return l.length ? '<ul class="hi-list">'+l.slice(0,6).map(function(x){
+      var y=Math.round(x.you*10)/10, z=Math.round((x.b-x.a)*10)/10-y, why=[]; if(Math.abs(y)>=.05) why.push('you '+pts(y)); if(Math.abs(z)>=.05) why.push('filings '+pts(z));
+      return li(nm(x)+(why.length?' <span class="ticker">'+why.join(', ')+'</span>':''), pct(x.a,1)+' \u2192 '+pct(x.b,1)); }).join('')+'</ul>' : '<p class="note">No move of 0.1 points or more.</p>'; };
+    var extra='';
+    if(live){
+      var res=lastRes, lim=myLimits().map(function(x){return {x:x, m:measureLimit(res,x)};}), fee=fees(res), ov={top:null}, pr=pairs(res), big=res.companies[0];
+      pr.names.forEach(function(p,i){ pr.names.slice(i+1).forEach(function(q){ var v=pr.shared(p,q); if(!ov.top || v>ov.top.v) ov.top={v:v, n:p+' and '+q}; }); });
+      extra='<div class="grid"><section class="panel"><h2>Your limits</h2>'+(lim.length?'<ul class="hi-list">'+lim.map(function(q){return li(esc(q.m.rule?q.m.rule+', largest '+q.m.name:q.m.name), pct(q.m.v)+' <span class="combo">limit '+limPct(q.x.v)+', '+(q.m.state==='unsure'?'not certain':q.m.state)+'</span>');}).join('')+'</ul>':'<p class="note">None set. Set them on the Dashboard.</p>')+'</section>'+
+        '<section class="panel"><h2>Costs and exposure</h2><ul class="hi-list">'+(fee.n?li('Yearly fund fees'+(fee.n<fee.of?' <span class="ticker">'+fee.n+' of '+fee.of+' funds</span>':''), money(fee.dollars)+' <span class="combo">'+pct(fee.rate,2)+'</span>'):li('Yearly fund fees','no data'))+
+          (ov.top?li('Largest overlapping pair', esc(ov.top.n||'')+' '+pct(ov.top.v,0)):'')+(big?li('If '+esc(big.name||big.ticker)+' falls 25%','-'+money(big.dollars*.25)):'')+li('If all company stock falls 25%','-'+money(res.companies.reduce(function(a,c){return a+c.dollars;},0)*.25))+'</ul></section></div>';
+    }
+    out.innerHTML='<div class="rep-bar no-print"><div><label for="rep-m">Month</label><select id="rep-m">'+months.slice().reverse().map(function(x){return '<option value="'+x+'"'+(x===on?' selected':'')+'>'+monthName(x)+(x===now?', so far':'')+'</option>';}).join('')+'</select></div><button type="button" class="ghost" data-print>Print or save as PDF</button></div>'+
+      (hiWhy&&live?'<p class="flag">'+esc(hiWhy)+'</p>':'')+
+      '<article class="rep"><header><p class="note">Underlay'+(name?' \u00b7 '+esc(name):'')+'</p><h2 class="rep-h">'+monthName(on)+'</h2><p class="note">'+(still?'As saved on '+dayOf(B.d):'From '+dayOf(A.d)+' to '+dayOf(B.d))+'.</p></header>'+
+      '<section class="panel"><h2>In short</h2><ul class="rep-say">'+say.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></section>'+
+      '<dl class="stats">'+kpi('Portfolio value',money(B.m.v),'',was(function(q){return money(q.v);}))+kpi('Companies',B.m.n.toLocaleString('en-US'),'',was(function(q){return q.n.toLocaleString('en-US');}))+kpi('Five largest companies',pct(B.m.five,1),'',was(function(q){return pct(q.five,1);}))+kpi('In two or more funds',pct(B.m.two,1),'',was(function(q){return pct(q.two,1);}))+'</dl>'+
+      (still?'':'<div class="grid"><section class="panel"><h2>Sectors that moved</h2>'+move(d.sec,function(x){return esc(x.k);})+'</section><section class="panel"><h2>Companies that moved</h2>'+move(d.co,function(x){return coLink(x.k,esc(x.n));})+'</section></div>')+
+      '<div class="grid"><section class="panel"><h2>Largest companies</h2><ul class="hi-list">'+B.c.slice(0,10).map(function(x){return li(coLink(sameCo(x[0]),esc(x[1]||x[0])),pct(x[2],1));}).join('')+'</ul></section>'+
+        '<section class="panel"><h2>Sectors</h2><ul class="hi-list">'+B.s.slice(0,12).map(function(x){return li(esc(x[0]),pct(x[1],1));}).join('')+'</ul></section></div>'+extra+
+      '<p class="note">Built in your browser from SEC filings and the amounts you typed. Dollar amounts move only when you edit them, because the filings carry no share prices. Falls are arithmetic, not forecasts. Not advice.</p></article>';
+  }
+  $('rep-out').addEventListener('change', function(ev){ if(ev.target.id==='rep-m'){ repMonth=ev.target.value; drawReport(); $('rep-m').focus(); } });
+  $('rep-out').addEventListener('click', function(ev){ var b=ev.target.closest && ev.target.closest('button'); if(!b) return; if(b.hasAttribute('data-print')) window.print(); else if(b.hasAttribute('data-add')) openDrawer(); });
 
   /* ---------- several portfolios, share links and backups ---------- */
   function drawBook(){
@@ -4801,21 +5047,21 @@ AAPL, 2200"></textarea>
     [].forEach.call(home.querySelectorAll('.reveal'), function(el){ seen.observe(el); });
     step();
   }
-  var PAGES={home:'#home', mix:'#mixes', cmp:'#compare', chg:'#changed', his:'#history', dash:'#dashboard', over:'#overlap', find:'#finder', pick:'#stocks', add:'#add', how:'#how'};
+  var PAGES={home:'#home', mix:'#mixes', cmp:'#compare', chg:'#changed', his:'#history', rep:'#report', str:'#stress', dash:'#dashboard', over:'#overlap', find:'#finder', pick:'#stocks', add:'#add', how:'#how'};
   /* phones: the tools sit behind one tab */
   function tools(open){ $('more').hidden=!open; if($('nav-more').setAttribute) $('nav-more').setAttribute('aria-expanded', String(!!open)); }
   function go(v){
     view=v;
-    ['dash','over','find','pick','add','mix','cmp','chg','his','how'].forEach(function(k){
+    ['dash','over','find','pick','add','mix','cmp','chg','his','rep','str','how'].forEach(function(k){
       var el=document.getElementById('view-'+k), nav=document.getElementById('nav-'+k);
       if(el) el.hidden = k!==v;
       if(nav && nav.setAttribute){
-        if(k===v || (k==='pick' && v==='add') || (k==='chg' && v==='his')) nav.setAttribute('aria-current','page'); else nav.removeAttribute('aria-current');
+        if(k===v || (k==='pick' && v==='add') || (k==='chg' && (v==='his'||v==='rep'))) nav.setAttribute('aria-current','page'); else nav.removeAttribute('aria-current');
       }
     });
     outEl.hidden = v!=='dash' && v!=='over';
     tools(false);
-    if($('nav-more').classList && $('nav-more').setAttribute) $('nav-more').classList.toggle('on', v==='find'||v==='pick'||v==='add'||v==='mix');
+    if($('nav-more').classList && $('nav-more').setAttribute) $('nav-more').classList.toggle('on', v==='find'||v==='pick'||v==='add'||v==='mix'||v==='str');
     shell();
     refreshTools();
   }
@@ -4883,6 +5129,7 @@ AAPL, 2200"></textarea>
     document.addEventListener('click', function(ev){ if(!$('more').hidden && ev.target.closest && !ev.target.closest('#nav-more')) tools(false); });
     document.addEventListener('keydown', function(ev){ if(ev.key==='Escape' && !$('more').hidden){ tools(false); $('nav-more').focus(); } });
   }
+  $('nav-str').addEventListener('click', function(){ show('str'); });
   document.getElementById('nav-mix').addEventListener('click', function(){ show('mix'); });
   document.getElementById('nav-how').addEventListener('click', function(){ show('how'); });
   document.getElementById('clear').addEventListener('click', function(){

@@ -63,7 +63,7 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.setItem('look-through-holdings', JSON.stringify({picked:[],pasted:'VOO, 14000\\nQQQ, 6000\\nBND, 2000\\nAAPL, 3000'}))")
     pg.goto(BASE + '#dashboard'); pg.reload(); pg.wait_for_selector('.ch-mini'); check('joined' in pg.inner_text('.ch-mini') and '2 of 3 funds' in pg.inner_text('.ch-mini'), 'the dashboard shows the short version and counts what it left out')
     if SHOTS: pg.locator('.ch-mini').screenshot(path=SHOTS + '/g-mini.png')
-    pg.click('.ghost-link'); pg.wait_for_selector('.ch-stats'); txt = pg.inner_text('#ch-out')
+    pg.click('#ch-mini .ghost-link'); pg.wait_for_selector('.ch-stats'); txt = pg.inner_text('#ch-out')
     check('1 fund is not compared' in txt and 'BND' in txt and 'Fund by fund' in txt, 'the portfolio page names the fund left out')
     # by hand: Nvidia across both funds, over the whole portfolio, dollars held still
     nv = '549300S4KLFTLO7GSQ80'; w = lambda i: sum(v / 25000 * by_id(src.get(t, t))[i].get(nv, 0) for t, v in (('VOO', 14000), ('QQQ', 6000)))
