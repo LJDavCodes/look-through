@@ -128,6 +128,16 @@ The owner chose a dashboard site over the single-column disclosure page.
   three stock shares show. Never rank a mix, call one ideal or best, say it suits
   the reader, or give odds of reaching a goal. The limits of a ten-year record
   stay visible beside the chart. The owner chose this over naming one portfolio.
+- Mixes, 2026-12-28: age sets the time frame and brings up three common rules (100, 110,
+  120 minus age), always shown together with the points they disagree by. Counts are of past
+  starting years and never called a chance. Every question must change a figure on the page.
+- Search: one matching rule for every box (`find`). A close spelling shows only when nothing
+  matches, is labeled, and is never picked by Enter alone. / or Ctrl K searches everything.
+- Dropdowns: the native select stays and holds the value. The styled menu opens over it for a
+  mouse or keyboard. A phone keeps its own picker.
+- Loading: grey shapes in place of content, and a top bar tied to real downloads (`grab`). The
+  dashboard shows no figure until every filing is in, failed, or 12 seconds pass. No fake delay,
+  no motion when the device asks for none.
 - "Different from your portfolio" is a filter the reader controls. Every rule it
   uses is a visible button or menu, and the note says it is not advice. Never
   call it a list to buy, a pick or a recommendation, and never score a stock.

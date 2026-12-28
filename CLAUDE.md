@@ -61,6 +61,8 @@ This file is the short version plus the rules.
   a holdings file, rebuild sectors, fundamentals, companies, the reverse index and the pages in that order.
 - `scripts/tools.py` checks risk after adding, the stress test, the monthly report, the stock filters
   and the live coverage count against the raw files.
+- `scripts/ui.py` checks search, dropdowns and loading screens. `scripts/mixes.py` works out every Mixes
+  figure again from returns.json. Both take a folder for screenshots. Keys: `truefolio-recent`, `truefolio-mix`.
 - `scripts/limits.py` checks limits the reader sets (`underlay-limits`, this browser only). The site never
   suggests a number. Unread money makes a figure a floor, so "under" shows only when it holds with that money added.
 - `scripts/history.py` checks Portfolio over time with a stopped clock and real earlier filings.

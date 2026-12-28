@@ -39,7 +39,10 @@ def build(holdings_dir: Path) -> dict:
         records.append(rec)
 
     companies: dict[str, str] = {}
+    held: dict[str, int] = {}                 # how many covered funds hold it: ranks search results
     for rec in records:
+        for t in {str(h.get("ticker") or "").strip().upper() for h in rec.get("holdings") or []}:
+            held[t] = held.get(t, 0) + 1
         for h in rec.get("holdings") or []:
             t = str(h.get("ticker") or "").strip().upper()
             if not t or t in funds:
@@ -52,7 +55,7 @@ def build(holdings_dir: Path) -> dict:
     for t, n in funds.items():
         entries.append({"t": t, "n": n or t, "k": "fund"})
     for t, n in companies.items():
-        entries.append({"t": t, "n": n or t, "k": "company"})
+        entries.append({"t": t, "n": n or t, "k": "company", "w": held[t]})
     entries.sort(key=lambda e: (e["t"], e["k"]))
     return {
         "funds": len(funds),
