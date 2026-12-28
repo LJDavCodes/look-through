@@ -1,0 +1,55 @@
+name: warning test
+'on':
+  push:
+    branches:
+    - claude/warning-test
+permissions: {}
+jobs:
+  two_fail:
+    runs-on: ubuntu-latest
+    steps:
+    - id: sectors
+      continue-on-error: true
+      run: 'true'
+    - id: companies
+      continue-on-error: true
+      run: exit 1
+    - id: fundindex
+      continue-on-error: true
+      run: 'true'
+    - id: fundamentals
+      continue-on-error: true
+      run: exit 1
+    - &id001
+      name: Warn when a step failed and the site kept old data
+      if: ${{ !cancelled() }}
+      env:
+        SECTORS: ${{ steps.sectors.outcome }}
+        COMPANIES: ${{ steps.companies.outcome }}
+        FUND_INDEX: ${{ steps.fundindex.outcome }}
+        FUNDAMENTALS: ${{ steps.fundamentals.outcome }}
+      run: "bad=0\ncheck() {\n  if [ \"$1\" = \"failure\" ]; then\n    bad=1\n   \
+        \ echo \"::error title=Old data kept::$2 failed. The site keeps the previous\
+        \ $3.\"\n    echo \"- **$2** failed. The site keeps the previous \\`$3\\`.\"\
+        \ >> \"$GITHUB_STEP_SUMMARY\"\n  fi\n}\ncheck \"$SECTORS\" \"Sector rebuild\"\
+        \ data/sectors.js\ncheck \"$COMPANIES\" \"Company list rebuild\" data/companies.js\n\
+        check \"$FUND_INDEX\" \"Fund index rebuild\" data/reverse-index.json\ncheck\
+        \ \"$FUNDAMENTALS\" \"10-K figures rebuild\" data/fundamentals.json\nif [\
+        \ \"$bad\" = 0 ]; then echo \"every rebuild step worked\"; fi\nexit \"$bad\"\
+        \n"
+  all_ok:
+    runs-on: ubuntu-latest
+    steps:
+    - id: sectors
+      continue-on-error: true
+      run: 'true'
+    - id: companies
+      continue-on-error: true
+      run: 'true'
+    - id: fundindex
+      continue-on-error: true
+      run: 'true'
+    - id: fundamentals
+      continue-on-error: true
+      run: 'true'
+    - *id001
