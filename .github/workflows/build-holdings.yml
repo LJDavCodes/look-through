@@ -122,6 +122,7 @@ jobs:
         run: python3 pipeline/build_search_index.py --holdings data/holdings --out data/search-index.json
 
       - name: Rebuild the ticker-to-sector file
+        id: sectors
         # A failure keeps the committed sectors.js and does not block the holdings.
         continue-on-error: true
         env:
@@ -129,16 +130,19 @@ jobs:
         run: python3 pipeline/build_sectors.py
 
       - name: Rebuild the company list from the legal IDs in the filings
+        id: companies
         # Before the index, which uses it. A failure keeps the committed file.
         continue-on-error: true
         run: python3 pipeline/build_companies.py
 
       - name: Rebuild the fund index for the lookup, picker and add-a-fund pages
+        id: fundindex
         # Reads the holdings built above. Committed with them, never on its own.
         continue-on-error: true
         run: node pipeline/build_reverse_index.js
 
       - name: Rebuild the 10-K company figures
+        id: fundamentals
         # A failure keeps the committed file and does not block the holdings.
         continue-on-error: true
         env:
@@ -188,3 +192,29 @@ jobs:
             echo "HARD FAIL: could not push after 3 attempts."
             exit 1
           fi
+
+      - name: Warn when a step failed and the site kept old data
+        # The four steps above continue on error so the holdings still publish.
+        # Without this the run would look green. It comes after the commit, so it
+        # blocks nothing: it turns the run red, and GitHub emails about a red run.
+        if: ${{ !cancelled() }}
+        env:
+          SECTORS: ${{ steps.sectors.outcome }}
+          COMPANIES: ${{ steps.companies.outcome }}
+          FUND_INDEX: ${{ steps.fundindex.outcome }}
+          FUNDAMENTALS: ${{ steps.fundamentals.outcome }}
+        run: |
+          bad=0
+          check() {
+            if [ "$1" = "failure" ]; then
+              bad=1
+              echo "::error title=Old data kept::$2 failed. The site keeps the previous $3."
+              echo "- **$2** failed. The site keeps the previous \`$3\`." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          }
+          check "$SECTORS" "Sector rebuild" data/sectors.js
+          check "$COMPANIES" "Company list rebuild" data/companies.js
+          check "$FUND_INDEX" "Fund index rebuild" data/reverse-index.json
+          check "$FUNDAMENTALS" "10-K figures rebuild" data/fundamentals.json
+          if [ "$bad" = 0 ]; then echo "every rebuild step worked"; fi
+          exit "$bad"
