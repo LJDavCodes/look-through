@@ -224,8 +224,16 @@ def main():
             # never sit inside one. A gap behind a tab nobody opens is the
             # same as no gap at all.
             print('\n--- pages ---')
-            pg.fill('#port', 'VOO, 60000\nQQQM, 40000')
-            pg.wait_for_timeout(5000)
+            # VTTSX is held, so this portfolio always has a real gap: it is a
+            # fund of funds and cannot be unwrapped. The earlier VOO + QQQM
+            # portfolio only ever produced a gap because non-equity was being
+            # overstated: the page reported $639 of non-equity on $100,000
+            # when the holder's actual non-company money was $126, which
+            # pushed it over the 0.5% threshold. Once that was fixed the
+            # portfolio had no gap and this check lost what it was looking
+            # for. A gap check needs a portfolio with a gap that is real.
+            pg.fill('#port', 'VOO, 60000\nQQQM, 40000\nVTTSX, 20000')
+            pg.wait_for_timeout(6000)
 
             pg.click('#drawer-close')
             check(not pg.is_visible('#port'), 'Done closes the add panel')
@@ -243,6 +251,21 @@ def main():
                 "var f=v.querySelector('.flag'), n=v.querySelector('.stats, table');"
                 "return !!(f && n && (f.compareDocumentPosition(n)&4));})")
             check(all(order), 'a gap notice sits above the figures on both pages')
+
+            # Every dollar belongs to exactly one of: a company, non-equity,
+            # a fund holding no company stock, or money held through another
+            # fund. If those do not sum to the portfolio, the page is showing
+            # figures it cannot support. This caught non-equity being counted
+            # gross while the holder's money is net: a filing's percentages
+            # sum to over 100 (VFIAX 100.12, QQQ 100.48, IWR 102.88) because
+            # lending collateral sits against a matching payable.
+            acct = pg.evaluate(
+                "()=>{var r=window.__LT__.result();"
+                "var c=r.companies.reduce((a,x)=>a+x.dollars,0);"
+                "return {total:r.total, sum:c+r.nonEquity+r.noStock+(r.throughFunds||0)};}")
+            off = abs(acct['total'] - acct['sum'])
+            check(off < 1.0,
+                  f"the figures sum to the portfolio (off by ${off:,.2f})")
 
             pg.click('#nav-over')
             check(pg.is_visible('#view-over') and not pg.is_visible('#view-dash'),

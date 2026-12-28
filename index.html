@@ -945,19 +945,36 @@ AAPL, 2200"></textarea>
                             childCount:(f.childFunds||[]).length,
                             whole: !f.equities.length});
         }
-        if(!f.equities.length){
-          // A fund holding only other funds is not a fund holding nothing, so
-          // its dollars are not added to noStock, which would report it as
-          // holding no company stock when it holds company stock indirectly.
-          if(!(f.childPct>0)){
-            noStock += h.value;
-            noStockCount++;
-          }
+        // A fund holding only other funds is not a fund holding nothing, so
+        // its dollars are not added to noStock, which would report it as
+        // holding no company stock when it holds company stock indirectly.
+        if(!f.equities.length && !(f.childPct>0)){
+          noStock += h.value;
+          noStockCount++;
         } else {
-          nonEquity += h.value*(f.otherPct/100);
-          // any part of the fund not accounted for at all
-          var missing = 100 - f.totalPct;
-          if(missing>0.5) nonEquity += h.value*(missing/100);
+          /* A filing's own percentages can sum to more than 100. pct_value is
+             a share of NET assets, and a fund lending securities holds the
+             collateral as an asset against a matching payable, so its gross
+             positions exceed its net assets. Measured on the example
+             portfolio: VFIAX 100.12%, QQQ 100.48%, IWR 102.88%.
+
+             Adding the filing's non-equity percentage on top of the company
+             percentage therefore counted money the holder does not have: it
+             overstated the portfolio by $146.61 on a $25,700 example, and the
+             figures on screen did not sum to the total.
+
+             The holder's money is net. Company weights are already a share of
+             net assets and stay exactly as filed; whatever is left of this
+             holding after its companies is the rest, floored at zero. Child
+             funds are counted separately above, so they come out too.
+
+             This runs for a fund of funds as well, which is why the branch
+             above is a single condition. VTTSX holds no companies directly
+             and its children came to 99.4%, so the last 0.6% belonged
+             nowhere and $116.25 of a $20,000 holding went unaccounted. */
+          var accounted = f.equityPct + (f.childPct||0);
+          var rest = 100 - accounted;
+          if(rest > 0) nonEquity += h.value*(rest/100);
         }
       } else if(f && f.error){
         // a file that cannot be read: counted as held directly, and reported as a gap
@@ -1143,7 +1160,12 @@ AAPL, 2200"></textarea>
     });
     if(other>0) parts.push({n:'All other sectors', p:other, c:GREY});
     var sum=parts.reduce(function(a,x){return a+x.p;},0);
-    return '<h2>Sector mix</h2>'+(ring(parts, pct(sum,0), 'in companies', 'Sector mix') || '<p class="note">No company stock to chart.</p>');
+    /* One decimal, not none. Companies were 99.89% of the example portfolio
+       and this read "100% in companies" while the gap note on the same screen
+       said the percentages add up to less than 100%. Two contradicting claims
+       on one screen, and the rounded-up one was the overclaim. A reader who
+       checks is the reader this tool is for. */
+    return '<h2>Sector mix</h2>'+(ring(parts, pct(sum,1), 'in companies', 'Sector mix') || '<p class="note">No company stock to chart.</p>');
   }
   /* squarified treemap on a 1000 by 420 field, placed by percentage */
   function squarify(items, x, y, w, h, out){
@@ -2831,7 +2853,14 @@ AAPL, 2200"></textarea>
                    readFund:readFund, readPortfolio:readPortfolio, lookThrough:lookThrough,
                    seriesOf:seriesOf,
                    indexSize:function(){ return pipeIndex ? Object.keys(pipeIndex).length : 0; },
-                   aliasCount:function(){ return Object.keys(pipeAlias).length; }};
+                   aliasCount:function(){ return Object.keys(pipeAlias).length; },
+                   /* The last computed result, so a test can check the figures
+                      on screen add up to the portfolio. Every dollar belongs to
+                      exactly one of: a company, non-equity, a fund holding no
+                      company stock, or money held through another fund. If they
+                      do not sum to the total, the page is telling the reader
+                      something it cannot support. */
+                   result:function(){ return lastRes; }};
 })();
 </script>
 </body>

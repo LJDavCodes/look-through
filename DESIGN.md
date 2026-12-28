@@ -76,6 +76,11 @@ first should be small, grey, and clearly the thing being corrected.
 
 ## Color: the accent means one thing only
 
+> **Superseded by the Visualizer section above, kept for its reasoning.** The
+> near-white ground and the single-accent rule below describe the earlier
+> light build. The rule that colour must carry meaning still holds; the
+> palette does not.
+
 Base palette:
 
     --ground    #FCFCFB   near-white with a faint cool cast; a filing, not a letter
@@ -126,6 +131,10 @@ These are the tells. Do not use them.
   seeing mono always means "this is a measured quantity."
 
 ## Layout
+
+> **Superseded by the Visualizer section above, kept for its reasoning.** The
+> build uses panels on a grid across several pages. What still holds: gaps
+> render before the figures, and each panel is read top to bottom.
 
 Single column, roughly 900px, left-aligned throughout. No cards, no grid of
 tiles, no sidebar. The page is read top to bottom like a finding, because that
