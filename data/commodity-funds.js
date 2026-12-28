@@ -15,3 +15,8 @@ window.LT_COMMODITY_FUNDS = {
   PALL:{filesNport:false}, DBC:{filesNport:false}, GSG:{filesNport:false}, USO:{filesNport:false},
   UNG:{filesNport:false}, PDBC:{filesNport:true}
 };
+
+/* Money market funds. Hand-maintained and INCOMPLETE, from the SEC's own ticker list.
+   They hold short-term debt, never company stock, and file a different form. */
+window.LT_MONEY_MARKET = ['SPAXX','FDRXX','FZFXX','SPRXX','FDLXX','FZDXX','FZCXX',
+  'VMFXX','VMRXX','VUSXX','SWVXX','SNVXX','SNSXX','SNOXX','SWGXX'];

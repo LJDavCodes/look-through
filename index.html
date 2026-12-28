@@ -644,7 +644,8 @@
 QQQ, 6000
 IWR, 3500
 AAPL, 2200"></textarea>
-      <p class="note">Commas, tabs or spaces all work. A broker CSV export can be pasted here too.</p>
+      <p class="note" id="read-note" aria-live="polite"></p>
+      <p class="note">Paste a broker CSV export, or type lines. Use $CASH for cash.</p>
     </div>
   </section>
 
@@ -965,38 +966,61 @@ AAPL, 2200"></textarea>
   }
 
   /* ---------- the user's own holdings ---------- */
+  /* One dollar amount, or null. Stricter than num(): "14,00", "60%", "14k" and two
+     numbers side by side are refused, never read as something smaller. */
+  function amount(raw){
+    var s=String(raw==null?'':raw).trim().replace(/\s*USD$/i,''), neg=/^\(.*\)$/.test(s) || /^\$?\s*-/.test(s);
+    s=s.replace(/[()]/g,'').trim().replace(/^-?\s*\$?\s*-?\s*/,'');
+    if(!/^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/.test(s)) return null;
+    var v=parseFloat(s.replace(/,/g,''));
+    return neg ? -v : v;
+  }
+  var CASH='$CASH';
+  /* "BRK/B" and "SPAXX**" as brokers print them. Null when it is not a ticker. */
+  function cleanTicker(raw){
+    var t=String(raw||'').trim().toUpperCase().replace(/\*+$/,'').replace(/\//g,'.');
+    if(t===CASH || /^CASH (&|AND) /.test(t) || t==='CASH & CASH INVESTMENTS') return CASH;
+    return /^[A-Z0-9][A-Z0-9.\-]{0,11}$/.test(t) ? t : null;
+  }
   function readPortfolio(text){
-    var out=[], problems=[];
-    var lines = text.split(/\n/);
-    // If it looks like a CSV with a header, try columns.
-    var rows = parseCSV(text);
-    var hr = findHeader(rows);
-    if(hr>=0 && rows.length>hr+1){
-      var find = colFinder(rows[hr]);
-      var iT = find([/^ticker$/,/^symbol$/,/ticker/,/symbol/]);
-      var iV = find([/market value/,/^value$/,/current value/,/^amount$/,/value/], /notional/);
-      if(iT>=0 && iV>=0){
-        for(var r=hr+1;r<rows.length;r++){
-          var t=String(rows[r][iT]||"").trim().toUpperCase();
-          var v=num(rows[r][iV]);
-          if(!t||NULLS.test(t)) continue;
-          if(v===null||v<=0){ problems.push(t+" — no usable value"); continue; }
-          out.push({ticker:t, value:v});
-        }
-        if(out.length) return {holdings:merge(out), problems:problems};
+    var out=[], problems=[], tabbed=/\t/.test(text), rows=tabbed ? text.split(/\r?\n/).map(function(l){return l.split('\t').map(function(c){return c.replace(/^"|"$/g,'');});}) : parseCSV(text);
+    var symbol=/^(symbol|ticker)\b/, value=[/^(current|market|total|mkt)\s*val/,/market value/,/^value\b/,/^amount\b/,/\bvalue\b/], notValue=/notional|change|gain|loss|per share|cost|%/;
+    var cols=function(row){
+      var f=colFinder(row||[]), t=f([symbol, /\b(symbol|ticker)\b/]);
+      return t<0 ? null : {t:t, v:f(value, notValue), n:(row||[]).length};
+    };
+    var hr=-1, c=null;
+    for(var r=0;r<Math.min(rows.length,25) && hr<0;r++){ c=cols(rows[r]); if(c && rows[r].length>1) hr=r; }
+    if(hr>=0){
+      if(c.v<0) return {holdings:[], problems:['A table with a ticker column was found, but no market value column. Export positions with their value.']};
+      for(r=hr+1;r<rows.length;r++){
+        var row=rows[r], again=cols(row);
+        // a second account repeats the header; a table of trades has no value column
+        if(again && row.length>1){ if(again.v<0) break; c=again; continue; }
+        var raw=String(row[c.t]||'').trim(), cell=row[c.v];
+        if(!raw||NULLS.test(raw)) continue;
+        var extra=row.slice(c.n).filter(function(x){return String(x).trim()!=='';});
+        if(extra.length) cell = c.v===c.n-1 ? row.slice(c.v).join(',') : null;   // 14,500 typed without quotes
+        var t=cleanTicker(raw), v=amount(cell);
+        if(!t){ problems.push(raw+' was skipped: not a ticker'); continue; }
+        if(v===null||v<=0){ problems.push(raw+' was skipped: no usable dollar value'); continue; }
+        out.push({ticker:t, value:v});
       }
+      if(!out.length) problems.unshift('A table was found, but no holding in it was read.');
+      return {holdings:merge(out), problems:problems};
     }
-    // Otherwise: freeform "TICKER, value" lines.
-    lines.forEach(function(ln){
-      var s=ln.trim();
-      if(!s) return;
-      var parts=s.split(/[,\t]+|\s{2,}|\s+/).filter(function(x){return x!=="";});
-      if(parts.length<2){ problems.push(s+" — needs a ticker and a value"); return; }
-      var t=parts[0].replace(/[^A-Za-z0-9.\-]/g,"").toUpperCase();
-      var v=num(parts[parts.length-1]);
-      if(!t){ problems.push(s+" — no ticker"); return; }
-      if(/^(ticker|symbol)$/i.test(t)) return;
-      if(v===null||v<=0){ problems.push(s+" — no usable dollar value"); return; }
+    // Otherwise: one holding a line, "TICKER, value"
+    text.split(/\n/).forEach(function(ln){
+      var s=ln.replace(/"/g,'').trim(); if(!s) return;
+      var m=/^(\$?[A-Za-z0-9][A-Za-z0-9.\-\/]*\**)[\s,;:|=]+(.*)$/.exec(s);
+      if(!m){ problems.push(s+' was skipped: it needs a ticker and a dollar value'); return; }
+      var t=cleanTicker(m[1]), rest=m[2].trim();
+      if(t==='CASH'){ problems.push(s+' was skipped: CASH is also a stock ticker. Type $CASH for money in cash'); return; }
+      // a name with no digits may sit between the ticker and the amount
+      var am=/^(?:([^\d$%()\-]*)[\s,])?((?:\(|-|\$).*|\d.*)$/.exec(rest), v=am ? amount(am[2]) : null;
+      if(!t){ problems.push(s+' was skipped: no ticker'); return; }
+      if(/\bshares?\b|\bshs\b|%/i.test(rest)){ problems.push(s+' was skipped: enter a dollar value, not shares or a percent'); return; }
+      if(v===null||v<=0){ problems.push(s+' was skipped: no single dollar value'); return; }
       out.push({ticker:t, value:v});
     });
     return {holdings:merge(out), problems:problems};
@@ -1083,6 +1107,9 @@ AAPL, 2200"></textarea>
   /* commodity products, from a hand-maintained list: funds with no company stock */
   var COMMODITY = window.LT_COMMODITY_FUNDS || {};
   function isCommodity(t){ return Object.prototype.hasOwnProperty.call(COMMODITY, t); }
+  /* money market funds and plain cash: hand-listed, whole value is non-equity */
+  (window.LT_MONEY_MARKET || []).forEach(function(t){ COMMODITY[t]={filesNport:false, money:true}; });
+  COMMODITY[CASH]={filesNport:false, cash:true};
   Object.keys(COMMODITY).forEach(function(t){ KNOWN_FUNDS[t] = true; });
   /* US mutual fund tickers are five letters ending in X. The list cannot keep up with
      every fund, so this pattern also counts as a fund. See data/known-funds.js. */
@@ -1141,7 +1168,7 @@ AAPL, 2200"></textarea>
         // holding no company stock when it holds company stock indirectly.
         if(!f.equities.length && !(f.childPct>0)){
           noStock += h.value;
-          noStockCount++;
+          if(!f.cash) noStockCount++;
         } else {
           /* A filing's own percentages can sum to more than 100. pct_value is
              a share of NET assets, and a fund lending securities holds the
@@ -1212,13 +1239,14 @@ AAPL, 2200"></textarea>
 
     // coverage: every holding that is a fund (has a file, or is a known fund with none yet)
     var fundHoldings = holdings.filter(function(h){
-      return funds[h.ticker] || kindOf(h.ticker, overrides)==="fund";
+      return funds[h.ticker] ? !funds[h.ticker].cash : kindOf(h.ticker, overrides)==="fund";
     });
-    var looked = fundHoldings.filter(function(h){ return funds[h.ticker] && !funds[h.ticker].error; });
+    // a fund whose filing lists only other funds was read, but not seen through
+    var looked = fundHoldings.filter(function(h){ var f=funds[h.ticker]; return f && !f.error && !(!f.equities.length && f.childPct>0); });
     var coverage = {
       M: fundHoldings.length,
       N: looked.length,
-      X: total ? looked.reduce(function(a,h){return a+h.value;},0)/total*100 : 0
+      X: total ? looked.reduce(function(a,h){return a+h.value*(1-(funds[h.ticker].childPct||0)/100);},0)/total*100 : 0
     };
 
     return {
@@ -1227,7 +1255,7 @@ AAPL, 2200"></textarea>
       unresolved: unresolved, pending: pending, direct: direct, nonEquity: nonEquity, leakage: leakage,
       top5: top5, hhi: hhi, coverage: coverage,
       dataMissing: !(window.LT_KNOWN_FUNDS && window.LT_SHARE_CLASS_PAIRS && window.LT_COMMODITY_FUNDS),
-      fundsUsed: holdings.filter(function(h){return funds[h.ticker] && !funds[h.ticker].error;}).length,
+      fundsUsed: looked.length,
       directCount: direct.length,
       noStock: noStock, noStockCount: noStockCount,
       throughFunds: throughFunds, throughList: throughList
@@ -1517,7 +1545,7 @@ AAPL, 2200"></textarea>
       var base= c.name
         ? '<span class="cname">'+esc(c.name)+'</span><span class="tag">'+esc(c.ticker)+'</span>'
         : '<span class="cname">'+esc(c.ticker)+'</span>';
-      if(c.via.direct) base+='<span class="direct-note">Held directly. Add a holdings file if this is a fund.</span>';
+      if(c.via.direct) base+='<span class="direct-note">Held directly</span>';
       return '<div class="who">'+coBadge(c.ticker, c.name)+'<div>'+base+'</div></div>';
     };
     var barW=function(v,max){return Math.max(2, max? v/max*100 : 0);};
@@ -1559,8 +1587,8 @@ AAPL, 2200"></textarea>
       fundsP.push('<table><thead><tr><th scope="col">Fund</th><th scope="col" class="num">Your value</th>'+
         '<th scope="col" class="num">Share</th><th scope="col" class="num">Yearly fee</th><th scope="col">As of</th></tr></thead><tbody>');
       res.fundRows.forEach(function(r){
-        var asOf = r.kind==='sec' || r.kind==='nostock' ? month(r.asOf)
-          : '<span class="combo">'+(r.kind==='file' ? 'your file' : r.kind==='commodity' ? 'no filing' : 'not read')+'</span>';
+        var asOf = r.kind==='sec' || r.kind==='nostock' || r.kind==='holdsfunds' ? month(r.asOf)
+          : '<span class="combo">'+(r.kind==='file' ? 'your file' : r.kind==='commodity' || r.kind==='money' ? 'no filing' : 'not read')+'</span>';
         fundsP.push('<tr><td><div class="who">'+fundBadge(r.name||r.t)+'<div><span class="cname">'+esc(r.name||r.t)+'</span><span class="tag">'+esc(r.t)+'</span></div></div></td>'+
           '<td class="num fig" data-label="Your value">'+money(r.value)+'</td>'+
           '<td class="num fig" data-label="Share">'+pct(r.share,1)+'</td>'+feeCell(r)+'<td data-label="As of">'+asOf+'</td></tr>');
@@ -1616,6 +1644,8 @@ AAPL, 2200"></textarea>
             (s.childFunds.length>6 ? ', and others' : '')+
             '. The companies inside those are not counted here, so this fund contributes nothing to the '+
             'figures below. It is not empty: this tool cannot read through a fund of funds yet';
+        } else if(s.kind==='money'){
+          what='from a hand-maintained list, not an SEC filing. It holds short-term debt and no company stock, so its value counts as non-equity';
         } else if(s.kind==='commodity'){
           what='commodity product. This comes from a hand-maintained list in this tool, not from an SEC filing. '+
             'It holds no company stock, so its value counts as non-equity';
@@ -1808,7 +1838,8 @@ AAPL, 2200"></textarea>
       heroP.push('</section>');
       if(showsGap) anim={from:shownPct, to:fundPct};
     } else {
-      heroP.push('<p class="note">Nothing has been unwrapped yet. Add a fund with Edit portfolio to produce the finding.</p>');
+      heroP.push('<h2>No company data</h2><p class="note">'+(res.throughFunds>0 ? 'Your fund holds other funds. Its filing was read, but the companies inside those funds were not.'
+        : 'Nothing here holds company stock that was read. Add a fund with Edit portfolio.')+'</p>');
     }
 
     if(res.companies.length){
@@ -1937,8 +1968,8 @@ AAPL, 2200"></textarea>
        funds. Overlap checker: what doubles up, then every company. */
     var stat=function(k,v,side){return '<div class="stat">'+(side||'')+'<dt>'+k+'</dt><dd>'+v+'</dd></div>';};
     var stats='<dl class="stats">'+stat('Portfolio value',money(total))+
-      stat('Companies',res.companies.length.toLocaleString('en-US'))+
-      stat('Top five companies',pct(res.top5,1),miniRing(res.top5/100))+
+      stat('Companies',res.companies.length || !unread ? res.companies.length.toLocaleString('en-US') : 'No data')+
+      stat('Top five companies',res.companies.length || !unread ? pct(res.top5,1) : 'No data',res.companies.length?miniRing(res.top5/100):'')+
       stat('Funds unwrapped',res.coverage.N+' of '+res.coverage.M,miniRing(res.coverage.M?res.coverage.N/res.coverage.M:0))+'</dl>';
     var panel=function(body){return '<section class="panel">'+body+'</section>';};
     var largest='';
@@ -2153,6 +2184,7 @@ AAPL, 2200"></textarea>
 
   /* The index is one static file, fetched once. It needs a web address: a page opened
      straight from disk cannot fetch it, so the paste box stays as the route in. */
+  function listName(t){ return COMMODITY[t].cash ? 'Cash' : COMMODITY[t].money ? 'Money market fund' : 'Commodity product'; }
   function loadIndex(){
     fetch('data/search-index.json')
       .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
@@ -2164,10 +2196,10 @@ AAPL, 2200"></textarea>
         var have = {};
         searchIndex.forEach(function(e){
           have[e.t]=true;
-          if(isCommodity(e.t) && e.n===e.t){ e.n='Commodity product'; e.U='COMMODITY PRODUCT'; }
+          if(isCommodity(e.t) && e.n===e.t){ e.n=listName(e.t); e.U=e.n.toUpperCase(); }
         });
         Object.keys(COMMODITY).forEach(function(t){
-          if(!have[t]) searchIndex.push({t:t, n:'Commodity product', k:'fund', U:'COMMODITY PRODUCT'});
+          if(!have[t]) searchIndex.push({t:t, n:listName(t), k:COMMODITY[t].cash?'cash':'fund', U:listName(t).toUpperCase()});
         });
         if(findEl.value) renderSuggest(findEl.value);
       }, function(e){
@@ -2453,8 +2485,8 @@ AAPL, 2200"></textarea>
       } else if(isCommodity(t) && overrides[t]!=='stock' &&
                 !(COMMODITY[t].filesNport && seriesOf(t))){
         // categorised by the hand list, not a filing: the whole value is non-equity
-        funds[t]={fundName:'', equities:[], other:[], equityPct:0, otherPct:100, totalPct:100, badRows:0};
-        sources[t]={kind:'commodity', name:'', filesNport:COMMODITY[t].filesNport};
+        funds[t]={cash:!!COMMODITY[t].cash, fundName:'', equities:[], other:[], equityPct:0, otherPct:100, totalPct:100, badRows:0};
+        if(!COMMODITY[t].cash) sources[t]={kind:COMMODITY[t].money?'money':'commodity', name:COMMODITY[t].money?'Money market fund':'', filesNport:COMMODITY[t].filesNport};
       } else if(pipeFunds[t]){
         var pf=pipeFunds[t];
         funds[t]=pf;
@@ -2488,13 +2520,14 @@ AAPL, 2200"></textarea>
     var out=document.getElementById('out');
     var pasted = portEl.value.trim() ? readPortfolio(portEl.value) : {holdings:[], problems:[]};
     var problems = pasted.problems.slice();
-    var fromRows = [];
+    var fromRows = [], ps=pasted.holdings.reduce(function(a,h){return a+h.value;},0);
+    $('read-note').textContent = portEl.value.trim() ? 'Read '+pasted.holdings.length+' holding'+(pasted.holdings.length===1?'':'s')+', '+money(ps)+'.'+(problems.length?' Skipped '+problems.length+': '+problems[0]+'.':'') : '';
     picked.forEach(function(p){
       var raw = String(p.v||'').trim();
       if(!raw) return;                     // a row with no amount yet is simply not counted
-      var v = num(raw);
+      var v = amount(raw);
       if(v!==null && v>0) fromRows.push({ticker:p.t, value:v});
-      else problems.push(p.t+' needs a dollar value above zero');
+      else problems.push(p.t+' needs a dollar value above zero, like 14,500');
     });
     var anyInput = portEl.value.trim() || picked.some(function(p){ return String(p.v||'').trim(); });
     if(!anyInput){
@@ -2528,7 +2561,7 @@ AAPL, 2200"></textarea>
     res.unmatchedFiles = fileNames.filter(function(f){ return !held[f.ticker]; });
     res.filesSupplied = fileNames.length;
     // one row per fund that was unwrapped: its value, its share, and the date its figures are from
-    res.fundRows = holdings.filter(function(h){ var f=eff.funds[h.ticker]; return f && !f.error; })
+    res.fundRows = holdings.filter(function(h){ var f=eff.funds[h.ticker]; return f && !f.error && !f.cash; })
       .map(function(h){
         var s = eff.sources[h.ticker] || {};
         return {t:h.ticker, name:s.name||'', value:h.value,
@@ -3449,7 +3482,7 @@ AAPL, 2200"></textarea>
   // share-class resolution against the real data. They are read as functions,
   // not values, because the index loads asynchronously after the page does.
   window.__LT__ = {parseCSV:parseCSV, num:num, findHeader:findHeader, fromPipeline:fromPipeline,
-                   readFund:readFund, readPortfolio:readPortfolio, lookThrough:lookThrough,
+                   readFund:readFund, readPortfolio:readPortfolio, amount:amount, lookThrough:lookThrough,
                    seriesOf:seriesOf,
                    indexSize:function(){ return pipeIndex ? Object.keys(pipeIndex).length : 0; },
                    aliasCount:function(){ return Object.keys(pipeAlias).length; },

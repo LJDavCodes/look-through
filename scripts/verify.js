@@ -169,6 +169,41 @@ for (const t of allTickers) {
   }
 }
 
+/* ---- the user's own list: read exactly, or refused with a reason. Never a smaller number. ---- */
+{
+  const one = (text, want) => {
+    const r = LT.readPortfolio(text);
+    const got = r.holdings.map(h => h.ticker + '=' + h.value).join(' ');
+    if (got !== want || (!want && !r.problems.length)) {
+      fails++; console.log(`PASTE TEST FAIL: ${JSON.stringify(text)} read as "${got}", wanted "${want}"`);
+    }
+  };
+  one('VOO, 14000', 'VOO=14000');            one('VOO, 14,500', 'VOO=14500');
+  one('VOO, 14,000', 'VOO=14000');           one('VOO $14,500', 'VOO=14500');
+  one('VOO\t$1,250,300', 'VOO=1250300');     one('VOO\t$14,000.50', 'VOO=14000.5');
+  one('"VOO","14,500.25"', 'VOO=14500.25');  one('brk/b: 500', 'BRK.B=500');
+  one('VOO Vanguard index ETF 14,000', 'VOO=14000');
+  one('$CASH 2,500', '$CASH=2500');          one('VOO,100\nVOO,50', 'VOO=150');
+  for (const bad of ['VOO 14000 IRA 2055', 'VOO, 60%', 'VOO, 14,00', 'VOO 14k', 'VOO 50 shares', 'VOO, -500',
+                     'VOO', 'cash, 5000', 'VOO 14 500', 'VOO ($500)', 'VOO 1.2.3']) one(bad, '');
+  one('ticker,value\nVOO,14,500\nQQQ,"6,000"', 'VOO=14500 QQQ=6000');
+  one('"Positions for account ...1"\n\n"Symbol","Description","Qty (Quantity)","Price","Mkt Val (Market Value)","Gain $"\n' +
+      '"VOO","VANGUARD S&P 500","10","$500.00","$5,000.00","$1.00"\n"Cash & Cash Investments","--","--","--","$120.50","--"\n' +
+      '"Account Total","--","--","--","$5,120.50","$1.00"', 'VOO=5000 $CASH=120.5');
+  one('Account Number,Account Name,Symbol,Description,Quantity,Last Price,Last Price Change,Current Value,Today\'s Gain/Loss Dollar,Percent Of Account\n' +
+      'X1,IRA,SPAXX**,HELD IN MONEY MARKET,,,,$250.10,,1%\nX1,IRA,FXAIX,FIDELITY 500,10,$200.00,+$1.00,"$2,000.00",+$5.00,9%\n' +
+      'X1,IRA,Pending Activity,,,,,$20.00,,\n\n"The data and information"', 'SPAXX=250.1 FXAIX=2000');
+  one('Account Number,Investment Name,Symbol,Shares,Share Price,Total Value,\n1,VANGUARD S&P 500 ETF,VOO,2,500,1000.00,\n\n' +
+      'Account Number,Trade Date,Settlement Date,Transaction Type,Symbol,Shares,Share Price\n1,2026-01-02,2026-01-03,Buy,VTI,5,300', 'VOO=1000');
+  one('Symbol,Quantity\nVOO,10', '');
+  // cash is non-equity and is never counted as a fund
+  const c = LT.lookThrough([{ ticker: '$CASH', value: 100 }], { $CASH: { cash: true, equities: [], equityPct: 0, otherPct: 100, totalPct: 100 } }, {});
+  if (c.coverage.M !== 0 || c.noStock !== 100) { fails++; console.log('CASH TEST FAIL'); }
+  // a fund that holds only funds was read, not seen through
+  const t = LT.lookThrough([{ ticker: 'TDF', value: 100 }], { TDF: { equities: [], equityPct: 0, otherPct: 1, childPct: 99, childFunds: [{ name: 'x', pct: 99 }], totalPct: 100 } }, {});
+  if (t.coverage.N !== 0 || t.coverage.X !== 0) { fails++; console.log('COVERAGE TEST FAIL: a fund of funds is not looked through'); }
+}
+
 /* ---- known funds are not companies; unknown tickers are held directly and labelled ---- */
 {
   const r = LT.lookThrough([{ ticker: 'FXAIX', value: 10000 }, { ticker: 'AAPL', value: 5000 }], {}, {});
