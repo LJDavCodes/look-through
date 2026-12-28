@@ -91,6 +91,31 @@ It is also the one thing no competitor's screen contains. Open with it.
 The second figure should be the largest type on the page by a wide margin. The
 first should be small, grey, and clearly the thing being corrected.
 
+## Scale: the thing that separates built from assembled
+
+Added 2026-12-28, after an audit found the CSS using **30 distinct spacing
+values** (every integer from 1px to 14px, then 16, 18, 20, 22, 24, 28, 32, 36,
+40, 48) and **23 distinct font sizes**, 75 declarations of which sat between
+12px and 18px. Seven sizes inside six pixels is not a hierarchy: nothing leads,
+and everything reads at one weight. That, far more than any missing component,
+is what makes an interface look assembled rather than built.
+
+**Spacing: multiples of 4, and nothing else.** 4, 8, 12, 16, 24, 32, 48 for
+layout. Values under 4px are allowed only as hairline offsets, such as the
+`-1px` that laps a tab over its rule. Never 5, 7, 9, 11, 13, 18, 22.
+
+**Type: nine sizes, no more.** 12, 14, 16, 20, 24, 32, 44, 56, 80. Weight and
+colour do the rest of the work. A new size is a decision to argue for, not a
+default to reach for.
+
+**Bars get a track.** A proportional bar with no track vanishes at small
+values: at 0.10% it is one pixel of colour and reads as dirt on the page. A
+fixed-width track makes a short bar legibly short, and gives every bar in a
+column the same baseline so they can be compared.
+
+Re-audit with a script, not by eye. Counting the distinct values is a two-line
+job and it is the fastest way to find drift.
+
 ## Color: the accent means one thing only
 
 > **Superseded by the Visualizer section above, kept for its reasoning.** The
