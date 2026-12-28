@@ -1,8 +1,8 @@
-# Underlay, ljdavcodes.github.io/underlay/
+# Underlay, ljdavcodes.github.io/look-through/
 # Everything here is public: static pages and the fund data they are built
 # from. Nothing is user data; holdings never leave the visitor's browser.
 
 User-agent: *
 Allow: /
 
-Sitemap: https://ljdavcodes.github.io/underlay/sitemap.xml
+Sitemap: https://ljdavcodes.github.io/look-through/sitemap.xml

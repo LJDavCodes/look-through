@@ -35,7 +35,7 @@ This file is the short version plus the rules.
   10-K, from the SEC's quarterly data sets, into `data/fundamentals.json`. Drops
   a figure it cannot trust. No quarterly figures, no foreign filers, no prices.
 - `pipeline/build.py` — older fundamentals skeleton. Untested and unused.
-- The site is served at `ljdavcodes.github.io/underlay`. It must be served
+- The site is served at `ljdavcodes.github.io/look-through`. It must be served
   over HTTP, not opened from disk: a `file://` page cannot fetch the data.
 - `pipeline/build_pages.js` writes `compare/*.html` and `sitemap.xml`: 82 static
   pages, one per pair of large funds. It runs the page's own script through
@@ -142,8 +142,8 @@ two different header layouts.
   which is the trade's generic word for this analysis and is used by True Wealth and
   PortfolioPilot. A web search found no investing product called Underlay. No
   trademark or domain check has been done; do both before paying for either. The
-  repo and the address follow the name. The storage key `look-through-holdings` keeps the
-  old one: changing it would lose every saved list.
+  repo, the address and the storage key `look-through-holdings` keep the old name:
+  changing them breaks links, Search Console and saved lists.
 - **Fund coverage is 514 series / ~2,000 tickers**, 269,920 equity rows.
   Widen it by re-running `make-universe.yml` with a larger count.
   See BRIEF.md "Fund universe".
