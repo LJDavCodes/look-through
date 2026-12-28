@@ -116,6 +116,10 @@ two different header layouts.
   characteristics and sector weights but no holdings file and no export.
   Do not write Vanguard or State Street parsers; there is nothing to parse.
   See BRIEF.md "Holdings source" for what replaces them.
+- **Companies are matched by LEI, then by ticker.** `pipeline/build_companies.py`
+  writes `data/companies.js`, and `companyKey` in index.html applies it. Tickers
+  repeat across countries (SAN, AIR, PRU) and 44% of rows have none. Rebuild it
+  before the fund index. Correct a wrong join in `DIFFERENT` or `APART` there.
 - **Sectors come from SEC SIC codes plus hand overrides, not GICS.**
   `pipeline/build_sectors.py` writes `data/sectors.js`; corrections live in
   `data/sector-overrides.js`. Validate against Communication Services,

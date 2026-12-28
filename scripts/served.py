@@ -11,6 +11,7 @@ Exits non-zero on any failed expectation, page error or console error.
 """
 import functools
 import http.server
+import json
 import pathlib
 import socketserver
 import sys
@@ -174,6 +175,30 @@ def main():
                   {ticker:'FNF',name:'Fidelity National Financial Inc',pct_value:20}]}, 'T');
                 return f.equities.map(e => e.ticker).join() + '|' + f.childFunds.length; }""")
             check(kept == 'AMZN,SBI FUNDS MANAGEMENT PVT. LTD.,FNF|2', 'short fund names are funds, exchange codes are dropped')
+
+            # A ticker is not a company. The LEI decides, and no LEI means no guess.
+            print('\n--- companies are matched by legal ID ---')
+            def lei_of(fund, ticker, word):
+                rows = json.loads((ROOT / 'data' / 'holdings' / f'{fund}.json').read_text())['holdings']
+                return next(h['lei'] for h in rows if h.get('lei') and h.get('ticker') == ticker and word in h['name'].upper())
+            linde = lei_of('VFIAX', 'LIN', 'LINDE')
+            keys = pg.evaluate("""(linde) => {
+                const f = window.__LT__.fromPipeline({holdings:[
+                  [null,'LINDE PLC SHS',linde],['SAN','Banco Santander SA',null],['SAN','Sanofi SA',null],
+                  ['AIR','AAR Corp',null],['AIR','Airbus SE',null],['T','AT&T Inc',null],
+                  ['PRU','Prudential Financial Inc',null],['MRK','Merck & Co Inc',null],['MRK','Merck KGaA',null],
+                  ['2330','Taiwan Semiconductor',null],['IBCP','Independent Bank Corp',null],['ZZZZ','Unknown Co','NOTALEI']
+                ].map(r => ({ticker:r[0],name:r[1],lei:r[2],pct_value:1}))}, 'T');
+                return f.equities.map(e => e.ticker).join('|'); }""", linde)
+            check(keys == 'LIN|SAN|SNY|AIR|AIRBUS SE|T|PRU|MRK|MERCK KGAA|TSM|IBCP|ZZZZ', f'same company joined, different ones apart: {keys}')
+            pg.fill('#port', 'VOO, 50000\nXLB, 50000')
+            pg.wait_for_timeout(4000)
+            table = pg.text_content('#view-over')
+            check('LINDE PLC</span><span class' not in table and table.upper().count('LINDE') <= 3, 'Linde is one company across VOO and XLB')
+            pg.fill('#port', 'BRK.B, 5000\nVOO, 50000')
+            pg.wait_for_timeout(3000)
+            n = pg.text_content('#view-over').split('Everything you own')[-1].upper().count('BERKSHIRE')
+            check(n == 1, f'typed BRK.B joins the Berkshire inside VOO ({n})')
 
             # Partial case: VNQ holds 140 companies and 14.61% of a sister
             # fund, which was showing up as its third largest company.

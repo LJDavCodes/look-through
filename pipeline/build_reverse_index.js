@@ -13,7 +13,7 @@ global.document = {getElementById: id => nodes[id] || (nodes[id] = stub(id)), ad
 global.window = {};
 global.fetch = () => new Promise(() => {});
 global.FileReader = function(){};
-for (const f of ['known-funds','share-classes','commodity-funds','sectors','sector-overrides']) eval(read('data/' + f + '.js'));
+for (const f of ['known-funds','share-classes','commodity-funds','companies','sectors','sector-overrides']) eval(read('data/' + f + '.js'));
 eval(scripts[scripts.length - 1]);
 const LT = global.window.__LT__;
 

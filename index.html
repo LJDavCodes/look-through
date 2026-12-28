@@ -568,6 +568,7 @@ AAPL, 2200"></textarea>
       <h2>Questions</h2>
       <details><summary>Why is my fund missing?</summary><p>It has no filing in the data. Add the issuer's holdings file.</p></details>
       <details><summary>Gold and commodity funds?</summary><p>No company stock. They count as non-equity, from a hand-kept list.</p></details>
+      <details><summary>How are companies matched?</summary><p>By the legal ID (LEI) in each SEC filing. Rows without one use the ticker. Uploaded files use the ticker.</p></details>
       <details><summary>Official GICS sectors?</summary><p>No. SEC industry codes plus hand corrections.</p></details>
       <details><summary>How old are the figures?</summary><p>Weeks to months. Each fund shows its date.</p></details>
     </section>
@@ -599,6 +600,7 @@ AAPL, 2200"></textarea>
 <script src="data/known-funds.js"></script>
 <script src="data/share-classes.js"></script>
 <script src="data/commodity-funds.js"></script>
+<script src="data/companies.js"></script>
 <script src="data/sectors.js"></script>
 <script src="data/sector-overrides.js"></script>
 <script>
@@ -840,6 +842,34 @@ AAPL, 2200"></textarea>
     return String(n||"").toUpperCase().replace(/[&.']/g,"").split(/[^A-Z0-9]+/)
       .filter(function(w){return w && !NAME_STOP.test(w);}).join("");
   }
+  /* ---------- which rows are the same company ----------
+     data/companies.js is built from the LEI, the legal ID in each SEC filing.
+     A ticker alone is not enough: "SAN" is Banco Santander in one filing and
+     Sanofi in another, and many rows have no ticker. */
+  var SAME = window.LT_COMPANIES || {ids:{}, split:{}, alias:{}};
+  function has(o,k){ return Object.prototype.hasOwnProperty.call(o,k); }
+  function sameName(a,b){
+    if(Math.min(a.length,b.length)<5) return !!a && a===b;
+    return a.slice(0,5)===b.slice(0,5);
+  }
+  function companyKey(ticker, name, lei){
+    // some filings add the US exchange code: "AMZN US" is AMZN
+    var t=String(ticker||'').trim().toUpperCase().replace(/ U[SW]$/,'');
+    if(lei && has(SAME.ids,lei) && (!t || has(SAME.split,t))) return SAME.ids[lei];
+    if(!t) return String(name||'UNLISTED').toUpperCase();
+    if(has(SAME.split,t) && name){
+      var k=nameKey(name), hit=SAME.split[t].filter(function(p){return p[2] ? k===p[0] : sameName(k,p[0]);})[0];
+      if(hit) return hit[1];
+    }
+    return has(SAME.alias,t) ? SAME.alias[t] : t;
+  }
+  /* A typed ticker is a US listing. Follow an alias only from a ticker matched to
+     an SEC registrant, so a foreign line never claims it. */
+  function typedKey(t){
+    var flat=t.replace(/[^A-Z0-9]/g,''), slash=t.replace('.','/');
+    if(!SECTORS || !has(SECTORS.map,flat)) return t;
+    return has(SAME.alias,slash) ? SAME.alias[slash] : t;
+  }
   function sectorOf(rowTicker, rowName){
     if(!SECTORS) return "";
     var t=String(rowTicker||"").split(" + ")[0].toUpperCase().replace(/[^A-Z0-9]/g,"");
@@ -931,12 +961,12 @@ AAPL, 2200"></textarea>
         }
       } else if(f && f.error){
         // a file that cannot be read: counted as held directly, and reported as a gap
-        add(h.ticker, "", "", h.value, "direct");
+        add(typedKey(h.ticker), "", "", h.value, "direct");
         unresolved.push({ticker:h.ticker, reason:f.error, value:h.value});
       } else if(kindOf(h.ticker, overrides)==="fund"){
         pending.push({ticker:h.ticker, value:h.value});
       } else {
-        add(h.ticker, "", "", h.value, "direct");
+        add(typedKey(h.ticker), "", "", h.value, "direct");
         direct.push({ticker:h.ticker, value:h.value});
       }
     });
@@ -2061,9 +2091,7 @@ AAPL, 2200"></textarea>
         return;                       // never counted as a company
       }
       if(!hasPct) unweighted++;
-      // some filings add the US exchange code: "AMZN US" is AMZN
-      var key = String(h.ticker||'').replace(/ U[SW]$/i,'') || h.name || 'UNLISTED';
-      equities.push({ticker:String(key).toUpperCase(), name:h.name||'', sector:'', cls:'EC',
+      equities.push({ticker:companyKey(h.ticker, h.name, h.lei), name:h.name||'', sector:'', cls:'EC',
               weight:null, mv:h.value_usd, pct: pct, lei:h.lei||null});
     });
     /* Non-equity is only ever used as totals: one percentage and a per-category

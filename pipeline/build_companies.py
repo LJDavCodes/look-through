@@ -1,0 +1,202 @@
+"""Write data/companies.js: which rows in the filings are the same company.
+
+A ticker does not identify a company. "SAN" is Banco Santander in one filing and
+Sanofi in another, and many filings give no ticker at all. The LEI, the legal ID
+each filing carries, does. This script reads every committed holding and works
+out one key per company:
+
+  ids      LEI -> key. Used for a row with no ticker, or with a contested one.
+  split    contested ticker -> [[name key, key], ...] for each company that shares
+           the ticker but does not keep it. A row without an LEI goes to one of
+           these only when its name agrees; otherwise the ticker stands.
+  alias    another ticker of the same company -> key (2330 -> TSM).
+
+Nothing is guessed. Two tickers are joined only when the LEI is the same AND the
+names agree, because filers reuse a parent's LEI for a spin-off. An LEI that
+covers a family of ETFs is left out. Where two companies share a ticker and
+nearly share a name, DIFFERENT below says so by hand.
+
+Usage: python3 pipeline/build_companies.py
+"""
+import json
+import pathlib
+import re
+import sys
+from collections import Counter, defaultdict
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from build_sectors import name_key  # noqa: E402  index.html has the same function
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+HOLDINGS = ROOT / "data" / "holdings"
+OUT = ROOT / "data" / "companies.js"
+
+# (ticker, start of name key): a different company from the ticker's owner,
+# although the first letters of the names agree.
+DIFFERENT = {("PRU", "PRUDENTIALPLC"), ("MRK", "MERCKKGAA"), ("MCY", "MERCURYNZ"),
+             ("EDV", "ENDEAVOURGROUP")}
+
+# Never joined, although one LEI and similar names appear on both.
+APART = {("LAR", "LAC")}
+
+# Old names and placeholders: the same company as the ticker's owner, under a
+# name that does not agree. 
+PLACEHOLDER = re.compile(r"NEW ISSUER|NEWCO|COMBINECO|BB COMPANY ID", re.I)
+
+FUND = re.compile(r"\b(fund|etf|portfolio|ishares|vanguard|spdr|proshares|direxion)s?\b", re.I)
+JUNK = re.compile(r"^\d{6,}[A-Z]+$|\s")        # Bloomberg placeholders, "NOVN SW"
+
+
+def clean(ticker) -> str:
+    return re.sub(r" U[SW]$", "", str(ticker or "").strip().upper())
+
+
+def agree(a: str, b: str) -> bool:
+    if min(len(a), len(b)) < 5:                # AMP is not AMPLIFON, DOW is not DOWNER
+        return bool(a) and a == b
+    return a[:5] == b[:5]
+
+
+def different(ticker: str, name: str) -> bool:
+    flat = re.sub(r"[^A-Z0-9]", "", name.upper())
+    return any(t == ticker and flat.startswith(p) for t, p in DIFFERENT)
+
+
+def read():
+    funds = json.loads((HOLDINGS / "manifest.json").read_text())["funds"]
+    for t in funds:
+        for h in json.loads((HOLDINGS / f"{t}.json").read_text())["holdings"]:
+            yield clean(h.get("ticker")), h.get("lei") or "", h.get("name") or ""
+
+
+def registrants():
+    """From sectors.js: ticker -> SEC registrant name key where another company
+    reuses the ticker, and every ticker matched to an SEC registrant."""
+    text = (ROOT / "data" / "sectors.js").read_text()
+    data = json.loads(text[text.index("window."):].split("=", 1)[1].rstrip(";\n "))
+    return data["guard"], set(data["map"])
+
+
+def build(verbose=False):
+    rows = Counter(read())
+    fundish = Counter()
+    for (t, lei, name), n in rows.items():
+        if lei and t and FUND.search(name):
+            fundish[lei] += 1
+    family = {l for l, n in fundish.items() if n >= 3}
+    guard, listed = registrants()
+
+    # 1. companies under each ticker: clusters of (LEIs, names)
+    clusters = defaultdict(list)
+    for (t, lei, name), n in sorted(rows.items(), key=lambda r: (-r[1], r[0])):
+        if not t:
+            continue
+        key, odd = name_key(name), different(t, name)
+        hit = next((c for c in clusters[t] if (lei and lei in c["leis"]) or
+                    (c["odd"] == odd and any(agree(key, k) for k in c["keys"]))), None)
+        if hit is None:
+            hit = {"leis": set(), "keys": Counter(), "names": Counter(), "n": 0, "odd": odd}
+            clusters[t].append(hit)
+        if lei:
+            hit["leis"].add(lei)
+        hit["keys"][key] += n
+        hit["names"][name] += n
+        hit["n"] += n
+    # a late row joins two clusters by LEI: fold them together
+    for t, cs in clusters.items():
+        out = []
+        for c in cs:
+            same = next((o for o in out if o["leis"] & c["leis"]), None)
+            if same:
+                same["leis"] |= c["leis"]; same["keys"] += c["keys"]
+                same["names"] += c["names"]; same["n"] += c["n"]
+            else:
+                out.append(c)
+        clusters[t] = out
+
+    # 2. who keeps a contested ticker: the SEC registrant, else the most rows
+    lost = []
+    per = Counter()                              # (ticker, LEI) -> rows
+    for (t, lei, name), n in rows.items():
+        if t and lei:
+            per[t, lei] += n
+    held = defaultdict(Counter)                  # LEI -> tickers it owns
+    label = defaultdict(Counter)                 # LEI -> names
+    for (t, lei, name), n in rows.items():
+        if lei:
+            label[lei][name.upper()] += n
+    for t, cs in clusters.items():
+        cs.sort(key=lambda c: (not (t in guard and any(agree(k, guard[t]) for k in c["keys"])) or c["odd"],
+                               -c["n"], str(c["names"].most_common(1))))
+        lost += [(t, c) for c in cs[1:] if c["leis"] - family and
+                 not all(PLACEHOLDER.search(n) for n in c["names"])]
+        # an LEI belongs to a ticker only when a good part of its rows say so:
+        # one filer typing a sister company's LEI must not join the two
+        with_lei = sum(per[t, l] for l in cs[0]["leis"]) or 1
+        for lei in cs[0]["leis"] - family:
+            if per[t, lei] / with_lei >= 0.1:
+                held[lei][t] += per[t, lei]
+
+    # 3. one key per LEI
+    def best(tickers):
+        good = [t for t in tickers if not JUNK.search(t)] or list(tickers)
+        return min(good, key=lambda t: (t not in listed, -tickers[t], t))   # US listing first
+    key = {}
+    for lei in label:
+        if lei in family:
+            continue
+        key[lei] = best(held[lei]) if held[lei] else label[lei].most_common(1)[0][0]
+
+    # 4. other tickers of the same company, names agreeing. Two tickers that file
+    #    with the SEC under different company numbers are never joined.
+    cik = json.loads((ROOT / "data" / "fundamentals.json").read_text())["t"]
+    alias = {}
+    for lei, ts in held.items():
+        k = key[lei]
+        for t in ts:
+            if t in cik and k in cik and cik[t] != cik[k] or (t, k) in APART or (k, t) in APART:
+                continue
+            if t != k and any(agree(a, b) for a in clusters[t][0]["keys"] for b in clusters[k][0]["keys"]):
+                alias.setdefault(t, k)
+    def final(k):
+        seen = set()
+        while k in alias and k not in seen:
+            seen.add(k); k = alias[k]
+        return k
+    alias = {t: final(t) for t in alias if final(t) != t}
+
+    # 5. LEIs the page needs: rows with no ticker, and contested tickers
+    need, split = {}, defaultdict(list)
+    for (t, lei, name), n in rows.items():
+        if lei in key and not t and final(key[lei]) != name.upper():
+            need[lei] = final(key[lei])
+    for t, c in lost:
+        lei = max(c["leis"] - family, key=lambda l: (per[t, l], l))
+        k = final(key[lei])
+        if k == final(t):
+            continue
+        for l in c["leis"] - family:
+            need[l] = final(key[l])
+        for name in sorted(k2 for k2 in c["keys"] if k2):
+            # full name, matched in full, where the owner's name starts the same
+            close = any(agree(name, o) for o in clusters[t][0]["keys"])
+            split[t].append([name, k, 1] if close else [name[:12], k])
+        for l in clusters[t][0]["leis"] - family:   # and the owner's own rows
+            need[l] = final(key[l])
+    split = {t: [list(x) for x in sorted({tuple(p) for p in v})] for t, v in split.items()}
+    if verbose:
+        return rows, clusters, split, lost, key, alias, need, family
+    return {"ids": need, "split": split, "alias": alias}
+
+
+def main():
+    data = build()
+    body = json.dumps(data, separators=(",", ":"), sort_keys=True, ensure_ascii=False)
+    OUT.write_text("/* Built by pipeline/build_companies.py from the LEIs in the filings.\n"
+                   "   Do not edit; a wrong join is corrected in that script. */\n"
+                   f"window.LT_COMPANIES = {body};\n")
+    print({k: len(v) for k, v in data.items()}, "KB", OUT.stat().st_size // 1024)
+
+
+if __name__ == "__main__":
+    main()
