@@ -292,6 +292,12 @@ def main():
 
             print('\n--- home and how it works ---')
             check(not pg.is_visible('#nav-over'), 'tabs stay hidden until there is a portfolio')
+            check(pg.locator('.top nav #nav-how').count() == 0 and pg.locator('#nav-how').bounding_box()['width'] <= 34, 'How it works is a small button, not a tab')
+            cta = pg.locator('#add-btn').bounding_box()
+            pg.hover('#nav-how'); pg.wait_for_timeout(400)
+            check(pg.locator('#nav-how').bounding_box()['width'] > 120 and pg.locator('#add-btn').bounding_box() == cta, 'it opens on hover and moves nothing else')
+            pg.click('#nav-how')
+            check(pg.is_visible('#view-how'), 'a click opens its page')
             pg.click('.foot a[href="#how"]')
             pg.wait_for_timeout(500)
             check(pg.is_visible('#view-how') and not pg.is_visible('#out'), 'How it works is its own page')

@@ -37,7 +37,8 @@ The owner chose a dashboard site over the single-column disclosure page.
 - Insight flags state the threshold crossed (35% sector, 10% company), never
   what to do about it.
 - A figure with no data says "No data" and why. Never a sample number.
-- Tabs: Dashboard, Overlap, Company lookup, Explore, Mixes, How it works. Explore has a
+- Tabs: Dashboard, Overlap, Company lookup, Explore, Mixes. How it works is a small ?
+  button that opens to "See how it works" on hover or focus, not a tab. Explore has a
   Stocks and Funds switch and replaces Stock picker and Add a fund.
 - Mixes compares fixed example mixes side by side. Answers set filters and which
   three stock shares show. Never rank a mix, call one ideal or best, say it suits
