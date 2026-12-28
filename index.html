@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Truefolio: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-MtYhT5CIemStjPiXmemIoN+itdigB9/5biJHwTHV46I='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-pVHzG7LqY152/CWZtKiRUMM7zgAMVt2PioJ3FoMJUTE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
 <meta property="og:title" content="Truefolio: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
@@ -4868,7 +4868,7 @@ AAPL, 2200"></textarea>
     all=all.filter(function(e){return !blank(e.d);});
     if(!all.length){ $('fo-note').textContent='Nothing to back up yet.'; return; }
     var a=document.createElement('a'), u=URL.createObjectURL(new Blob([JSON.stringify({app:'truefolio', v:1, portfolios:all.map(function(e){return {name:e.name, d:cleanList(e.d), history:readHist().p[e.id||'']||[], limits:readLimits()[e.id||'']||[]};}), filings:readHist().f},null,1)],{type:'application/json'}));
-    a.href=u; a.download='underlay-backup-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove();
+    a.href=u; a.download='truefolio-backup-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(u); }, 5000);
     $('fo-note').textContent='Saved '+all.length+' portfolio'+(all.length===1?'':'s')+' to a file. Holdings files you added are not in it.';
   });
@@ -4878,7 +4878,7 @@ AAPL, 2200"></textarea>
     f.text().then(function(t){
       $('fo-file').value='';
       var j=null; try{ j=JSON.parse(t); }catch(e){}
-      if(!j || j.app!=='truefolio' || !Array.isArray(j.portfolios)){ $('fo-note').textContent='This is not an Truefolio backup. Nothing changed.'; return; }
+      if(!j || (j.app!=='truefolio' && j.app!=='underlay') || !Array.isArray(j.portfolios)){ $('fo-note').textContent='This is not a Truefolio backup. Nothing changed.'; return; }
       if(preview) endPreview(false);
       var same=function(d){return JSON.stringify(cleanList(d));}, n=0, skip=0, last=null, empty=blank(listNow()) && !readBook();
       if(empty){ var b0=ensureBook(); b0.all[0].name=''; putBook(b0); }   // a stand-in, so a restored name stays as it was

@@ -49,6 +49,7 @@ This file is the short version plus the rules.
 - `scripts/folios.py` drives several portfolios, share links, backups and two open tabs.
   Storage: one list lives in `look-through-holdings`. A second one starts the book in
   `underlay-portfolios`, and the first key then mirrors the open portfolio.
+  Backup files say `app: truefolio`. Restore also takes `underlay`, the name before 2026-12-28. Keep both.
 - `pipeline/build_previous.py` keeps each fund's previous filing in `data/previous`, about three
   months older, for the What changed page. The monthly build moves the replaced file there and
   fetches only what is missing. The newest filing is not always the newest period: an amendment
