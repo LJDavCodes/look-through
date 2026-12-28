@@ -29,6 +29,13 @@ with sync_playwright() as p:
         return [x.split('\n') for x in pg.locator(ROWS).all_inner_texts()]
     def tags(q): hits(q); return pg.locator(ROWS + ' .tag').all_inner_texts()
 
+    print('dashboard top')
+    import re
+    f = pg.inner_text('.finding'); n = [float(x) for x in re.findall(r'(\d+\.\d+)%', f)]; w = json.loads((ROOT / 'data/holdings/VFIAX.json').read_text())['holdings']; q = json.loads((ROOT / 'data/holdings/QQQ.json').read_text())['holdings']
+    nv = lambda l: sum(h['pct_value'] for h in l if h['ticker'] == 'NVDA'); want = 5 + nv(w) * .4 + nv(q) * .2
+    check('NVIDIA' in f and abs(n[0] - want) < .006 and n[1] == 5 and abs(n[1] + n[2] - n[0]) < 1e-9, f'the finding adds up: {n[1]} direct and {n[2]} through funds make {n[0]}')
+    check(re.search(r'Data \d+ to \d+ days old', pg.inner_text('#view-dash .stats')) and 'not live' in pg.inner_text('.page-head'), 'the age of the data is at the top')
+    s = [float(x.strip('%')) for x in pg.locator('.split-l b').all_inner_texts()]; check(s[1] == 5 and sum(s) <= 100.1, f'direct and through funds {s}')
     print('search everything')
     pg.keyboard.press('/'); check(pg.is_visible('#cmd') and pg.evaluate("document.activeElement.id") == 'cmd-q', 'slash opens it with the cursor in the box')
     pg.keyboard.press('Escape'); check(not pg.is_visible('#cmd'), 'Escape closes it')
@@ -55,7 +62,7 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.setItem('truefolio-recent','{bad')"); pg.keyboard.press('Escape'); pg.keyboard.press('Control+k'); check('Your funds' in pg.inner_text('#cmd-list'), 'a damaged recent list is ignored'); pg.keyboard.press('Escape')
 
     print('the other search boxes')
-    pg.goto(BASE + '#compare'); pg.fill('#cm-q', 'invesco'); pg.wait_for_selector('#cm-hits [data-k]'); pg.press('#cm-q', 'ArrowDown'); check(pg.evaluate("!!document.activeElement.dataset.k"), 'the down arrow walks into the results')
+    pg.goto(BASE + '#compare=VOO,QQQ'); pg.wait_for_selector('.cm-hero'); pg.click('#cm-plus'); pg.fill('#cm-q', 'invesco'); pg.wait_for_selector('#cm-hits [data-k]'); pg.press('#cm-q', 'ArrowDown'); check(pg.evaluate("!!document.activeElement.dataset.k"), 'the down arrow walks into the results')
     pg.keyboard.press('ArrowUp'); check(pg.evaluate("document.activeElement.id") == 'cm-q', 'the up arrow walks back')
     pg.fill('#cm-q', 'vangaurd'); check('Closest spelling' in pg.inner_text('#cm-hits'), 'Compare names a close spelling'); n = pg.evaluate('location.hash'); pg.press('#cm-q', 'Enter'); check(pg.evaluate('location.hash') == n, 'and Enter does not add one')
     pg.goto(BASE + '#finder'); pg.wait_for_timeout(700); pg.fill('#co-q', 'nvidea'); check('Closest spelling' in pg.inner_text('#co-hits') and pg.locator('#co-hits [data-k="NVDA"]').count(), 'Company lookup does the same')

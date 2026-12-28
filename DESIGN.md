@@ -138,6 +138,15 @@ The owner chose a dashboard site over the single-column disclosure page.
 - Loading: grey shapes in place of content, and a top bar tied to real downloads (`grab`). The
   dashboard shows no figure until every filing is in, failed, or 12 seconds pass. No fake delay,
   no motion when the device asks for none.
+- Dashboard order, 2026-12-28: gaps, then the finding (one company and every source of it), then
+  value, companies, top five and data age, then companies beside sectors and the direct split, then
+  concentration and overlap. Text on data age says filings run weeks to months behind. An alert or
+  headline says a new filing shows a change, never that a fund changed today.
+- Compare: two pickers face to face, then gaps, overlap, a fact table with the difference in the
+  middle, mirrored bars, the two held at a split the reader sets, and returns only where both exact
+  tickers have them. A sector figure names the share with no sector once that passes a tenth. No
+  winner, no color for lower or higher.
+- Stress test, before a portfolio: the landing page's example, worked out live and named as one.
 - "Different from your portfolio" is a filter the reader controls. Every rule it
   uses is a visible button or menu, and the note says it is not advice. Never
   call it a list to buy, a pick or a recommendation, and never score a stock.

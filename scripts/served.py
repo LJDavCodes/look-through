@@ -438,14 +438,14 @@ def main():
             check(pg.is_visible('#fd-out .stock-head'), 'a fund name opens the fund')
             # Compare: any funds, no portfolio needed, the same overlap as the page written for that pair
             kept = pg.evaluate("localStorage.getItem('look-through-holdings')")
-            pg.click('#nav-cmp'); pg.fill('#cm-q', 'VOO'); pg.press('#cm-q', 'Enter'); pg.fill('#cm-q', 'QQQ'); pg.click('#cm-hits [data-k="QQQ"]')
+            pg.click('#nav-cmp'); pg.fill('#cm-a', 'VOO'); pg.press('#cm-a', 'Enter'); pg.fill('#cm-b', 'QQQ'); pg.click('#cm-list-b [data-t="QQQ"]')
             pg.wait_for_selector('.cm-hero')
             page = re.search(r'share <b>(.*?)</b> by weight', (ROOT / 'compare/voo-vs-qqq.html').read_text()).group(1)
             check(page in pg.inner_text('.cm-hero h2') and pg.url.endswith('#compare=VOO,QQQ'), f'Compare agrees with the pair page ({page})')
             check(pg.evaluate("!!(document.querySelector('.cm-gaps').compareDocumentPosition(document.querySelector('.cm-hero'))&4)"), 'gaps sit above the comparison')
-            pg.fill('#cm-q', 'IWR'); pg.press('#cm-q', 'Enter'); pg.wait_for_selector('.cm-pairs')
+            pg.click('#cm-plus'); pg.fill('#cm-q', 'IWR'); pg.press('#cm-q', 'Enter'); pg.wait_for_selector('.cm-pairs')
             check(pg.locator('.cm-pairs button').count() == 3, 'three funds give three pairs')
-            pg.click('.cm-on[data-off="IWR"]'); pg.fill('#cm-q', 'BND'); pg.press('#cm-q', 'Enter'); pg.wait_for_selector('#cm-out .flag')
+            pg.click('.cm-on[data-off="IWR"]'); pg.click('#cm-plus'); pg.fill('#cm-q', 'BND'); pg.press('#cm-q', 'Enter'); pg.wait_for_selector('#cm-out .flag')
             check('no company stock' in pg.inner_text('#cm-out .flag') and pg.is_visible('.cm-hero'), 'a bond fund says why it is left out')
             check(pg.evaluate("localStorage.getItem('look-through-holdings')") == kept, 'comparing leaves the saved list alone')
             # Mixes: every figure is worked out again here from the data file
