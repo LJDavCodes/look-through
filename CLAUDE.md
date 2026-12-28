@@ -58,9 +58,16 @@ message.** This has already happened once here — see BRIEF.md on the ticker bu
 ## Design
 
 **DESIGN.md is authoritative.** Read it before any visual change. The
-"Visualizer" section is current: graphs first, few words, dark glass panels, a
-checked five-hue chart palette, green only for a computed good reading, no red,
-gaps above the numbers.
+"Calm pass" section wins, then "Visualizer": graphs first, few words, flat dark
+cards, one accent, a checked five-hue chart palette, green only for a computed
+good reading, no red, a gap notice above the numbers.
+
+`pipeline/build_logos.js` writes `data/logos.js` from a hand-checked list. Name
+matching alone gave several companies the wrong mark, so check each source.
+
+**Optional fields** the page shows when present: `expense_ratios` in
+`data/holdings/<fund>.json` (`{"VOO":0.03}`, percent, per share class) and `pe`,
+`fwd_pe`, `pe_date` per company in `data/fundamentals.json`. No source yet.
 
 `pipeline/build_reverse_index.js` writes `data/reverse-index.json` for the Company
 lookup and Add a fund pages. Run it after the holdings data changes.

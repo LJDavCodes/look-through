@@ -248,7 +248,7 @@ def main():
             # gaps come before the numbers, on both pages
             order = pg.evaluate(
                 "()=>['view-dash','view-over'].map(id=>{var v=document.getElementById(id);"
-                "var f=v.querySelector('.flag'), n=v.querySelector('.stats, table');"
+                "var f=v.querySelector('.gap-pill'), n=v.querySelector('.stats, table');"
                 "return !!(f && n && (f.compareDocumentPosition(n)&4));})")
             check(all(order), 'a gap notice sits above the figures on both pages')
 
@@ -272,7 +272,9 @@ def main():
                   'Overlap checker is its own page')
             check('Where your funds overlap' in pg.inner_text('#view-over'), 'overlap table is there')
             pg.click('#view-over [data-gaps]')
-            check(pg.is_visible('#gaps'), 'the gap notice leads to what is missing')
+            pg.wait_for_timeout(1500)
+            check(pg.is_visible('#gaps') and pg.evaluate('document.getElementById("gaps").getBoundingClientRect().top < innerHeight'),
+                  'the gap notice scrolls to what is missing, from the other page too')
 
             # the list survives a reload, and can be cleared
             pg.reload()
@@ -311,11 +313,11 @@ def main():
             pg.locator('#pk-list [data-k]').first.click()
             pg.fill('#pk-amt', '5000')
             d = pg.inner_text('#pk-detail')
-            check('How it fits' in d and '$5,000 added' in d and 'Funds with the most of it' in d,
+            check('How it fits' in d and 'after adding $5,000' in d and 'Funds with the most of it' in d,
                   'a stock opens with its fit and holders')
             pg.wait_for_function("document.querySelector('#pk-fin .plot')", timeout=20000)
             d = pg.inner_text('#pk-detail')
-            check('Revenue' in d and '10-K filed' in d and 'Risk: the company' in d, 'a stock shows its 10-K figures')
+            check('Revenue' in d and 'Annual report for the year ended' in d and 'YoY' in d and 'Risk: the company' in d, 'a stock shows its 10-K figures')
             check('Falls 25%' in d and 'not a forecast' in d, 'the fall calculator is labelled as arithmetic')
             check('NaN' not in d and 'undefined' not in d, 'no broken figures in a stock')
             # badges are earned from the figures, never decoration
@@ -327,7 +329,37 @@ def main():
             check('Low risk' not in open_stock('JPM'), 'a bank with 90% liabilities gets no Low risk pill')
             check('Low risk' not in open_stock('INTC'), 'a company with loss years gets no Low risk pill')
             pg.fill('#pk-amt', '$5,000')
-            check('$5,000 added' in pg.inner_text('#pk-fit'), 'an amount with a dollar sign is read')
+            check('adding $5,000' in pg.inner_text('#pk-after'), 'an amount with a dollar sign is read')
+            # presets add to the box, Clear empties it, and the own-now split adds up
+            pg.click('[data-plus="0"]')
+            check(pg.input_value('#pk-amt') == '' and pg.inner_text('#pk-after') == '', 'Clear empties the simulator')
+            pg.click('[data-plus="500"]'); pg.click('[data-plus="1000"]')
+            check('adding $1,500' in pg.inner_text('#pk-after'), 'preset buttons add up')
+            check('S&P 500 fund' in pg.inner_text('#pk-bench'), 'the simulator shows the S&P 500 weight')
+            # INTC lost money the year before: no growth figure exists for net income
+            check('YoY' not in pg.locator('#pk-fin .chart').nth(1).inner_text(), 'no YoY on a prior-year loss')
+            # optional fields: honest when absent, shown when present
+            check(pg.inner_text('#pk-fin').count('No data') == 2, 'P/E says no data when the field is absent')
+            split = pg.evaluate("""async()=>{
+              var j=await (await fetch('data/fundamentals.json')).json(); var c=j.c[j.t.INTC]; c.pe=21.4; c.fwd_pe=18; return JSON.stringify(j);}""")
+            pg.route('**/data/fundamentals.json', lambda r: r.fulfill(body=split, content_type='application/json'))
+            hold = json.load(open('data/holdings/VFIAX.json')); hold['expense_ratios'] = {'VOO': 0.03}
+            pg.route('**/data/holdings/VFIAX.json', lambda r: r.fulfill(body=json.dumps(hold), content_type='application/json'))
+            pg.reload(); pg.wait_for_timeout(4000)
+            open_stock('INTC'); pg.wait_for_selector('#pk-fin .plot')
+            check('21.4' in pg.inner_text('#pk-fin') and 'No data' not in pg.inner_text('#pk-fin'), 'P/E lights up when the field is present')
+            pg.click('#nav-dash')
+            ins = pg.inner_text('#view-dash .insights')
+            check('0.03%' in ins and 'of' in ins and 'have a fee' in ins, 'fee is blended from funds that have one, and says how many')
+            check(pg.locator('#view-dash .bars .badge svg').count() > 0, 'a listed company shows its logo')
+            check(pg.evaluate("!document.querySelector('#view-dash .bars .badge svg image') && [...document.scripts].every(x=>!x.src || x.src.startsWith(location.origin))"), 'logos come from this site only')
+            check('share' in ins and 'by weight' in ins and 'Top 10 holdings' in ins, 'insights show overlap and concentration')
+            cell = pg.locator('.treemap .cell').first
+            cell.scroll_into_view_if_needed(); pg.wait_for_timeout(300)   # a scroll closes the tooltip
+            cell.hover()
+            check(pg.is_visible('#tip') and 'Your dollars' in pg.inner_text('#tip') and 'Via ' in pg.inner_text('#tip'), 'the map tooltip shows dollars and funds')
+            pg.unroute('**/data/fundamentals.json'); pg.unroute('**/data/holdings/VFIAX.json')
+            pg.click('#nav-pick')
             # a foreign filer has no 10-K: say so, never borrow another company's
             pg.fill('#pk-q', 'Nestle')
             pg.locator('#pk-list [data-k]').first.click()

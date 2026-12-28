@@ -15,13 +15,31 @@ The owner chose a dashboard site over the single-column disclosure page.
 - Dark ground with a faint grid and glow, rounded panels, a tile row for the
   headline figures. This replaces the near-white ground, the no-cards rule and
   the tabs.
-- The one data accent is now cyan `#5EE6FF`, still only on figures the reader
-  did not know. The blue-violet glow on the + button and background is
-  decoration and never marks data.
 - The list of holdings is saved in the browser's local storage. Nothing is
   uploaded.
 - Unchanged: gaps show above the numbers on both pages, no red or green, no
   advice, mono only for figures.
+
+## Calm pass, added 2026-12-28. This wins over every section
+
+- Text `#E2E8F0`, labels `#94A3B8`. No pure white text.
+- Cards are lifted by a 6% white border with an 8% top edge. No glow, no
+  gradient, 24px padding on desktop, 16px on a phone.
+- One accent, blue, for things you act on: active tab, main button, links,
+  focus. Amber only warns. Green only marks a computed good reading.
+- Chart hues, solid, checked for color blindness on the card color:
+  `#588CDA #B88842 #8371C1 #37ACAB #A04C69`, grey `#56627A` for the rest. Plain
+  desaturation of the old set failed the check, so rerun it before any change.
+- The gap notice is one line above the figures on both pages. It turns amber and
+  states the dollars when a gap makes the company figures too low. The full list
+  sits at the bottom of the Dashboard and the notice opens it.
+- One sentence under a heading. The rest goes under "How is this calculated?".
+- Insight flags state the threshold crossed (35% sector, 10% company), never
+  what to do about it.
+- A figure with no data says "No data" and why. Never a sample number.
+- Logos: only from `data/logos.js`, served by this site, one color, neutral
+  badge. Leave out any owner with its own licence or usage rules. Others keep
+  initials. The footer says whose marks they are.
 
 ## Visualizer, added 2026-12-27. This wins over everything below and above
 
@@ -32,7 +50,7 @@ The owner chose a dashboard site over the single-column disclosure page.
   works. The picker shows measured facts only: no price, forecast or rating.
   Its "Falls 10%" figures are arithmetic on the holding and say so.
 - Charts use one fixed set of hues checked for color blindness:
-  `#3d8bfd #c98500 #8b6cf0 #0ea5b7 #d55181`, grey for the rest. No red or
+  see the Calm pass above, grey for the rest. No red or
   green. Color follows the sector or the fund, never rank on a filtered view.
 - Reference polish, 2026-12-27, owner's call: green marks a good reading (Active,
   Low risk, no loss years). Red is still never used. Figures are bold sans with
@@ -41,7 +59,6 @@ The owner chose a dashboard site over the single-column disclosure page.
 - Every pill is computed. "Active": a 10-K in the past 15 months. "Low risk":
   liabilities under 40%, three years without a loss, current ratio of 1 or more,
   and the page prints that rule. A missing figure means no pill.
-- Badges are initials, not logos.
 - The same parts run on every page: badge, name, ticker tag, KPI cards, layered
   bars. Company badges in lists stay neutral, so color there means sector or fund.
 - Add a fund measures overlap. It never ranks funds as good or recommends one.
