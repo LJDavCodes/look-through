@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Underlay: see the companies inside your funds</title>
+<title>Truefolio: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Gi2lqF+rM3+y5MOmU126pSo5diZ247rrBTP/p6mCwn8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-MtYhT5CIemStjPiXmemIoN+itdigB9/5biJHwTHV46I='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
-<meta property="og:title" content="Underlay: see the companies inside your funds">
+<meta property="og:title" content="Truefolio: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070A12'/%3E%3Crect x='12' y='12' width='14' height='14' rx='4' fill='%23588CDA'/%3E%3Crect x='6' y='6' width='14' height='14' rx='4' fill='%23070A12' fill-opacity='.45' stroke='%238DB4F5' stroke-width='2.5'/%3E%3C/svg%3E">
@@ -800,7 +800,7 @@
 <body class="land">
 <header class="top">
   <div class="top-in">
-    <a class="brand" id="home-link" href="#home" title="Underlay home"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect x="11" y="11" width="17" height="17" rx="5" fill="#588CDA"/><rect x="4" y="4" width="17" height="17" rx="5" fill="#0B0F19" fill-opacity=".45" stroke="#8DB4F5" stroke-width="2.5"/></svg><span>Underlay</span></a>
+    <a class="brand" id="home-link" href="#home" title="Truefolio home"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect x="11" y="11" width="17" height="17" rx="5" fill="#588CDA"/><rect x="4" y="4" width="17" height="17" rx="5" fill="#0B0F19" fill-opacity=".45" stroke="#8DB4F5" stroke-width="2.5"/></svg><span>Truefolio</span></a>
     <nav aria-label="Pages">
       <button type="button" class="nav" id="nav-dash" title="Dashboard" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></button>
       <button type="button" class="nav" id="nav-over" title="Overlap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><span>Overlap</span></button>
@@ -1034,7 +1034,7 @@ AAPL, 2200"></textarea>
 <footer class="foot">
   <div class="foot-in">
     <div class="foot-about">
-      <p class="brand">Underlay</p>
+      <p class="brand">Truefolio</p>
     </div>
     <nav aria-label="Footer">
       <h2>Pages</h2>
@@ -1044,7 +1044,7 @@ AAPL, 2200"></textarea>
       <h2>Sources</h2>
       <a href="https://www.sec.gov/edgar" rel="noopener">SEC EDGAR filings</a>
       <a href="compare/">Comparison pages by pair</a>
-      <a href="https://github.com/LJDavCodes/underlay" rel="noopener">Source code on GitHub</a>
+      <a href="https://github.com/LJDavCodes/truefolio" rel="noopener">Source code on GitHub</a>
     </div>
   </div>
   <div class="legal">
@@ -2035,7 +2035,7 @@ AAPL, 2200"></textarea>
   }
   function sampleHtml(res, date){
     var colors=sectorColors(res.sectors), list=res.companies.slice(0,7);
-    return '<div class="f-side"><p class="brand">'+((document.querySelector('.top .brand svg')||{}).outerHTML||'')+'Underlay</p>'+
+    return '<div class="f-side"><p class="brand">'+((document.querySelector('.top .brand svg')||{}).outerHTML||'')+'Truefolio</p>'+
         [['dash','Dashboard'],['over','Overlap'],['find','Company lookup'],['pick','Explore'],['mix','Mixes']].map(function(x){return '<div>'+icon(x[0])+x[1]+'</div>';}).join('')+'</div>'+
       '<div class="f-main"><h2>Example portfolio</h2><p class="note">VOO, QQQ, IWR and Apple stock. Filings from '+month(date)+'.</p>'+
       '<dl class="stats">'+kpi('Portfolio value',money(res.total),KPI.value)+kpi('Companies',res.companies.length.toLocaleString('en-US'),KPI.firms)+
@@ -4788,7 +4788,7 @@ AAPL, 2200"></textarea>
     }
     out.innerHTML='<div class="rep-bar no-print"><div><label for="rep-m">Month</label><select id="rep-m">'+months.slice().reverse().map(function(x){return '<option value="'+x+'"'+(x===on?' selected':'')+'>'+monthName(x)+(x===now?', so far':'')+'</option>';}).join('')+'</select></div><button type="button" class="ghost" data-print>Print or save as PDF</button></div>'+
       (hiWhy&&live?'<p class="flag">'+esc(hiWhy)+'</p>':'')+
-      '<article class="rep"><header><p class="note">Underlay'+(name?' \u00b7 '+esc(name):'')+'</p><h2 class="rep-h">'+monthName(on)+'</h2><p class="note">'+(still?'As saved on '+dayOf(B.d):'From '+dayOf(A.d)+' to '+dayOf(B.d))+'.</p></header>'+
+      '<article class="rep"><header><p class="note">Truefolio'+(name?' \u00b7 '+esc(name):'')+'</p><h2 class="rep-h">'+monthName(on)+'</h2><p class="note">'+(still?'As saved on '+dayOf(B.d):'From '+dayOf(A.d)+' to '+dayOf(B.d))+'.</p></header>'+
       '<section class="panel"><h2>In short</h2><ul class="rep-say">'+say.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></section>'+
       '<dl class="stats">'+kpi('Portfolio value',money(B.m.v),'',was(function(q){return money(q.v);}))+kpi('Companies',B.m.n.toLocaleString('en-US'),'',was(function(q){return q.n.toLocaleString('en-US');}))+kpi('Five largest companies',pct(B.m.five,1),'',was(function(q){return pct(q.five,1);}))+kpi('In two or more funds',pct(B.m.two,1),'',was(function(q){return pct(q.two,1);}))+'</dl>'+
       (still?'':'<div class="grid"><section class="panel"><h2>Sectors that moved</h2>'+move(d.sec,function(x){return esc(x.k);})+'</section><section class="panel"><h2>Companies that moved</h2>'+move(d.co,function(x){return coLink(x.k,esc(x.n));})+'</section></div>')+
@@ -4867,7 +4867,7 @@ AAPL, 2200"></textarea>
     if(preview && readBook()) all=readBook().all;
     all=all.filter(function(e){return !blank(e.d);});
     if(!all.length){ $('fo-note').textContent='Nothing to back up yet.'; return; }
-    var a=document.createElement('a'), u=URL.createObjectURL(new Blob([JSON.stringify({app:'underlay', v:1, portfolios:all.map(function(e){return {name:e.name, d:cleanList(e.d), history:readHist().p[e.id||'']||[], limits:readLimits()[e.id||'']||[]};}), filings:readHist().f},null,1)],{type:'application/json'}));
+    var a=document.createElement('a'), u=URL.createObjectURL(new Blob([JSON.stringify({app:'truefolio', v:1, portfolios:all.map(function(e){return {name:e.name, d:cleanList(e.d), history:readHist().p[e.id||'']||[], limits:readLimits()[e.id||'']||[]};}), filings:readHist().f},null,1)],{type:'application/json'}));
     a.href=u; a.download='underlay-backup-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(u); }, 5000);
     $('fo-note').textContent='Saved '+all.length+' portfolio'+(all.length===1?'':'s')+' to a file. Holdings files you added are not in it.';
@@ -4878,7 +4878,7 @@ AAPL, 2200"></textarea>
     f.text().then(function(t){
       $('fo-file').value='';
       var j=null; try{ j=JSON.parse(t); }catch(e){}
-      if(!j || j.app!=='underlay' || !Array.isArray(j.portfolios)){ $('fo-note').textContent='This is not an Underlay backup. Nothing changed.'; return; }
+      if(!j || j.app!=='truefolio' || !Array.isArray(j.portfolios)){ $('fo-note').textContent='This is not an Truefolio backup. Nothing changed.'; return; }
       if(preview) endPreview(false);
       var same=function(d){return JSON.stringify(cleanList(d));}, n=0, skip=0, last=null, empty=blank(listNow()) && !readBook();
       if(empty){ var b0=ensureBook(); b0.all[0].name=''; putBook(b0); }   // a stand-in, so a restored name stays as it was

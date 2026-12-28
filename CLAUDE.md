@@ -1,4 +1,4 @@
-# Underlay
+# Truefolio
 
 A browser-only tool that unwraps ETFs into the companies you actually own.
 No server, no account, no database. The user's holdings never leave the page.
@@ -35,7 +35,7 @@ This file is the short version plus the rules.
   10-K, from the SEC's quarterly data sets, into `data/fundamentals.json`. Drops
   a figure it cannot trust. No quarterly figures, no foreign filers, no prices.
 - `pipeline/build.py` — older fundamentals skeleton. Untested and unused.
-- The site is served at `ljdavcodes.github.io/underlay`. It must be served
+- The site is served at `ljdavcodes.github.io/truefolio`. It must be served
   over HTTP, not opened from disk: a `file://` page cannot fetch the data.
 - `pipeline/build_pages.js` writes `compare/*.html` and `sitemap.xml`: 82 static
   pages, one per pair of large funds. It runs the page's own script through
@@ -138,9 +138,9 @@ two different header layouts.
   conclusion is wrong. The real edge is that this reads the *entire* filing
   while the closest free competitor covers only "largest disclosed positions,
   well under half of the fund". See BRIEF.md "Competitors".
-- **Name: Underlay**, chosen 2026-12-28 to replace the working name Look-Through,
+- **Name: Truefolio**, chosen 2026-12-28 to replace the working name Look-Through,
   which is the trade's generic word for this analysis and is used by True Wealth and
-  PortfolioPilot. A web search found no investing product called Underlay. No
+  PortfolioPilot. A web search found no investing product called Truefolio. No
   trademark or domain check has been done; do both before paying for either. The
   repo and the address follow the name. The storage key `look-through-holdings` keeps the
   old one: changing it would lose every saved list.

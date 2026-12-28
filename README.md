@@ -1,4 +1,4 @@
-# Underlay
+# Truefolio
 
 See what you actually own after your funds are unwrapped.
 
@@ -19,7 +19,7 @@ diversified index funds. It is:
 
 ## Use it
 
-Open the live page: https://ljdavcodes.github.io/underlay/
+Open the live page: https://ljdavcodes.github.io/truefolio/
 
 The page must be served from that web address. It does not work when opened
 as a file from your disk: the search cannot load its index. The paste box

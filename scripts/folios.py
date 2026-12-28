@@ -41,7 +41,7 @@ with sync_playwright() as p:
     f = Path('/tmp') / 'underlay-test-backup.json'; dl.value.save_as(f)
     pg.set_input_files('#fo-file', f); pg.wait_for_selector('#fo-note:has-text("already here")')
     check(len(names(pg)) == 2 and 'Nothing new' in pg.inner_text('#fo-note'), 'restoring what is already here adds nothing')
-    pg.set_input_files('#fo-file', {'name': 'x.json', 'mimeType': 'application/json', 'buffer': b'{"a":1}'}); pg.wait_for_selector('#fo-note:has-text("not an Underlay backup")')
+    pg.set_input_files('#fo-file', {'name': 'x.json', 'mimeType': 'application/json', 'buffer': b'{"a":1}'}); pg.wait_for_selector('#fo-note:has-text("not an Truefolio backup")')
     check(len(names(pg)) == 2, 'another file changes nothing'); pg.click('#drawer-close')
     c2 = b.new_context(); q = new(c2); q.goto(BASE); q.click('#add-btn'); q.set_input_files('#fo-file', f); q.wait_for_selector('#fo-note:has-text("Added 2")'); q.click('#drawer-close')
     q.wait_for_selector('.treemap .cell'); check(sorted(names(q)) == ['My portfolio', 'Roth <b>IRA'], 'a backup restores in a new browser, with no empty extra')

@@ -5,7 +5,7 @@ agent together with CLAUDE.md.
 
 ## Landing page and sidebar, added 2026-12-28. Owner's call, wins over every section
 
-- Name: Underlay. Mark: a clear sheet over a solid blue one.
+- Name: Truefolio. Mark: a clear sheet over a solid blue one.
 - `#home` is the landing page: slim top bar, one headline, two buttons, a framed
   preview, six feature tiles, links to comparisons. A tile's button opens that tool
   with the reader's own list, or with the example, unsaved. The logo always opens it, also
@@ -296,7 +296,7 @@ tab reads as a broken page, an empty one reads as an answer.
 
 ```
 +--------------------------------------------------+
-|  Underlay                                        |
+|  Truefolio                                        |
 |  See what you actually own.                      |
 |                                                  |
 |  [ input: holdings ]                             |

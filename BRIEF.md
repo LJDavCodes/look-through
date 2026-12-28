@@ -1,4 +1,4 @@
-# Underlay — project brief
+# Truefolio — project brief
 
 A browser-only tool that unwraps ETFs into the companies you actually own,
 then shows what those companies are. No server, no account, no data leaves
