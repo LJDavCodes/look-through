@@ -397,6 +397,43 @@ def main():
                   'a company without a 10-K shows a gap and no Active pill')
             pg.fill('#pk-q', 'costco')
             check('COST' in pg.inner_text('#pk-list'), 'picker search finds a company by name')
+            # Mixes: every figure is worked out again here from the data file
+            rj = json.loads((ROOT / 'data' / 'returns.json').read_text())
+            fe = json.loads((ROOT / 'data' / 'fees.json').read_text())['fees']
+            read = """() => [...document.querySelectorAll('.mix')].map(m => ({n: m.dataset.mix,
+                w: [...m.querySelectorAll('.parts li')].map(l => [l.querySelector('.tag').textContent, parseFloat(l.querySelector('b').textContent)]),
+                f: [...m.querySelectorAll('.facts dd')].map(d => d.firstChild.textContent.trim()), t: m.innerText}))"""
+            def agrees(m):
+                yr = [sum(w / 100 * rj['funds'][t]['r'][i] for t, w in m['w']) for i in range(10)]
+                g = 1
+                for v in yr: g *= 1 + v / 100
+                want = [(g ** 0.1 - 1) * 100, min(yr), max(yr)]
+                got = [float(x.strip('+%')) for x in m['f'][:3]]
+                fee = sum(w / 100 * fe[t][0] for t, w in m['w'])
+                return (sum(w for _, w in m['w']) == 100 and all(abs(a - b) < 0.051 for a, b in zip(want, got))
+                        and abs(fee - float(m['f'][4].strip('%'))) < 0.0006)
+            pg.click('#nav-mix'); pg.wait_for_selector('.mix')
+            ms = pg.evaluate(read)
+            check([m['n'] for m in ms] == ['40% stocks', '60% stocks', '80% stocks'] and all(map(agrees, ms)), 'three mixes add to 100% and match the return and fee files')
+            pg.click('[data-q="goal"][data-v="2"]'); pg.click('[data-q="drop"][data-v="15"]')
+            for x in ('Energy', 'Utilities', 'Health Care'): pg.click(f'[data-q="sec"][data-v="{x}"]')
+            ms = pg.evaluate(read)
+            check(ms[2]['n'] == '100% stocks' and all(map(agrees, ms)) and all(('Fell more than 15%' in m['t']) == (float(m['f'][1].strip('%')) < -15) for m in ms), 'the drop you accept marks the right mixes')
+            check(pg.is_disabled('[data-q="sec"][data-v="Materials"]') and len(ms[2]['w']) == 8, 'sectors stop at three and each one is in the mix')
+            pg.click('[data-q="fee"][data-v="0.05"]')
+            ms = pg.evaluate(read)
+            check(all(fe[t][0] <= 0.05 for m in ms for t, _ in m['w']) and all(map(agrees, ms)) and 'Energy' in pg.inner_text('#mx-out .flag'), 'a fee limit holds for every fund and names what it left out')
+            pg.fill('#mx-w-large', '1')
+            check('Set the total to 100%' in pg.inner_text('#mx-total') and pg.locator('.mix').count() == 3, 'your own mix waits for a total of 100%')
+            left = 100 - sum(float(v) for v in pg.evaluate("[...document.querySelectorAll('[data-w]')].map(x=>x.value)")) + 1
+            pg.fill('#mx-w-large', str(int(left)))
+            ms = pg.evaluate(read)
+            check(ms[-1]['n'] == 'Your own' and agrees(ms[-1]), 'your own mix joins the charts and matches the files')
+            txt = pg.inner_text('#view-mix').lower()
+            check('not advice' in txt and '2008' in txt and not re.search(r'ideal|recommend|best (mix|for you)|suits you', txt), 'the mixes page states its limits and picks no winner')
+            for x in ('large', 'mid', 'small', 'intl', 'em'): pg.click(f'[data-q="size"][data-v="{x}"]')
+            check('No stock fund' in pg.inner_text('#mx-out') or 'Include at least one' in pg.inner_text('#mx-out'), 'no stocks chosen says so')
+            pg.click('#nav-pick')
             pg.click('#view-pick [data-go="add"]')
             pg.wait_for_timeout(1500)
             check(pg.locator('#fd-table li').count() == 25, 'fund table lists by overlap')

@@ -65,6 +65,10 @@ good reading, no red, a gap notice above the numbers.
 `pipeline/build_logos.js` writes `data/logos.js` from a hand-checked list. Name
 matching alone gave several companies the wrong mark, so check each source.
 
+`pipeline/build_fees.py` also writes `data/returns.json` for the Mixes page: ten
+calendar years for the index funds in its hand-kept BLOCKS list. A fund with a
+missing year, or whose years do not compound to its printed average, is left out.
+
 `pipeline/build_fees.py` writes `data/fees.json`, one expense ratio per share class
 from SEC prospectus data. It drops a fee that disagrees with the filing's own
 dollar example. Never fill a missing fee by hand or from a fund's name.

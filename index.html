@@ -228,7 +228,7 @@
   .legal p{max-width:90ch;margin:0 0 0.5rem}
   .legal strong{color:var(--ink)}
 
-  body:not(.has-portfolio) .top nav{visibility:hidden}
+  body:not(.has-portfolio) :is(#nav-over,#nav-find,#nav-pick){display:none}
   .cta{flex:none;border:0;color:#fff;border-radius:999px;padding:12px 20px;background:var(--accent)}
   .cta:hover{background:var(--accent-up)}
   .donut{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
@@ -321,7 +321,6 @@
     .sectors>tbody>tr>td{width:auto}
     .sectors>tbody>tr>td:first-child{flex:1;min-width:0}
     .sectors>tbody>tr>td[data-label]::before{content:none}
-    body:not(.has-portfolio) .top nav{display:none}
     .top nav{order:3;flex:1 0 100%;overflow-x:auto}
     .nav{padding:8px 8px;white-space:nowrap}
     .cards.two{grid-template-columns:minmax(0,1fr)}
@@ -498,6 +497,53 @@
   #pk-sectors .key i.now{background:var(--bar-fill)}
   .key i.tick{width:2px;height:12px;border-radius:0;background:var(--ink)}
   #pk-title{scroll-margin-top:110px}
+  .lead-note{margin:8px 0 24px}
+  .asks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 32px;margin-top:16px}
+  .ask{border:0;margin:0;padding:0;min-width:0}
+  .ask legend,.ask label{padding:0;margin:0 0 8px;font-size:0.875rem;font-weight:600;color:var(--ink)}
+  .ask legend small{margin-left:8px;font-size:0.75rem;font-weight:400;color:var(--ink-soft)}
+  .ask .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+  .ask .chip{margin:0}
+  .ask .chip:disabled{opacity:.45;cursor:default}
+  .ask input{max-width:220px}
+  .lines{display:block;width:100%;height:auto;margin-top:16px}
+  .lines line,.yrs line{stroke:rgba(255,255,255,.1)}
+  .lines text,.yrs text{fill:var(--ink-soft);font-size:12px}
+  .lines polyline{fill:none;stroke-width:2.5;stroke-linejoin:round}
+  .lines circle{stroke:var(--panel);stroke-width:2}
+  .yrs{display:block;width:100%;height:auto;margin:16px 0}
+  .yrs text{text-anchor:middle}
+  .spans{list-style:none;margin:16px 0;padding:0}
+  .spans li{display:grid;grid-template-columns:8rem minmax(0,1fr) 13rem;gap:16px;align-items:center;padding:12px 0;border-top:1px solid var(--rule)}
+  .spans li>b{text-align:right;font-weight:500}
+  .s-name i,.mix h2 i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:8px}
+  .s-bar{position:relative;height:12px;border-radius:4px;background:var(--fill)}
+  .s-bar i{position:absolute;top:0;bottom:0;border-radius:4px}
+  .s-bar .tick,#mx-out .key .tick{width:2px;border-radius:0;background:var(--ink)}
+  .s-bar .tick{top:-4px;bottom:-4px}
+  .mixes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+  .mix{margin:0}
+  .how.years{margin:16px 0 24px}
+  .facts{margin:0}
+  .facts div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--rule)}
+  .facts dt{color:var(--ink-soft);font-size:0.875rem}
+  .facts dd{margin:0;font-weight:500;text-align:right}
+  .facts small{font-size:0.75rem;font-weight:400;color:var(--ink-soft)}
+  .parts{list-style:none;margin:16px 0 0;padding:16px 0 0;border-top:1px solid var(--edge)}
+  .parts li{display:grid;grid-template-columns:4.5rem minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0;font-size:0.875rem}
+  .parts .tag{justify-self:start}
+  .mx-rows>div{display:grid;grid-template-columns:12rem minmax(0,1fr) 7rem;gap:16px;align-items:center;padding:12px 0;border-top:1px solid var(--rule)}
+  .mx-rows label{margin:0;font-size:0.875rem;font-weight:500}
+  .mx-rows select{font:inherit;font-size:0.875rem;color:var(--ink);background:#182033;border:1px solid var(--edge);border-radius:8px;padding:8px 12px;max-width:260px}
+  .w-in{display:flex;align-items:center;gap:8px}
+  .w-in input{padding:8px 12px;text-align:right}
+  @media (max-width:600px){
+    .asks{grid-template-columns:minmax(0,1fr)}
+    .spans li{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+    .s-bar{grid-column:1/3;grid-row:2}
+    .mx-rows>div{grid-template-columns:minmax(0,1fr) 6rem;gap:8px}
+    .mx-rows label{grid-column:1/3}
+  }
   .picks .pn b{font-weight:500}
   .picks .you{text-align:right}
   .icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;margin-bottom:16px;color:var(--link);background:var(--accent-soft)}
@@ -552,6 +598,7 @@
       <button type="button" class="nav" id="nav-over">Overlap</button>
       <button type="button" class="nav" id="nav-find">Company lookup</button>
       <button type="button" class="nav" id="nav-pick">Explore</button>
+      <button type="button" class="nav" id="nav-mix">Mixes</button>
       <button type="button" class="nav" id="nav-how">How it works</button>
     </nav>
     <button type="button" class="cta" id="add-btn" aria-haspopup="dialog">Add your portfolio</button>
@@ -660,6 +707,29 @@ AAPL, 2200"></textarea>
       <details class="how"><summary>How is this calculated?</summary><p>Shared: for each company, the smaller of its weight in your portfolio and in the fund, added up. The sector named under a fund is the one it adds the most of, compared with your portfolio.</p><p>Funds that only hold other funds are left out. The order follows the button you pick and is not a recommendation.</p></details></section>
   </div>
 
+  <div id="view-mix" hidden>
+    <h1>Compare mixes</h1>
+    <p class="note lead-note">Answer the questions. See how three mixes of funds did over ten years. These are examples, not advice.</p>
+    <section class="panel" id="mx-ask"><h2>Your answers</h2><div class="asks">
+      <fieldset class="ask"><legend>What matters most?</legend><div class="chips"><button type="button" class="chip" data-q="goal" data-v="0" aria-pressed="false">Steadier years</button><button type="button" class="chip" data-q="goal" data-v="1" aria-pressed="true">A balance</button><button type="button" class="chip" data-q="goal" data-v="2" aria-pressed="false">More growth</button></div></fieldset>
+      <fieldset class="ask"><legend>When will you need the money?</legend><div class="chips"><button type="button" class="chip" data-q="yrs" data-v="1" aria-pressed="false">1 year</button><button type="button" class="chip" data-q="yrs" data-v="3" aria-pressed="false">3 years</button><button type="button" class="chip" data-q="yrs" data-v="5" aria-pressed="true">5 years</button><button type="button" class="chip" data-q="yrs" data-v="10" aria-pressed="false">10 years or more</button></div></fieldset>
+      <fieldset class="ask"><legend>Largest one-year drop you would accept</legend><div class="chips"><button type="button" class="chip" data-q="drop" data-v="5" aria-pressed="false">5%</button><button type="button" class="chip" data-q="drop" data-v="10" aria-pressed="false">10%</button><button type="button" class="chip" data-q="drop" data-v="15" aria-pressed="false">15%</button><button type="button" class="chip" data-q="drop" data-v="0" aria-pressed="true">Any</button></div></fieldset>
+      <fieldset class="ask"><legend>Highest yearly fee per fund</legend><div class="chips"><button type="button" class="chip" data-q="fee" data-v="0.05" aria-pressed="false">0.05%</button><button type="button" class="chip" data-q="fee" data-v="0.1" aria-pressed="false">0.10%</button><button type="button" class="chip" data-q="fee" data-v="9" aria-pressed="true">Any</button></div></fieldset>
+      <fieldset class="ask"><legend>Stocks to include</legend><div class="chips"><button type="button" class="chip" data-q="size" data-v="large" aria-pressed="true">US large</button><button type="button" class="chip" data-q="size" data-v="mid" aria-pressed="true">US mid</button><button type="button" class="chip" data-q="size" data-v="small" aria-pressed="true">US small</button><button type="button" class="chip" data-q="size" data-v="intl" aria-pressed="true">International</button><button type="button" class="chip" data-q="size" data-v="em" aria-pressed="true">Emerging markets</button></div></fieldset>
+      <fieldset class="ask"><legend>Bonds to include</legend><div class="chips"><button type="button" class="chip" data-q="bond" data-v="bond" aria-pressed="true">Whole market</button><button type="button" class="chip" data-q="bond" data-v="short" aria-pressed="false">Short-term</button></div></fieldset>
+      <fieldset class="ask"><legend>Sectors you like<small>up to 3</small></legend><div class="chips"><button type="button" class="chip" data-q="sec" data-v="Information Technology" aria-pressed="false">Information Technology</button><button type="button" class="chip" data-q="sec" data-v="Health Care" aria-pressed="false">Health Care</button><button type="button" class="chip" data-q="sec" data-v="Financials" aria-pressed="false">Financials</button><button type="button" class="chip" data-q="sec" data-v="Industrials" aria-pressed="false">Industrials</button><button type="button" class="chip" data-q="sec" data-v="Consumer Discretionary" aria-pressed="false">Consumer Discretionary</button><button type="button" class="chip" data-q="sec" data-v="Consumer Staples" aria-pressed="false">Consumer Staples</button><button type="button" class="chip" data-q="sec" data-v="Energy" aria-pressed="false">Energy</button><button type="button" class="chip" data-q="sec" data-v="Utilities" aria-pressed="false">Utilities</button><button type="button" class="chip" data-q="sec" data-v="Materials" aria-pressed="false">Materials</button><button type="button" class="chip" data-q="sec" data-v="Real Estate" aria-pressed="false">Real Estate</button></div></fieldset>
+      <div class="ask"><label for="mx-amt">Starting amount</label><input type="text" id="mx-amt" inputmode="decimal" placeholder="10000"></div>
+    </div></section>
+    <div id="mx-out" aria-live="polite"></div>
+    <section class="panel" id="mx-own" hidden><h2>Build your own</h2><p class="note" id="mx-total"></p><div id="mx-rows" class="mx-rows"></div></section>
+    <details class="how"><summary>How is this calculated?</summary>
+      <p>Returns: each fund's calendar-year returns, from the bar chart in its SEC prospectus. They include the fund's fee and reinvested dividends, before tax. Each mix goes back to its starting weights every January.</p>
+      <p>Mixes: your first answer picks three stock shares. Steadier shows 20, 40 and 60%. Balance shows 40, 60 and 80%. Growth shows 60, 80 and 100%. Bonds fill the rest.</p>
+      <p>Stock split: US large 55, US mid 10, US small 10, international 17, emerging 8, scaled to the ones you include. Sectors you like share a tenth of the stock part. These splits are fixed examples, the same for everyone.</p>
+      <p>Funds: a hand-kept list of index funds with a full ten-year record. The page starts with the lowest fee in each group. Communication Services has no fund on the list, because its fund started in 2018.</p>
+      <p>Ten years is a short record. It leaves out 2008, and the drops inside a year were deeper than the yearly figures. Past returns do not tell you what comes next.</p></details>
+  </div>
+
   <div id="view-how" hidden>
     <h1>How it works</h1>
     <div class="cards three">
@@ -688,7 +758,7 @@ AAPL, 2200"></textarea>
     </div>
     <nav aria-label="Footer">
       <h2>Pages</h2>
-      <a href="#dashboard">Dashboard</a><a href="#overlap">Overlap</a><a href="#finder">Company lookup</a><a href="#stocks">Explore stocks</a><a href="#add">Explore funds</a><a href="#how">How it works</a>
+      <a href="#dashboard">Dashboard</a><a href="#overlap">Overlap</a><a href="#finder">Company lookup</a><a href="#stocks">Explore stocks</a><a href="#add">Explore funds</a><a href="#mixes">Mixes</a><a href="#how">How it works</a>
     </nav>
     <div>
       <h2>Sources</h2>
@@ -1387,7 +1457,7 @@ AAPL, 2200"></textarea>
   var EMPTY_INTRO =
     '<div class="home-hero"><div><h1>See what you actually own.</h1>'+
     '<p>Add your portfolio to see the companies inside your funds.</p>'+
-    '<div class="actions"><button type="button" class="ghost" data-example>See an example</button></div>'+
+    '<div class="actions"><button type="button" class="ghost" data-example>See an example</button><button type="button" class="ghost" data-mixes>Compare example mixes</button></div>'+
     '<p class="note">Free. No account.</p></div>'+
     '<figure class="diagram"><svg viewBox="0 0 420 260" role="img" aria-label="VOO and QQQ both hold NVIDIA, Apple and Microsoft">'+
       '<g fill="none" stroke="#588CDA" stroke-opacity=".6" stroke-width="1.5">'+
@@ -3027,6 +3097,7 @@ AAPL, 2200"></textarea>
       (list.length>shown?'<div class="actions"><button type="button" class="ghost" data-more>Show more</button></div>':'');
   }
   function refreshTools(){
+    if(view==='mix'){ drawMix(); return; }
     if(!lastRes || (view!=='find' && view!=='pick' && view!=='add')) return;
     var gap = lastRes.coverage.N<lastRes.coverage.M
       ? '<p class="flag">Only '+lastRes.coverage.N+' of '+lastRes.coverage.M+' funds were read. These results leave the others out.</p>' : '';
@@ -3100,10 +3171,167 @@ AAPL, 2200"></textarea>
     $('pk-title').scrollIntoView({block:'start'});
   });
 
-  var PAGES={dash:'#dashboard', over:'#overlap', find:'#finder', pick:'#stocks', add:'#add', how:'#how'};
+  /* ---------- Compare mixes ----------
+     data/returns.json: ten calendar years for a hand-kept list of index funds. The
+     answers set filters and three fixed stock shares. Nothing is ranked or chosen. */
+  var past=null, pastState='', ans={goal:'1', yrs:'5', drop:'0', fee:'9', size:['large','mid','small','intl','em'], bond:'bond', sec:[]},
+      mixPick={}, own=null, ownFor='';
+  var BLOCK={large:'US large', mid:'US mid', small:'US small', intl:'International', em:'Emerging markets', bond:'Bonds', short:'Short-term bonds'},
+      SPLIT={large:55, mid:10, small:10, intl:17, em:8}, SHARES=[[20,40,60],[40,60,80],[60,80,100]];
+  function loadPast(){
+    if(past || pastState==='loading') return;
+    pastState='loading';
+    fetch('data/returns.json').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(j){ past=j; pastState=''; drawMix(); }, function(){ pastState=''; $('mx-out').innerHTML='<p class="flag">The return data did not load. Open the page again to retry.</p>'; });
+  }
+  /* funds of one block under the fee limit, lowest fee first */
+  function blockFunds(b){
+    return Object.keys(past.funds).filter(function(t){ var f=feeOf(t); return past.funds[t].b===b && (ans.fee==='9' || (f && f.p<=+ans.fee)); })
+      .sort(function(x,y){ var a=feeOf(x), c=feeOf(y); return (a?a.p:99)-(c?c.p:99) || (x<y?-1:1); });
+  }
+  /* whole percents that add up to total */
+  function whole(parts, total){
+    var sum=parts.reduce(function(a,x){return a+x[1];},0)||1, left=total;
+    var out=parts.map(function(x){ var v=x[1]/sum*total, w=Math.floor(v+1e-9); left-=w; return {b:x[0], w:w, r:v-w}; });
+    out.slice().sort(function(a,b){return b.r-a.r;}).slice(0,Math.round(left)).forEach(function(x){ x.w++; });
+    return out.map(function(x){ return [x.b, x.w]; });
+  }
+  function mixWeights(stock, blocks, secs){
+    var core=blocks.map(function(b){ return [b, SPLIT[b]]; }), tilt=secs.length ? (core.length ? stock/10 : stock) : 0, sum=core.reduce(function(a,x){return a+x[1];},0)||1;
+    var parts=core.map(function(x){ return [x[0], x[1]/sum*(stock-tilt)]; }).concat(secs.map(function(n){ return [n, tilt/secs.length]; }));
+    return (parts.length ? whole(parts, stock) : []).concat([[ans.bond, 100-stock]]).filter(function(x){return x[1]>0;});
+  }
+  function mixStats(w, amt){
+    var n=past.years.length, yr=[], grow=[amt], i, fee=0, known=true;
+    for(i=0;i<n;i++){
+      yr.push(w.reduce(function(a,x){ return a+x[1]/100*past.funds[mixPick[x[0]]].r[i]; },0));
+      grow.push(grow[i]*(1+yr[i]/100));
+    }
+    w.forEach(function(x){ var f=feeOf(mixPick[x[0]]); if(f) fee+=x[1]/100*f.p; else known=false; });
+    var span=+ans.yrs, ends=[]; for(i=0;i+span<=n;i++) ends.push(amt*grow[i+span]/grow[i]);
+    var worst=yr.indexOf(Math.min.apply(null,yr)), best=yr.indexOf(Math.max.apply(null,yr));
+    return {yr:yr, grow:grow, avg:(Math.pow(grow[n]/amt,1/n)-1)*100, worst:worst, best:best, down:yr.filter(function(v){return v<0;}).length,
+      fee:known?fee:null, lo:Math.min.apply(null,ends), hi:Math.max.apply(null,ends), runs:ends.length};
+  }
+  function rixFund(t){
+    if(rix.funds[t]) return rix.funds[t];
+    var k=Object.keys(rix.funds).filter(function(x){return rix.funds[x].a.indexOf(t)>-1;})[0];
+    return k && rix.funds[k];
+  }
+  /* the companies inside a mix, from the same filings as every other page */
+  function mixInside(w){
+    if(!rix) return null;
+    var c={}, sec={}, i, n=0, top=-1;
+    w.forEach(function(x){
+      if(x[0]==='bond' || x[0]==='short') return;
+      var f=rixFund(mixPick[x[0]]); if(!f) return;
+      for(i=0;i<f.w.length;i+=2) c[f.w[i]]=(c[f.w[i]]||0)+f.w[i+1]*x[1]/100;
+    });
+    Object.keys(c).forEach(function(k){ n++; if(top<0 || c[k]>c[top]) top=k; var s=rix.co[k][2]; if(s) sec[s]=(sec[s]||0)+c[k]; });
+    var s=Object.keys(sec).sort(function(a,b){return sec[b]-sec[a];})[0];
+    return n ? {n:n, top:rix.co[top][0], topPct:c[top], sec:s, secPct:sec[s]} : null;
+  }
+  function yearBars(yr, color, mx){
+    var h=52, bw=22, out='';
+    yr.forEach(function(v,i){
+      var x=i*32+5, len=Math.max(1,Math.abs(v)/mx*h);
+      out+='<rect x="'+x+'" y="'+(v<0?h+8:h+8-len).toFixed(1)+'" width="'+bw+'" height="'+len.toFixed(1)+'" rx="2" fill="'+(v<0?GREY:color)+'"><title>'+past.years[i]+': '+signed(v)+'</title></rect>'+
+        '<text x="'+(x+bw/2)+'" y="128">'+String(past.years[i]).slice(2)+'</text>';
+    });
+    return '<svg class="yrs" viewBox="0 0 320 132" role="img" aria-label="Return in each year, '+past.years[0]+' to '+past.years[past.years.length-1]+'">'+
+      '<line x1="0" x2="320" y1="'+(h+8)+'" y2="'+(h+8)+'"/>'+out+'</svg>';
+  }
+  function growthLines(list, amt){
+    var W=(typeof window!=='undefined' && window.innerWidth<600)?340:960, H=W<600?240:300, L=W<600?56:64, R=20, B=28, all=[], n=past.years.length; list.forEach(function(m){ all=all.concat(m.s.grow); });
+    var lo=Math.min.apply(null,all), hi=Math.max.apply(null,all), step=Math.pow(10,Math.floor(Math.log(hi-lo)/Math.LN10));
+    if((hi-lo)/step<3) step/=2; if((hi-lo)/step>6) step*=2;
+    lo=Math.floor(lo/step)*step; hi=Math.ceil(hi/step)*step;
+    var X=function(i){return L+i/n*(W-L-R);}, Y=function(v){return 10+(hi-v)/(hi-lo)*(H-B-10);}, g='', v, i;
+    for(v=lo; v<=hi+step/2; v+=step) g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(L-10)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+money(v)+'</text>';
+    for(i=0;i<=n;i+=(n>5?2:1)) g+='<text x="'+X(i)+'" y="'+(H-4)+'" text-anchor="middle">'+(i?past.years[i-1]:'Start')+'</text>';
+    return '<svg class="lines" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Value of '+money(amt)+' in each mix, by year">'+g+
+      list.map(function(m){
+        return '<polyline stroke="'+m.c+'" points="'+m.s.grow.map(function(v,i){return X(i).toFixed(1)+','+Y(v).toFixed(1);}).join(' ')+'"/>'+
+          m.s.grow.map(function(v,i){ return '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="4" fill="'+m.c+'"><title>'+esc(m.n)+', '+(i?'end of '+past.years[i-1]:'start')+': '+money(v)+'</title></circle>'; }).join('');
+      }).join('')+'</svg>';
+  }
+  function drawMix(){
+    if(!past){ if(pastState!=='loading') $('mx-out').innerHTML='<p class="note">Loading returns.</p>'; loadPast(); return; }
+    if(!feeData && feeState!=='failed'){ var prev=feeState==='loading'?feeWait:null; loadFees(function(){ if(prev) prev(); if(view==='mix') drawMix(); }); return; }
+    if(!rix) loadRix();
+    var typed=num($('mx-amt').value), amt=typed>0?typed:10000, gone=[], y0=past.years[0], y1=past.years[past.years.length-1];
+    var ok=function(b){ var l=blockFunds(b); if(!l.length){ gone.push(BLOCK[b]||b); return false; } if(l.indexOf(mixPick[b])<0) mixPick[b]=l[0]; return true; };
+    var blocks=ans.size.filter(ok), secs=ans.sec.filter(ok); ok(ans.bond);
+    var used=blocks.concat(secs,[ans.bond]);
+    $('mx-own').hidden=!(blocks.length+secs.length);
+    if(!(blocks.length+secs.length)){ $('mx-out').innerHTML='<p class="flag">'+(gone.length?'No stock fund on the list fits this fee limit.':'Include at least one kind of stock or one sector.')+'</p>'; return; }
+    if(ownFor!==used.join()){ own=null; ownFor=used.join(); }
+    var list=SHARES[+ans.goal].map(function(st,i){ return {n:st+'% stocks', w:mixWeights(st, blocks, secs), c:HUES[i]}; });
+    var start={}; list[1].w.forEach(function(x){ start[x[0]]=x[1]; });
+    var mine=used.map(function(b){ return [b, own ? own[b]||0 : start[b]||0]; }), total=mine.reduce(function(a,x){return a+x[1];},0);
+    if(own && Math.abs(total-100)<0.01) list.push({n:'Your own', w:mine.filter(function(x){return x[1]>0;}), c:HUES[3]});
+    list.forEach(function(m){ m.s=mixStats(m.w, amt); m.in=mixInside(m.w); });
+    var mx=list.reduce(function(a,m){ return Math.max(a, m.s.yr[m.s.best], -m.s.yr[m.s.worst]); },0), top=list.reduce(function(a,m){return Math.max(a,m.s.hi);},0), span=+ans.yrs, limit=+ans.drop;
+    $('mx-out').innerHTML=(gone.length?'<p class="flag">'+esc(gone.join(', '))+' left out. No fund on the list fits this fee limit. The other stocks take the weight.</p>':'')+
+      '<section class="panel"><h2>'+money(amt)+' from '+y0+' to '+y1+'</h2><p class="note">What each mix did. In 2022 stocks and bonds fell together. The record leaves out 2008, and past returns do not tell you what comes next.</p>'+
+      '<div class="key">'+list.map(function(m){ return '<span><i style="background:'+m.c+'"></i>'+esc(m.n)+' <b class="fig">'+money(m.s.grow[m.s.grow.length-1])+'</b></span>'; }).join('')+'</div>'+growthLines(list, amt)+'</section>'+
+      '<section class="panel"><h2>'+(span===10?'After 10 years':'After '+span+' year'+(span===1?'':'s')+', by starting year')+'</h2><p class="note">'+
+      (span===10?'The record holds one ten-year stretch, so each mix has one result.':list[0].s.runs+' starting years. Each bar runs from the lowest result to the highest.')+'</p>'+
+      '<ul class="spans">'+list.map(function(m){
+        return '<li><span class="s-name"><i style="background:'+m.c+'"></i>'+esc(m.n)+'</span><span class="s-bar"><i style="left:'+(span===10?0:m.s.lo/top*100)+'%;width:'+(span===10?m.s.hi/top*100:Math.max(0.6,(m.s.hi-m.s.lo)/top*100))+'%;background:'+m.c+'"></i><i class="tick" style="left:'+amt/top*100+'%"></i></span>'+
+          '<b class="fig">'+(span===10?money(m.s.hi):money(m.s.lo)+' to '+money(m.s.hi))+'</b></li>'; }).join('')+'</ul><div class="key"><span><i class="tick"></i>Starting amount</span></div></section>'+
+      '<div class="mixes">'+list.map(function(m){
+        var s=m.s, over=limit && -s.yr[s.worst]>limit;
+        return '<section class="panel mix" data-mix="'+esc(m.n)+'"><h2><i style="background:'+m.c+'"></i>'+esc(m.n)+'</h2>'+
+          '<p>'+(limit?'<span class="pill '+(over?'amber':'plain')+'">'+(over?'Fell more than '+limit+'% in a year':'Stayed within '+limit+'%')+'</span>':'')+'</p>'+
+          yearBars(s.yr, m.c, mx)+
+          '<dl class="facts">'+[['Average a year',signed(s.avg)],['Worst year',signed(s.yr[s.worst])+' <small>'+past.years[s.worst]+'</small>'],['Best year',signed(s.yr[s.best])+' <small>'+past.years[s.best]+'</small>'],
+            ['Years down',s.down+' of '+s.yr.length],['Yearly fee',s.fee===null?'No data':feePct(Math.round(s.fee*1000)/1000)+' <small>'+money(amt*s.fee/100)+'</small>']]
+            .concat(m.in?[['Companies',m.in.n.toLocaleString('en-US')],['Largest company',esc(m.in.top)+' <small>'+pct(m.in.topPct,1)+'</small>'],['Largest sector',esc(shortSector(m.in.sec))+' <small>'+pct(m.in.secPct,0)+'</small>']]:[])
+            .map(function(x){ return '<div><dt>'+x[0]+'</dt><dd class="fig">'+x[1]+'</dd></div>'; }).join('')+'</dl>'+
+          '<ul class="parts">'+m.w.map(function(x){ return '<li><span class="tag">'+esc(mixPick[x[0]])+'</span> <span>'+esc(BLOCK[x[0]]||x[0])+'</span><b class="fig">'+x[1]+'%</b></li>'; }).join('')+'</ul></section>';
+      }).join('')+'</div>'+
+      '<details class="how years"><summary>Every year as a table</summary><div class="scroll"><table><thead><tr><th scope="col">Year</th>'+list.map(function(m){return '<th scope="col" class="num">'+esc(m.n)+'</th>';}).join('')+'</tr></thead><tbody>'+
+      past.years.map(function(y,i){ return '<tr><td>'+y+'</td>'+list.map(function(m){return '<td class="num fig">'+signed(m.s.yr[i])+'</td>';}).join('')+'</tr>'; }).join('')+'</tbody></table></div></details>';
+    $('mx-total').textContent=own ? (Math.abs(total-100)<0.01 ? 'Total 100%. Your mix is in the charts above.' : 'Total '+pct(total,0)+'. Set the total to 100% to see your mix.') : 'Change a weight to add your own mix to the charts. Pick any fund in a group.';
+    var rows=$('mx-rows');
+    if(rows.contains && rows.contains(document.activeElement) && document.activeElement.type==='text') return;   // never rewrite a box while you type in it
+    rows.innerHTML=mine.map(function(x){
+      return '<div><label for="mx-w-'+esc(key1(x[0]))+'">'+esc(BLOCK[x[0]]||x[0])+'</label><select data-fund="'+esc(x[0])+'" aria-label="Fund for '+esc(BLOCK[x[0]]||x[0])+'">'+blockFunds(x[0]).map(function(t){
+          var f=feeOf(t); return '<option value="'+esc(t)+'"'+(t===mixPick[x[0]]?' selected':'')+'>'+esc(t)+(f?' \u00b7 '+feePct(f.p)+' fee':'')+'</option>'; }).join('')+'</select>'+
+        '<span class="w-in"><input type="text" inputmode="decimal" id="mx-w-'+esc(key1(x[0]))+'" data-w="'+esc(x[0])+'" value="'+x[1]+'">%</span></div>';
+    }).join('');
+  }
+  function key1(b){ return b.replace(/[^A-Za-z]/g,''); }
+  $('mx-ask').addEventListener('click', function(ev){
+    var b=ev.target.closest('[data-q]'); if(!b) return;
+    var k=b.getAttribute('data-q'), v=b.getAttribute('data-v'), a=ans[k];
+    if(Array.isArray(a)){
+      if(a.indexOf(v)>-1) ans[k]=a.filter(function(x){return x!==v;});
+      else if(k!=='sec' || a.length<3) ans[k]=a.concat(v);
+      if(k==='size') ans.size=Object.keys(SPLIT).filter(function(x){return ans.size.indexOf(x)>-1;});
+    } else ans[k]=v;
+    Array.prototype.forEach.call($('mx-ask').querySelectorAll('[data-q="'+k+'"]'), function(x){
+      var on=Array.isArray(ans[k]) ? ans[k].indexOf(x.getAttribute('data-v'))>-1 : ans[k]===x.getAttribute('data-v');
+      x.setAttribute('aria-pressed', String(on));
+      if(k==='sec') x.disabled=!on && ans.sec.length>2;
+    });
+    drawMix();
+  });
+  $('mx-amt').addEventListener('input', drawMix);
+  $('mx-rows').addEventListener('input', function(ev){
+    var t=ev.target; if(!t.hasAttribute('data-w')) return;
+    own={}; Array.prototype.forEach.call($('mx-rows').querySelectorAll('[data-w]'), function(x){ own[x.getAttribute('data-w')]=Math.max(0,num(x.value)||0); });
+    drawMix();
+  });
+  $('mx-rows').addEventListener('change', function(ev){
+    var b=ev.target.getAttribute('data-fund'); if(b){ mixPick[b]=ev.target.value; drawMix(); }
+  });
+
+  var PAGES={mix:'#mixes', dash:'#dashboard', over:'#overlap', find:'#finder', pick:'#stocks', add:'#add', how:'#how'};
   function go(v){
     view=v;
-    ['dash','over','find','pick','add','how'].forEach(function(k){
+    ['dash','over','find','pick','add','mix','how'].forEach(function(k){
       var el=document.getElementById('view-'+k), nav=document.getElementById('nav-'+k);
       if(el) el.hidden = k!==v;
       if(nav && nav.setAttribute){
@@ -3135,6 +3363,7 @@ AAPL, 2200"></textarea>
   document.getElementById('nav-over').addEventListener('click', function(){ show('over'); });
   document.getElementById('nav-find').addEventListener('click', function(){ show('find'); });
   document.getElementById('nav-pick').addEventListener('click', function(){ show('pick'); });
+  document.getElementById('nav-mix').addEventListener('click', function(){ show('mix'); });
   document.getElementById('nav-how').addEventListener('click', function(){ show('how'); });
   document.getElementById('clear').addEventListener('click', function(){
     picked=[]; fundFiles={}; fileNames=[]; overrides={};
@@ -3147,6 +3376,7 @@ AAPL, 2200"></textarea>
     var el=ev.target.closest && ev.target.closest('button');
     if(!el) return;
     if(el.hasAttribute('data-add')){ openDrawer(); return; }
+    if(el.hasAttribute('data-mixes')){ show('mix'); return; }
     if(el.hasAttribute('data-example')){ document.getElementById('demo').click(); return; }
     if(el.hasAttribute('data-gaps')){
       keepScroll = view!=='dash';   // the address change must not jump back to the top
