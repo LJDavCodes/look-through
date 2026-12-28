@@ -8,7 +8,8 @@
 Written separately from the generator on purpose. It never runs the page's
 script. It groups rows into companies its own way, from the raw filing rows: the
 same legal ID (LEI); the same ticker, unless the IDs or the names say otherwise;
-or a pair on the hand-kept share-class list. It then
+a pair on the hand-kept share-class list; or one whole legal
+name, unless two tickers carry it. It then
 reads the numbers a visitor sees in the HTML and compares them.
 """
 import glob, html, json, random, re, sys
@@ -32,6 +33,13 @@ NO_ID = {'HDFCB': '335800ZQ6I4E2JXENC50', 'HDB': '335800ZQ6I4E2JXENC50', 'AMRX':
 
 def norm(n):
     return ''.join(w for w in re.split(r'[^A-Z0-9]+', re.sub(r"[&.']", '', (n or '').upper())) if w and w not in STOP or w == 'NEW')
+# Looked up by hand: other filings give this whole name together with this legal ID.
+NAMED = {'TOHOCOLTD': '3H185', 'FUJICORP': 'BSX66', 'NIBHOLDINGSLTD': 'MJC07', 'VUSIONSA': '9M549', 'HEIWAHOLDINGSINC': 'U7W19'}
+def whole(n):
+    n = re.sub(r"[&.']", '', (n or '').upper())
+    for a, b in (('CORPORATION', 'CORP'), ('LIMITED', 'LTD'), ('COMPANY', 'CO'), ('INCORPORATED', 'INC'), ('THE', ''), ('AND', '')):
+        n = re.sub(rf'(?<![A-Z0-9]){a}(?![A-Z0-9])', b, n)
+    return re.sub(r'[^A-Z0-9]', '', n)
 def tick(t):
     return re.sub(r' U[SW]$', '', (t or '').strip().upper())
 def load(t):
@@ -41,12 +49,12 @@ def load(t):
 
 def companies(files):
     """Union rows across both funds into companies. Returns {id: [weight per fund]}, row to id, child weight."""
-    parent = {}
+    parent, full = {}, {}
     def find(x):
         parent.setdefault(x, x)
         while parent[x] != x: parent[x] = parent[parent[x]]; x = parent[x]
         return x
-    rows, info, child = [], [], [0, 0]
+    rows, info, child, spelled = [], [], [0, 0], {}
     for i, j in enumerate(files):
         for n, h in enumerate(j['holdings']):
             w, t, name, lei = h.get('pct_value') or 0, tick(h.get('ticker')), h.get('name') or '', ONE_ID.get(h.get('lei'), h.get('lei')) or NO_ID.get(tick(h.get('ticker')))
@@ -54,8 +62,7 @@ def companies(files):
                 child[i] += w; continue
             me = ('row', i, n); find(me)
             if lei: parent[find(me)] = find(('lei', lei))
-            if not t: parent[find(me)] = find(('name', name.strip().upper()))
-            rows.append((me, i, w, t, name)); info.append((me, t, norm(name), lei))
+            rows.append((me, i, w, t, name)); info.append((me, t, norm(name), lei)); full[me] = name
     for key in (1, 2):                                   # by ticker, then by the published list of share-class pairs
         groups = {}
         for x in info:
@@ -67,6 +74,15 @@ def companies(files):
                     clash = g[a][3] and g[b][3] and g[a][3] != g[b][3]
                     # one ticker, two names: a rename when neither row has an ID, else a reused ticker
                     if key == 2 or (g[a][2] == g[b][2] if clash else same or not (g[a][3] or g[b][3]) or 'NEWCO' in g[a][2] + g[b][2] or 'NEWISSUER' in g[a][2] + g[b][2]): parent[find(g[a][0])] = find(g[b][0])
+    # One whole legal name is one company, unless two different tickers carry it.
+    for me, t, _, lei in info:
+        spelled.setdefault(whole(full[me]), []).append((me, lei, t))
+    for g in spelled.values():
+        if len({t for _, _, t in g if t and not re.fullmatch(r'\d{6,}[A-Z]+', t)}) > 1: g = [x for x in g if not x[1] and not x[2]]
+        for x in g[1:]: parent[find(x[0])] = find(g[0][0])
+    for name, tail in NAMED.items():
+        g = [m for m, lei, t in spelled.get(name, []) if not lei and not t] + [m for m, _, _, lei in info if lei and lei.endswith(tail)]
+        for m in g[1:]: parent[find(m)] = find(g[0])
     out, seen = {}, {}
     for me, i, w, t, name in rows:
         k = find(me); out.setdefault(k, [0, 0]); out[k][i] += w

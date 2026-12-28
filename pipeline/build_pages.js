@@ -20,8 +20,8 @@
    Smaller gaps (dates, cash, a sliver in other funds) are printed on the page.
 
    Rows with no legal ID and no ticker. Some filings give only a name, 7% of IEFA
-   among them, and the tool then cannot tell that the company is one the other
-   fund holds. Where the same name sits unmatched on both sides, the pair is left
+   among them. The tool matches those on the whole legal name, and leaves them
+   apart when the name differs or fits two companies. Where the same name sits unmatched on both sides, the pair is left
    out if the overlap could be off by LOOSE_MAX points. Below that, the page says
    how many and how much. */
 const fs = require('fs');
@@ -29,7 +29,7 @@ const path = require('path');
 const {ROOT, read, LT} = require('./engine.js');
 
 const SITE = 'https://ljdavcodes.github.io/look-through/';
-const TARGET = 80, MIN = 60, MAX = 100;
+const TARGET = 82, MIN = 60, MAX = 100;
 const TWIN = 90;      // two funds this alike would give near-copies of every page
 const PER_FUND = 20;  // so the largest fund does not fill the list
 const LOW = 1, LOW_MAX = 6;   // pages under 1% overlap all give one answer, so only the largest few are kept
@@ -258,7 +258,7 @@ function page(p, i) {
 <div class="two">${list(A)}${list(B)}</div>
 <section class="panel"><h2>Put in your own amounts</h2><p>The tool opens with ${A} and ${B} at $5,000 each. Change the amounts or add more funds.</p><p><a class="cta" href="../${load}">Open ${A} and ${B} in the tool</a></p></section>
 <section class="panel"><h2>Filing details</h2><ul class="src">${[a, b].map(source).join('')}</ul>
-<h3>How the overlap is measured</h3><p>For each company, take the smaller of its two weights, then add them up. Weights are measured against each fund's company stock. Companies are matched by the legal ID in the filing, then by ticker. Share classes of one company count as one where the ID shows it. The shares in the tables are of the whole fund, as filed.</p>
+<h3>How the overlap is measured</h3><p>For each company, take the smaller of its two weights, then add them up. Weights are measured against each fund's company stock. Companies are matched by the legal ID in the filing, then by ticker, then by full legal name. Share classes of one company count as one where the ID shows it. The shares in the tables are of the whole fund, as filed.</p>
 <p>Source: SEC Form N-PORT. A fund reports its holdings some weeks after the date they describe, so both funds may hold something different today.</p></section>
 ${near.length ? `<section class="panel"><h2>More with ${A} or ${B}</h2><ul class="more">${near.map(link).join('')}</ul></section>` : ''}`;
   return shell({file:p.file, load, body,

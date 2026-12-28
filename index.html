@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Look-Through: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-N+eW2BqCmo/GQOPtjcrpJMU10jrENEiuiUmdChIJqPg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-dnxNj9hZS4bm8b5A9FbWJ2+rFQLCtz9LgvX8jK2Xnec='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
 <meta property="og:title" content="Look-Through: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
@@ -761,7 +761,7 @@ AAPL, 2200"></textarea>
       <h2>Questions</h2>
       <details><summary>Why is my fund missing?</summary><p>It has no filing in the data. Add the issuer's holdings file.</p></details>
       <details><summary>Gold and commodity funds?</summary><p>No company stock. They count as non-equity, from a hand-kept list.</p></details>
-      <details><summary>How are companies matched?</summary><p>By the legal ID (LEI) in each SEC filing. Rows without one use the ticker. Uploaded files use the ticker.</p></details>
+      <details><summary>How are companies matched?</summary><p>By the legal ID (LEI) in each SEC filing. Rows without one use the ticker, then the full legal name. Uploaded files use the ticker.</p></details>
       <details><summary>Official GICS sectors?</summary><p>No. SEC industry codes plus hand corrections.</p></details>
       <details><summary>How old are the figures?</summary><p>Weeks to months. Each fund shows its date.</p></details>
     </section>
@@ -1071,11 +1071,23 @@ AAPL, 2200"></textarea>
     if(Math.min(a.length,b.length)<5) return !!a && a===b;
     return a.slice(0,5)===b.slice(0,5);
   }
+  /* The whole name with spelling evened out: "CO., LTD." is "Co Ltd". The legal form
+     stays, since Siemens Ltd is not Siemens AG. pipeline/build_companies.py has the
+     same function (full_name). */
+  var FORMS={CORPORATION:'CORP', LIMITED:'LTD', COMPANY:'CO', INCORPORATED:'INC'};
+  function fullName(n){
+    return String(n||'').toUpperCase().replace(/[&.']/g,'').split(/[^A-Z0-9]+/)
+      .filter(function(w){return w && w!=='THE' && w!=='AND';}).map(function(w){return has(FORMS,w)?FORMS[w]:w;}).join('');
+  }
   function companyKey(ticker, name, lei){
     // some filings add the US exchange code: "AMZN US" is AMZN
     var t=String(ticker||'').trim().toUpperCase().replace(/ U[SW]$/,'');
     if(lei && has(SAME.ids,lei) && (!t || has(SAME.split,t))) return SAME.ids[lei];
-    if(!t) return String(name||'UNLISTED').toUpperCase();
+    if(!t){
+      // no legal ID and no ticker: the full name, where the filings tie it to one company
+      var full=lei ? '' : fullName(name);
+      return full && SAME.names && has(SAME.names,full) ? SAME.names[full] : String(name||'UNLISTED').toUpperCase();
+    }
     if(has(SAME.split,t) && name){
       var k=nameKey(name), hit=SAME.split[t].filter(function(p){return p[2] ? k===p[0] : sameName(k,p[0]);})[0];
       if(hit) return hit[1];
@@ -3520,7 +3532,7 @@ AAPL, 2200"></textarea>
   // seriesOf and the two counts are exported so scripts/served.py can check
   // share-class resolution against the real data. They are read as functions,
   // not values, because the index loads asynchronously after the page does.
-  window.__LT__ = {parseCSV:parseCSV, num:num, findHeader:findHeader, fromPipeline:fromPipeline,
+  window.__LT__ = {parseCSV:parseCSV, num:num, companyKey:companyKey, findHeader:findHeader, fromPipeline:fromPipeline,
                    pairs:pairs,   // pipeline/build_pages.js
                    readFund:readFund, readPortfolio:readPortfolio, amount:amount, lookThrough:lookThrough,
                    seriesOf:seriesOf,

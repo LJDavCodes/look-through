@@ -304,6 +304,28 @@ res.overlaps.slice(0, 6).forEach(c => {
 console.log('');
 console.log(`top5 ${res.top5.toFixed(2)}%   HHI ${Math.round(res.hhi)}   leakage files ${res.leakage.length}`);
 console.log('');
+/* rows with neither legal ID nor ticker: one company under two spellings, and
+   companies with nearly the same name that must stay apart */
+{
+  const {read, LT} = require('../pipeline/engine.js');
+  const k = n => LT.companyKey(null, n, null);
+  const same = [['KYOCERA CORPORATION', 'Kyocera Corp'], ['Otsuka Holdings Co., Ltd.', 'Otsuka Holdings Co Ltd'],
+    ['BRAMBLES LIMITED', 'Brambles Ltd'], ['COLES GROUP LIMITED', 'Coles Group Ltd']];
+  const apart = [['Otsuka Corp', 'Otsuka Holdings Co Ltd'], ['SoftBank Corp', 'SoftBank Group Corp'], ['Siemens AG', 'Siemens Ltd'],
+    ['Heineken NV', 'Heineken Holding NV'], ['Toho Co Ltd', 'Toho Holdings Co Ltd'], ['Nomura Co Ltd', 'Nomura Holdings Inc'],
+    ['Emaar Properties PJSC', 'Emaar Economic City'], ['Orica Limited', 'Old Republic International Corp']];
+  const bad = same.filter(([a, b]) => k(a) !== k(b)).concat(apart.filter(([a, b]) => k(a) === k(b)));
+  const pair = (a, b) => {
+    const files = {}; [a, b].forEach(t => files[t] = LT.fromPipeline(JSON.parse(read('data/holdings/' + t + '.json')), t));
+    const r = LT.lookThrough([{ticker:a, value:1}, {ticker:b, value:1}], files, {});
+    r.fundRows = [{t:a}, {t:b}];
+    return LT.pairs(r).shared(a, b);
+  };
+  const o = pair('VEA', 'IEFA');
+  if (!(o > 74 && o < 82)) bad.push(['VEA/IEFA overlap', o.toFixed(1)]);   // 71.3 before names were matched
+  bad.forEach(b => { fails++; console.log('  name matching: ' + b.join(' / ')); });
+  console.log(`name matching: ${same.length + apart.length + 1 - bad.length} of ${same.length + apart.length + 1} right, VEA/IEFA ${o.toFixed(1)}%`);
+}
 /* the page's security policy names this exact script; a stale hash is a dead page */
 try { console.log(require('child_process').execFileSync('node', [path.join(ROOT, 'scripts', 'csp.js')], {stdio:'pipe'}).toString().trim()); }
 catch (e) { fails++; console.log(String(e.stderr).trim()); }

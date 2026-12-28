@@ -10,6 +10,10 @@ out one key per company:
            the ticker but does not keep it. A row without an LEI goes to one of
            these only when its name agrees; otherwise the ticker stands.
   alias    another ticker of the same company -> key (2330 -> TSM).
+  names    full legal name -> key, for a row with neither an LEI nor a ticker.
+           Some filers leave both out: 7% of IEFA. Spelling is evened out
+           ("CO., LTD." is "Co Ltd") but the legal form stays, because Siemens
+           Ltd is not Siemens AG. A name that fits two companies is left out.
 
 Nothing is guessed. Two tickers are joined only when the LEI is the same AND the
 names agree, because filers reuse a parent's LEI for a spin-off. An LEI that
@@ -34,7 +38,9 @@ OUT = ROOT / "data" / "companies.js"
 # (ticker, start of name key): a different company from the ticker's owner,
 # although the first letters of the names agree.
 DIFFERENT = {("PRU", "PRUDENTIALPLC"), ("MRK", "MERCKKGAA"), ("MCY", "MERCURYNZ"),
-             ("EDV", "ENDEAVOURGROUP"), ("FR", "FIRSTRESOURCES"), ("TRST", "TRUSTPILOT")}
+             ("EDV", "ENDEAVOURGROUP"), ("FR", "FIRSTRESOURCES"), ("TRST", "TRUSTPILOT"),
+             ("EMAAR", "EMAARECONOMIC"), ("EMAAR", "EMAARTHEECONOMIC"),
+             ("ENRG", "ENERGIMEGA")}
 
 # Never joined, although one LEI and similar names appear on both.
 APART = {("LAR", "LAC")}
@@ -55,6 +61,79 @@ def agree(a: str, b: str) -> bool:
     if min(len(a), len(b)) < 5:                # AMP is not AMPLIFON, DOW is not DOWNER
         return bool(a) and a == b
     return a[:5] == b[:5]
+
+
+FORMS = {"CORPORATION": "CORP", "LIMITED": "LTD", "COMPANY": "CO", "INCORPORATED": "INC"}
+
+
+def full_name(name: str) -> str:
+    """The whole name with spelling evened out. index.html has the same function
+    (fullName); change both or neither."""
+    text = re.sub(r"[&.']", "", str(name or "").upper())
+    return "".join(FORMS.get(w, w) for w in re.split(r"[^A-Z0-9]+", text) if w and w not in ("THE", "AND"))
+
+
+def page_key(t: str, lei: str, name: str, ids, split, alias) -> str:
+    """companyKey in index.html, for a row that has an LEI or a ticker."""
+    if lei in ids and (not t or t in split):
+        return ids[lei]
+    if not t:
+        return name.upper()
+    if t in split and name:
+        k = name_key(name)
+        for p in split[t]:
+            if (k == p[0]) if len(p) > 2 else (agree(k, p[0])):
+                return p[1]
+    return alias.get(t, t)
+
+
+def owns(f: str, key: str, clusters, leis) -> bool:
+    """Is the company with full name f the main one under this ticker? ORI is Old
+    Republic, although one filing gives it to Orica. A name spelled another way
+    counts when it shares an LEI with the main name, or a long opening."""
+    if key not in clusters:
+        return True                              # the key is a name, not a ticker
+    c = clusters[key][0]
+    top = full_name(c["names"].most_common(1)[0][0])
+    return f == top or (f[:5] == top[:5] and bool(leis[f] & leis[top])) or (len(f) >= 10 and f[:10] == top[:10])
+
+
+def by_name(rows, ids, split, alias, clusters):
+    known, bare, leis = defaultdict(set), defaultdict(Counter), defaultdict(set)
+    for (t, lei, name), n in rows.items():
+        f = full_name(name)
+        if len(f) < 4 or PLACEHOLDER.search(name) or FUND.search(name):
+            continue
+        if lei:
+            leis[f].add(lei)
+        if t or lei:
+            known[f].add(page_key(t, lei, name, ids, split, alias))
+        else:
+            bare[f][name.upper()] += n
+    out, joined = {}, {}
+    for f in set(bare) | {f for f in known if len(known[f]) > 1}:
+        real = {k for k in known[f] if k not in clusters or not JUNK.search(k)}
+        ticks = sorted(k for k in real if k in clusters and owns(f, k, clusters, leis))
+        labels = Counter({k: bare[f][k] for k in real if k not in clusters and full_name(k) == f})
+        other = {k for k in real if k not in clusters and full_name(k) != f}
+        if len(ticks) + len(other) == 1:
+            k = (ticks or sorted(other))[0]
+        elif ticks or other:                     # one name, two tickers: Oracle Corp in the US and in Japan
+            k = None
+        else:
+            k = None
+            if labels:
+                k = min(labels, key=lambda x: (-labels[x], x))
+        if k:                                    # spellings that became keys of their own
+            joined.update({x: k for x in labels if x != k})
+            for x in known[f] - real:            # 2653800D was Cerebras before it listed as CBRS
+                if k in clusters and all(full_name(n) == f for c in clusters[x] for n in c["names"]):
+                    alias[x] = k
+        elif bare[f]:
+            k = min(bare[f], key=lambda x: (-bare[f][x], x))
+        if any(k != raw for raw in bare[f]):
+            out[f] = k
+    return out, joined
 
 
 def different(ticker: str, name: str) -> bool:
@@ -186,7 +265,20 @@ def build(verbose=False):
     split = {t: [list(x) for x in sorted({tuple(p) for p in v})] for t, v in split.items()}
     if verbose:
         return rows, clusters, split, lost, key, alias, need, family
-    return {"ids": need, "split": split, "alias": alias}
+    names, joined = by_name(rows, need, split, alias, clusters)
+    # an LEI whose key is only its name, where that whole name has a better key
+    called = defaultdict(set)
+    for (t, lei, name), n in rows.items():
+        called[lei].add(full_name(name))
+    def one_name(lei):                           # HEG Ltd became two companies; "/AUD/" is only a suffix
+        first = min(called[lei], key=len)
+        return all(n.startswith(first) for n in called[lei])
+    for (t, lei, name), n in rows.items():
+        if lei and not t and one_name(lei):
+            k = need.get(lei, name.upper() if lei in key else None)
+            if k in joined:
+                need[lei] = joined[k]
+    return {"ids": need, "split": split, "alias": alias, "names": names}
 
 
 def main():

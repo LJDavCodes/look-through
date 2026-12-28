@@ -37,7 +37,7 @@ This file is the short version plus the rules.
 - `pipeline/build.py` — older fundamentals skeleton. Untested and unused.
 - The site is served at `ljdavcodes.github.io/look-through`. It must be served
   over HTTP, not opened from disk: a `file://` page cannot fetch the data.
-- `pipeline/build_pages.js` writes `compare/*.html` and `sitemap.xml`: 80 static
+- `pipeline/build_pages.js` writes `compare/*.html` and `sitemap.xml`: 82 static
   pages, one per pair of large funds. It runs the page's own script through
   `pipeline/engine.js`, so there is one copy of the matching. Never hand-edit a
   page. Rerun it after the holdings or the company list change. It leaves out a
@@ -151,10 +151,12 @@ two different header layouts.
   `data/sector-overrides.js`. Validate against Communication Services,
   Financials and Industrials, not the technology figure. Foreign companies are
   Unclassified. See BRIEF.md "Sector exposure".
-- **Some filings name a company with no legal ID and no ticker** (693 rows, 7.1% of
-  IEFA). The tool then lists it apart from the same company in another fund, so
-  overlap reads low: up to 5.5 points for VEA with IEFA, 4.1 for VXUS with IEFA.
-  `build_pages.js` leaves those pairs out. The tool itself does not say so yet.
+- **Some filings name a company with no legal ID and no ticker** (7.1% of IEFA).
+  Those rows are matched on the whole name, legal form included, through `names` in
+  `data/companies.js`. A name that fits two companies stays unmatched. Known miss:
+  DFAI and DFIC list Toho of Kobe as "TOHO Co.,Ltd.", which joins Toho of Tokyo
+  (0.002% of the fund). `fullName` in index.html and `full_name` in
+  `build_companies.py` must stay the same.
 - The fund-name test catches a few companies, such as Vanguard International
   Semiconductor and Nippon Building Fund: 0.15% of VXUS.
 - Headerless and credit-card-style exports are unhandled.
