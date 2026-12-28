@@ -1,4 +1,4 @@
-# Look-Through
+# Underlay
 
 A browser-only tool that unwraps ETFs into the companies you actually own.
 No server, no account, no database. The user's holdings never leave the page.
@@ -120,9 +120,12 @@ two different header layouts.
   conclusion is wrong. The real edge is that this reads the *entire* filing
   while the closest free competitor covers only "largest disclosed positions,
   well under half of the fund". See BRIEF.md "Competitors".
-- **Name.** Working name only. Throughline, Plumbline and TrueWeight were all
-  checked and are taken; Plumbline is already finance software. Decide when
-  someone other than the author needs to find it.
+- **Name: Underlay**, chosen 2026-12-28 to replace the working name Look-Through,
+  which is the trade's generic word for this analysis and is used by True Wealth and
+  PortfolioPilot. A web search found no investing product called Underlay. No
+  trademark or domain check has been done; do both before paying for either. The
+  repo, the address and the storage key `look-through-holdings` keep the old name:
+  changing them breaks links, Search Console and saved lists.
 - **Fund coverage is 514 series / ~2,000 tickers**, 269,920 equity rows.
   Widen it by re-running `make-universe.yml` with a larger count.
   See BRIEF.md "Fund universe".

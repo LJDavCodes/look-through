@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Look-Through: see the companies inside your funds</title>
+<title>Underlay: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-dnxNj9hZS4bm8b5A9FbWJ2+rFQLCtz9LgvX8jK2Xnec='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-3tb/2QhLGBFZoAK1vsmPztdeABduTya2poAc3c6PQ0Q='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
-<meta property="og:title" content="Look-Through: see the companies inside your funds">
+<meta property="og:title" content="Underlay: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070A12'/%3E%3Ccircle cx='13' cy='16' r='8' fill='none' stroke='%23588CDA' stroke-width='2.5'/%3E%3Ccircle cx='19' cy='16' r='8' fill='none' stroke='%238DB4F5' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070A12'/%3E%3Crect x='12' y='12' width='14' height='14' rx='4' fill='%23588CDA'/%3E%3Crect x='6' y='6' width='14' height='14' rx='4' fill='%23070A12' fill-opacity='.45' stroke='%238DB4F5' stroke-width='2.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -34,29 +34,76 @@
   body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     background:radial-gradient(1000px 520px at 50% -12%,rgba(88,140,218,.09),transparent 65%)}
 
-  .top{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--rule);
-    background:rgba(11,15,25,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-  .top-in{max-width:1120px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:28px}
+  /* One header, three shapes: a slim bar on the landing page, a sidebar in the app,
+     an icon rail on a tablet. A phone gets the bar plus tabs along the bottom. */
+  .top{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--rule);background:rgba(11,15,25,.96)}
+  .top-in{max-width:1200px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:16px}
   .brand{font-weight:600;margin:0;white-space:nowrap}
-  .top nav{display:flex;gap:8px;flex:1}
-  .nav{background:transparent;border:1px solid transparent;color:var(--ink-soft);font-weight:500;padding:8px 16px}
-  .nav:hover{background:var(--panel);color:var(--ink)}
+  a.brand{color:var(--ink);text-decoration:none;border-radius:8px}
+  .top nav{display:flex;gap:4px;flex:1}
+  .nav{display:flex;align-items:center;gap:12px;background:transparent;border:1px solid transparent;border-radius:10px;color:var(--ink-soft);
+    font-size:0.875rem;line-height:1.4;font-weight:500;padding:8px 12px;white-space:nowrap;text-decoration:none;transition:color .2s,background .2s}
+  .nav i{font-style:normal;white-space:pre}
+  .nav svg,.cta svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .cta{display:flex;align-items:center;justify-content:center;gap:8px}
+  .cta svg{display:none}
+  .nav:hover{background:rgba(255,255,255,.05);color:var(--ink)}
   .nav[aria-current="page"]{color:var(--link);background:var(--accent-soft);font-weight:600}
-  /* a quiet circle that opens to the left, over empty space, so nothing else moves */
+  .land .nav svg,.land #nav-dash{display:none}
+  .land .top{background:rgba(11,15,25,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+
+  /* the page's own dark, 80% see-through. It opens over empty space, so nothing moves */
   .help{position:relative;flex:none;width:32px;height:32px}
-  .help button{position:absolute;top:0;right:0;display:flex;align-items:center;height:32px;padding:0;border-radius:999px;
-    background:var(--ground);border:1px solid var(--edge);color:var(--ink-soft);font-size:0.875rem;font-weight:500;white-space:nowrap}
-  .help b{width:30px;text-align:center;font-weight:500}
-  .help span{max-width:0;overflow:hidden;opacity:0;transition:max-width .25s ease,opacity .2s ease,padding .25s ease}
-  .help button[aria-current="page"]{color:var(--link);background:var(--accent-soft)}
-  .help button:focus-visible{color:var(--ink)}
-  .help button:focus-visible span{max-width:9rem;padding-left:16px;opacity:1}
+  .help button{position:absolute;top:0;right:0;display:flex;align-items:center;height:32px;padding:0;border-radius:999px;overflow:hidden;
+    background:rgba(11,15,25,.2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(141,180,245,.24);
+    color:var(--ink-soft);font-size:0.875rem;font-weight:500;white-space:nowrap;transition:color .2s,border-color .3s,box-shadow .3s}
+  body:not(.land) .help button{right:auto;left:0;flex-direction:row-reverse}
+  .help b{flex:none;width:30px;text-align:center;font-weight:500;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+  .help span{max-width:0;overflow:hidden;opacity:0;filter:blur(6px);letter-spacing:.24em;
+    transition:max-width .35s cubic-bezier(.2,.8,.2,1),letter-spacing .35s cubic-bezier(.2,.8,.2,1),filter .3s,opacity .25s,padding .35s cubic-bezier(.2,.8,.2,1)}
+  .help button::after{content:"";position:absolute;inset:0;pointer-events:none;transform:translateX(-110%);
+    background:linear-gradient(100deg,transparent 30%,rgba(141,180,245,.32) 50%,transparent 70%)}
+  .help button[aria-current="page"]{color:var(--link);border-color:rgba(141,180,245,.5)}
+  .help button.on,.help button:focus-visible{color:var(--ink);background:rgba(11,15,25,.2);border-color:rgba(141,180,245,.6);box-shadow:0 0 0 4px rgba(88,140,218,.12),0 0 24px rgba(88,140,218,.28)}
+  .help button:focus-visible span{max-width:9rem;padding:0 0 0 16px;opacity:1;filter:none;letter-spacing:0}
+  body:not(.land) .help button:focus-visible span{padding:0 16px 0 0}
   @media (hover:hover){
-    .help button:hover{color:var(--ink);background:var(--ground)}
-    .help button:hover span{max-width:9rem;padding-left:16px;opacity:1}
+    .help button:hover{color:var(--ink);background:rgba(11,15,25,.2);border-color:rgba(141,180,245,.6);box-shadow:0 0 0 4px rgba(88,140,218,.12),0 0 24px rgba(88,140,218,.28)}
+    .help button:hover span{max-width:9rem;padding:0 0 0 16px;opacity:1;filter:none;letter-spacing:0}
+    body:not(.land) .help button:hover span{padding:0 16px 0 0}
+    .help button:hover b{transform:rotate(360deg)}
+    .help button:hover::after{transform:translateX(110%);transition:transform .7s ease .1s}
   }
-  @media (prefers-reduced-motion:reduce){.help span{transition:none}}
-  .wrap{max-width:1120px;margin:0 auto;padding:40px 24px 96px}
+
+  @media (min-width:700px){
+    body:not(.land) .top{position:fixed;inset:0 auto 0 0;width:72px;border:0;border-right:1px solid var(--rule);
+      background:linear-gradient(180deg,#0E1424,#0A0E18 60%)}
+    body:not(.land) .top-in{flex-direction:column;align-items:stretch;height:100%;padding:24px 12px;gap:16px}
+    body:not(.land) .top .brand{justify-content:center;height:32px;font-size:0}
+    body:not(.land) .top nav{flex-direction:column;overflow-y:auto}
+    body:not(.land) .nav{position:relative;height:44px;justify-content:center;padding:0 12px}
+    body:not(.land) .nav[aria-current="page"]{background:linear-gradient(90deg,rgba(88,140,218,.26),rgba(88,140,218,.06))}
+    body:not(.land) .nav[aria-current="page"]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--link)}
+    body:not(.land) :is(.nav,.top .cta)>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    body:not(.land) .top .cta{order:-1;border-radius:12px;height:44px;padding:0}
+    body:not(.land) .top .brand{order:-2}
+    body:not(.land) .top .cta svg{display:block}
+    body:not(.land) .help button{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+    body:not(.land) .help{margin-left:8px}
+    body:not(.land) :is(main.wrap,.foot){margin-left:72px}
+  }
+  @media (min-width:1100px){
+    body:not(.land) .top{width:232px}
+    body:not(.land) .top-in{padding:24px 16px}
+    body:not(.land) .top .brand{justify-content:flex-start;padding-left:8px;font-size:1rem}
+    body:not(.land) .nav{justify-content:flex-start}
+    body:not(.land) :is(.nav,.top .cta)>span{position:static;width:auto;height:auto;clip-path:none}
+    body:not(.land) .help{margin-left:4px}
+    body:not(.land) .top .cta svg{display:none}
+    body:not(.land) main.wrap{margin-left:max(232px,calc(232px + (100vw - 232px - 1200px)/2))}
+    body:not(.land) .foot{margin-left:232px}
+  }
+  .wrap{max-width:1200px;margin:0 auto;padding:40px 24px 96px}
 
   h1{font-size:2.75rem;font-weight:600;line-height:1.1;letter-spacing:-.025em;margin:0 0 8px;text-wrap:balance}
   h2{font-size:1.25rem;font-weight:600;letter-spacing:-.01em;line-height:1.3;margin:0 0 16px}
@@ -206,15 +253,75 @@
 
   .brand{display:flex;align-items:center;gap:8px}
   h3{font-size:1rem;font-weight:600;margin:0 0 8px}
-  .home-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;padding:40px 0 24px}
-  .home-hero h1{font-size:3.5rem}
-  .home-hero p{color:var(--ink-soft);font-size:1rem}
+  .land::before{background:none}
+  .land .wrap{max-width:none;padding-top:0}
+  #view-home{overflow-x:clip;margin:0 -24px;padding:0 24px}
+  #view-home>*,.land .wrap>:not(#view-home):not(dialog){max-width:1152px;margin-left:auto;margin-right:auto}
+  /* first screen: the bar, the headline and the top half of the preview. Scrolling lifts
+     the preview flat; --p runs from 0 to 1 and is set by the script */
+  .home-hero{position:relative;text-align:center;padding:48px 0;min-height:calc(62svh - 64px);display:flex;flex-direction:column;justify-content:center;
+    opacity:calc(1 - var(--p,0)*.6);transform:translateY(calc(var(--p,0)*48px))}
+  .home-hero>*{position:relative}
+  /* faint grid that fades out, then a lit horizon behind the preview */
+  .home-hero::before{content:"";position:absolute;inset:0 -50vw;pointer-events:none;
+    background:linear-gradient(rgba(141,180,245,.06) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(141,180,245,.06) 1px,transparent 1px) 0 0/48px 48px;
+    -webkit-mask-image:radial-gradient(520px 380px at 50% 46%,#000,transparent);mask-image:radial-gradient(520px 380px at 50% 46%,#000,transparent)}
+  .home-hero h1{font-size:5rem;line-height:1;letter-spacing:-.04em;margin:0 0 12px;padding-bottom:.15em;
+    background:linear-gradient(180deg,#E2E8F0 30%,#8DA2C4);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .home-hero p{color:var(--ink-soft);font-size:1.25rem;max-width:36rem;margin:0 auto;text-wrap:balance}
   .home-hero p.note{font-size:0.875rem;margin-top:16px}
-  .diagram{margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:22px;padding:24px}
-  .diagram svg{display:block;width:100%;height:auto}
-  .diagram .node rect{fill:#182033;stroke:rgba(255,255,255,.12)}
-  .diagram .node text{fill:#E2E8F0;font:500 16px var(--sans);text-anchor:middle}
-  figcaption{font-size:0.875rem;color:var(--ink-soft);text-align:center;margin-top:12px}
+  .home-hero .actions{justify-content:center;margin-top:32px;gap:12px}
+  .home-hero .actions button{font-size:1rem;padding:12px 24px;border-radius:999px}
+  .show{position:relative;margin:0 0 80px;perspective:1400px}
+  .js-motion .frame{transform-origin:50% 0;transform:rotateX(calc((1 - var(--p,0))*16deg)) scale(calc(.92 + var(--p,0)*.08));will-change:transform}
+  .js-motion .reveal>*,.js-motion .reveal .feat{transition:opacity .8s cubic-bezier(.2,.8,.2,1),translate .8s cubic-bezier(.2,.8,.2,1),transform .25s,border-color .25s}
+  .js-motion .reveal:not(.in)>*{opacity:0;translate:0 40px}
+  .js-motion .reveal .feat:nth-child(3n+2){transition-delay:.1s,.1s,0s,0s} .js-motion .reveal .feat:nth-child(3n){transition-delay:.2s,.2s,0s,0s}
+  .show::before{content:"";position:absolute;left:50%;top:-160px;width:1400px;height:420px;transform:translateX(-50%);pointer-events:none;
+    background:radial-gradient(50% 50% at 50% 50%,rgba(88,140,218,.5),rgba(59,111,212,.16) 45%,transparent 70%);animation:breathe 7s ease-in-out infinite}
+  @keyframes breathe{50%{opacity:.7}}
+  .frame{position:relative;display:grid;grid-template-columns:200px minmax(0,1fr);height:680px;overflow:hidden;text-align:left;
+    background:#0B0F19;border:1px solid rgba(255,255,255,.1);border-top-color:rgba(141,180,245,.6);border-radius:16px;box-shadow:0 -1px 40px rgba(88,140,218,.25),0 40px 80px rgba(0,0,0,.5)}
+  .frame::after{content:"";position:absolute;inset:auto 0 0;height:220px;background:linear-gradient(transparent,var(--ground) 88%);pointer-events:none}
+  .f-side{border-right:1px solid var(--rule);background:linear-gradient(180deg,#0E1424,#0A0E18);padding:20px 12px}
+  .f-side .brand{font-size:0.875rem;margin:0 0 24px 8px}
+  .f-side div{display:flex;align-items:center;gap:12px;color:var(--ink-soft);font-size:0.875rem;padding:8px 12px;border-radius:10px;margin-bottom:4px}
+  .f-side div:first-of-type{color:var(--link);background:var(--accent-soft)}
+  .f-side svg:not(.brand svg){width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .f-main{padding:24px;min-width:0}
+  .f-main h2{margin-bottom:4px} .f-main .note{margin:0}
+  .f-main .stats{gap:12px;margin:16px 0} .f-main .stat{padding:16px} .f-main .panel h2{font-size:1rem;margin-bottom:16px}
+  .f-main .grid{gap:12px} .f-main .panel{padding:16px}
+  .f-main .donut svg{width:150px;height:150px} .f-main .grid>.panel>.donut{margin:0}
+  .f-wait{display:grid;place-items:center;height:100%;color:var(--ink-soft);font-size:0.875rem}
+  .show .open{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);border-radius:999px;padding:12px 24px;z-index:1;white-space:nowrap}
+  #view-home .band{text-align:center;margin:0 auto 24px;font-size:2rem}
+  #view-home .band{margin-bottom:8px} #view-home .band-note{text-align:center;margin-bottom:24px}
+  .feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:64px}
+  .feat{display:flex;flex-direction:column;align-items:flex-start;margin:0;padding:16px 16px 24px;transition:border-color .25s,transform .25s}
+  .feat:hover{border-color:rgba(141,180,245,.4);transform:translateY(-4px)}
+  .feat>:is(h3,p,.linkish){margin-left:8px;margin-right:8px}
+  .feat h3{font-size:1.25rem;margin-top:24px} .feat>p{color:var(--ink-soft);font-size:0.875rem;margin-bottom:16px} .feat .linkish{margin-top:auto}
+  .f-pic{align-self:stretch;height:176px;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:16px 24px;overflow:hidden;
+    border:1px solid var(--rule);border-radius:12px;background:radial-gradient(80% 90% at 50% 0,rgba(88,140,218,.16),transparent),var(--ground)}
+  .venn{height:144px;margin:0 auto} .venn circle{fill:rgba(88,140,218,.16);stroke:#8DB4F5;stroke-opacity:.6;stroke-width:1.5}
+  .venn text{fill:var(--ink-soft);font:500 12px var(--sans);text-anchor:middle} .venn .big{fill:var(--ink);font-size:20px;font-weight:600}
+  .f-co{display:flex;align-items:center;gap:12px;font-size:0.875rem} .f-co b:nth-child(2){flex:1} .f-co b{font-weight:600}
+  .f-pic .bars{margin:0} .f-pic .bars li{padding:4px 0;font-size:0.75rem}
+  .f-big{font-size:3.5rem;font-weight:600;line-height:1;letter-spacing:-.03em;margin:0;text-align:center} .f-sub{font-size:0.875rem;color:var(--ink-soft);text-align:center;margin:0}
+  .f-try{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+  .chip-s{align-self:center;font-size:0.75rem;font-weight:500;color:var(--ink-soft);border:1px solid var(--edge);background:var(--panel);border-radius:999px;padding:4px 12px}
+  .chip-s.on{color:var(--link);border-color:rgba(141,180,245,.4);background:var(--accent-soft)}
+  .f-mix{display:grid;gap:12px;font-size:0.75rem;color:var(--ink-soft)} .f-mix div{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center}
+  .f-mix i{height:12px;border-radius:4px;background:#56627A;overflow:hidden} .f-mix b{display:block;height:100%;background:#588CDA;border-right:2px solid var(--ground)}
+  @media (max-width:980px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:640px){.feats{grid-template-columns:minmax(0,1fr)}}
+  .pairs{text-align:center} .pairs h2{margin-bottom:16px}
+  .pairs .chips{justify-content:center} .pairs a{text-decoration:none;color:var(--ink);border:1px solid var(--edge);background:var(--panel);border-radius:999px;padding:8px 16px;font-size:0.875rem}
+  .pairs a:hover{border-color:rgba(141,180,245,.6)}
+  .rise{animation:rise .8s cubic-bezier(.2,.8,.2,1) both} .rise.b{animation-delay:.12s}
+  @keyframes rise{from{opacity:0;transform:translateY(24px)}}
+  @media (prefers-reduced-motion:reduce){.home-hero{opacity:1;transform:none}.rise,.show::before{animation:none}.help *,.help button,.help button::after{transition:none !important}.help button:hover b{transform:none}}
   .band{margin:56px 0 16px;font-size:1.5rem}
   .cards{display:grid;gap:16px;padding:0;margin:0 0 16px;list-style:none}
   .cards.three{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -232,7 +339,7 @@
   .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
   .page-head h1{margin:0}
   .foot{border-top:1px solid var(--rule);background:rgba(10,14,26,.7);font-size:0.875rem;color:var(--ink-soft)}
-  .foot-in,.legal{max-width:1120px;margin:0 auto;padding:36px 24px}
+  .foot-in,.legal{max-width:1200px;margin:0 auto;padding:36px 24px}
   .foot-in{display:grid;grid-template-columns:2fr 1fr 1fr;gap:28px}
   .foot .brand{color:var(--ink);margin-bottom:8px}
   .foot h2{font-size:0.875rem;color:var(--ink);margin:0 0 8px}
@@ -244,7 +351,7 @@
   .legal strong{color:var(--ink)}
 
   body:not(.has-portfolio) :is(#nav-over,#nav-find,#nav-pick){display:none}
-  .cta{flex:none;border:0;color:#fff;border-radius:999px;padding:12px 20px;background:var(--accent)}
+  .cta{flex:none;border:0;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2);border-radius:999px;padding:12px 20px;background:var(--accent)}
   .cta:hover{background:var(--accent-up)}
   .donut{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
   .donut svg{width:200px;height:200px;flex:none;margin:0 auto}
@@ -316,16 +423,13 @@
   .col1{text-align:center}
   .col1 b{display:block;font-size:0.75rem;font-weight:400}
   .col1 small{color:var(--ink-soft)}
-  .top-in{gap:16px}
-  .nav{white-space:nowrap;padding:8px 8px}
 
   @media (max-width:880px){
-    .top-in{flex-wrap:wrap}
-    .brand{flex:1}
-    .top nav{order:3;flex:1 0 100%;overflow-x:auto}
+    .home-hero h1{font-size:3.5rem}
+    .frame{grid-template-columns:minmax(0,1fr)} .f-side{display:none}
     .twocols{grid-template-columns:minmax(0,1fr)}
     .two-in{grid-template-columns:minmax(0,1fr)}
-    .home-hero,.cards.three,.foot-in{grid-template-columns:minmax(0,1fr)}
+    .cards.three,.foot-in{grid-template-columns:minmax(0,1fr)}
     .grid{grid-template-columns:minmax(0,1fr)}
     .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
@@ -338,10 +442,11 @@
     .sectors>tbody>tr>td{width:auto}
     .sectors>tbody>tr>td:first-child{flex:1;min-width:0}
     .sectors>tbody>tr>td[data-label]::before{content:none}
-    .nav{padding:8px 8px;white-space:nowrap}
     .cards.two{grid-template-columns:minmax(0,1fr)}
-    .home-hero{padding-top:8px;gap:24px}
+    .home-hero{padding:40px 0} #view-home{margin:0 -16px;padding:0 16px}
     .home-hero h1{font-size:2.75rem}
+    .home-hero p{font-size:1rem}
+    .frame{height:620px} .f-main{padding:16px}
     .wrap{padding:24px 16px 64px}
     h1{font-size:2rem}
     .panel{padding:16px}
@@ -368,6 +473,8 @@
   .stat dd{font-weight:600;font-size:1.5rem;letter-spacing:-.01em}
   .stat dd.none{color:var(--ink-soft);font-size:1rem;font-weight:500;letter-spacing:0}
   .stat .ind,.stat>.pill{position:absolute;top:18px;right:18px}
+  .k-ic{position:absolute;top:16px;right:16px;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;color:var(--link);background:var(--accent-soft)}
+  .k-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   .spot .stat,.box,.chart{background:var(--inset);border:1px solid var(--rule);border-top-color:var(--edge)}
   .fig-true{font-weight:600;font-size:5rem}
   .combo{font-weight:400}
@@ -567,7 +674,6 @@
   .icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;margin-bottom:16px;color:var(--link);background:var(--accent-soft)}
   .icon svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .faq summary{font-weight:500}
-  .diagram .node text{font-weight:600}
   #view-over>h1,#view-how>h1{margin-bottom:16px}
 
   @media (max-width:880px){
@@ -605,21 +711,32 @@
     .filters select{flex:0 1 220px;min-width:0}
     .seg{width:100%} .seg button{flex:1}
   }
+  @media (max-width:699px){
+    .top .brand{flex:1}
+    .land .top nav{display:none}
+    body:not(.land) .top nav{position:fixed;inset:auto 0 0;z-index:20;gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));
+      background:rgba(11,15,25,.97);border-top:1px solid var(--rule)}
+    body:not(.land) .nav{flex:1 1 0;min-width:0;flex-direction:column;gap:4px;padding:8px 0;font-size:0.75rem}
+    .nav .wide{display:none} .nav .cap{display:inline-block} .nav .cap::first-letter{text-transform:uppercase}
+    .nav.link{display:none}
+    body:not(.land) .foot{padding-bottom:64px}
+  }
 </style>
 </head>
-<body>
+<body class="land">
 <header class="top">
   <div class="top-in">
-    <p class="brand"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="16" r="9" fill="none" stroke="#588CDA" stroke-width="2.5"/><circle cx="20" cy="16" r="9" fill="none" stroke="#8DB4F5" stroke-width="2.5"/></svg>Look-Through</p>
+    <a class="brand" id="home-link" href="#home" title="Underlay home"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect x="11" y="11" width="17" height="17" rx="5" fill="#588CDA"/><rect x="4" y="4" width="17" height="17" rx="5" fill="#0B0F19" fill-opacity=".45" stroke="#8DB4F5" stroke-width="2.5"/></svg><span>Underlay</span></a>
     <nav aria-label="Pages">
-      <button type="button" class="nav" id="nav-dash" aria-current="page">Dashboard</button>
-      <button type="button" class="nav" id="nav-over">Overlap</button>
-      <button type="button" class="nav" id="nav-find">Company lookup</button>
-      <button type="button" class="nav" id="nav-pick">Explore</button>
-      <button type="button" class="nav" id="nav-mix">Mixes</button>
+      <button type="button" class="nav" id="nav-dash" title="Dashboard" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></button>
+      <button type="button" class="nav" id="nav-over" title="Overlap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><span>Overlap</span></button>
+      <button type="button" class="nav" id="nav-find" title="Company lookup"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.6-4.6"/></svg><span><i class="wide">Company </i><i class="cap">lookup</i></span></button>
+      <button type="button" class="nav" id="nav-pick" title="Explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M15 9l-2 4-4 2 2-4z"/></svg><span>Explore</span></button>
+      <button type="button" class="nav" id="nav-mix" title="Mixes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Mixes</span></button>
+      <a class="nav link" href="compare/" title="Fund comparisons"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="6" height="11" rx="1.5"/><rect x="14" y="4" width="6" height="16" rx="1.5"/></svg><span>Fund comparisons</span></a>
     </nav>
     <div class="help"><button type="button" id="nav-how" aria-label="See how it works"><span aria-hidden="true">See how it works</span><b aria-hidden="true">?</b></button></div>
-    <button type="button" class="cta" id="add-btn" aria-haspopup="dialog">Add your portfolio</button>
+    <button type="button" class="cta" id="add-btn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="add-label">Add your portfolio</span></button>
   </div>
 </header>
 <main class="wrap">
@@ -677,6 +794,7 @@ AAPL, 2200"></textarea>
   </dialog>
 
   <div id="preview" class="preview" role="status" hidden><p id="preview-text"></p><button type="button" class="ghost" id="preview-keep">Keep</button><button type="button" class="ghost" id="preview-close">Close</button></div>
+  <div id="view-home"></div>
   <div id="out" aria-live="polite"></div>
 
   <div id="view-find" hidden>
@@ -774,7 +892,7 @@ AAPL, 2200"></textarea>
 <footer class="foot">
   <div class="foot-in">
     <div class="foot-about">
-      <p class="brand">Look-Through</p>
+      <p class="brand">Underlay</p>
     </div>
     <nav aria-label="Footer">
       <h2>Pages</h2>
@@ -1512,35 +1630,102 @@ AAPL, 2200"></textarea>
 
   /* Two pages share one set of results. A gap notice sits above the numbers on both. */
   var view = 'dash';
-  var EMPTY_INTRO =
-    '<div class="home-hero"><div><h1>See what you actually own.</h1>'+
-    '<p>Add your portfolio to see the companies inside your funds.</p>'+
-    '<div class="actions"><button type="button" class="ghost" data-example>See an example</button><button type="button" class="ghost" data-mixes>Compare example mixes</button></div>'+
-    '<p class="note">Free. No account.</p></div>'+
-    '<figure class="diagram"><svg viewBox="0 0 420 260" role="img" aria-label="VOO and QQQ both hold NVIDIA, Apple and Microsoft">'+
-      '<g fill="none" stroke="#588CDA" stroke-opacity=".6" stroke-width="1.5">'+
-        '<path d="M122 80C190 80 190 46 262 46"/><path d="M122 80C190 80 190 130 262 130"/><path d="M122 80C190 80 190 214 262 214"/>'+
-        '<path d="M122 180C190 180 190 46 262 46"/><path d="M122 180C190 180 190 130 262 130"/><path d="M122 180C190 180 190 214 262 214"/></g>'+
-      '<g class="node">'+
-        [['VOO',12,56,110],['QQQ',12,156,110],['NVIDIA',262,22,146],['Apple',262,106,146],['Microsoft',262,190,146]].map(function(n){
-          return '<rect x="'+n[1]+'" y="'+n[2]+'" width="'+n[3]+'" height="48" rx="12"/>'+
-                 '<text x="'+(n[1]+n[3]/2)+'" y="'+(n[2]+30)+'">'+n[0]+'</text>';
-        }).join('')+
-      '</g></svg><figcaption>Two funds, one set of companies.</figcaption></figure></div>'+
-    '';
+  /* The landing page. Its preview is computed from the filings, like any portfolio. */
+  var SAMPLE='VOO, 14000\nQQQ, 6000\nIWR, 3500\nAAPL, 2200', sample='', sampleAsked=false;
+  function icon(name){
+    var el=document.querySelector && document.querySelector('#nav-'+name+' svg');
+    return el ? el.outerHTML : '';
+  }
+  /* Six tools, each with a small picture. A figure appears only once the example is computed. */
+  var sampleRes=null;
+  function drawFeatures(){
+    var el=$('feats'), res=sampleRes; if(!el) return;
+    var tile=function(go, h, p, label, pic){
+      return '<section class="panel feat"><div class="f-pic">'+pic+'</div><h3>'+h+'</h3><p>'+p+'</p><button type="button" class="linkish" data-try="'+go+'">'+label+'</button></section>';
+    };
+    var both=res && pairs(res).shared('VOO','QQQ'), fee=res && feeData && fees(res), top=res && res.companies.filter(function(c){return c.via.VOO && c.via.QQQ && !c.via.direct;})[0];
+    var tag=function(t){return '<span class="chip-s">'+t+'</span>';};
+    el.innerHTML=
+      tile('over','Find the overlap','See how much two funds share, and which companies cause it.','See the overlap',
+        '<svg class="venn" viewBox="0 0 220 120" aria-hidden="true"><circle cx="85" cy="60" r="52"/><circle cx="135" cy="60" r="52"/><text x="52" y="65">VOO</text><text x="168" y="65">QQQ</text>'+(res?'<text class="big" x="110" y="67">'+pct(both,0)+'</text>':'')+'</svg>')+
+      tile('find','Look up a company','See which of your funds hold it, and how much you own in total.','Look one up',
+        top ? '<div class="f-co">'+coBadge(top.ticker,top.name)+'<b>'+esc(top.name)+'</b><b class="fig">'+pct(top.pct,1)+'</b></div>'+
+          bars(Object.keys(top.via).map(function(v){return {label:esc(v), text:pct(top.via[v]/res.total*100,1), parts:[{v:top.via[v]/res.total*100, c:'var(--bar-fill)', t:v}]};}), top.pct)
+        : tag('Company or ticker'))+
+      tile('dash','Know your fees','Your yearly fund cost in dollars, from each fund\u2019s prospectus.','See the fees',
+        fee && fee.n ? '<p class="f-big fig">'+money(fee.dollars)+'</p><p class="f-sub">a year on '+money(fee.value)+' in funds, '+feePct(Math.round(fee.rate*100)/100)+'</p>' : tag('Fee per fund')+tag('Dollars a year'))+
+      tile('add','Try a fund first','Enter an amount and see what the fund would change, before you own it.','Try a fund',
+        '<div class="f-try">'+tag('VXUS')+tag('$1,000')+'</div><div class="f-try">'+tag('Shared with you')+tag('New companies')+tag('Fee')+'</div>')+
+      tile('pick','Filter stocks by fact','Profit, revenue and losses from company filings. You set the filters.','Set filters',
+        '<div class="f-try">'+['You own under 0.1%','Profit rose last year','No loss in 3 years'].map(function(t){return '<span class="chip-s on">'+t+'</span>';}).join('')+'</div>')+
+      tile('mix','Compare example mixes','Ten calendar years of stock and bond mixes, good years and bad.','Compare mixes',
+        '<div class="f-mix">'+[40,60,80].map(function(n){return '<div><span class="fig">'+n+'% stocks</span><i><b style="width:'+n+'%"></b></i></div>';}).join('')+'</div>');
+  }
+  function intro(){
+    return '<div class="home-hero rise"><h1>See what you actually own.</h1>'+
+      '<p>Your funds hold hundreds of companies, and often the same ones. Add your portfolio to see them all.</p>'+
+      '<div class="actions"><button type="button" class="cta" id="home-main">Add your portfolio</button><button type="button" class="ghost" data-example>See an example</button></div>'+
+      '<p class="note">Free. No account. Your amounts stay in your browser.</p></div>'+
+      '<div class="show rise b"><div class="frame" id="sample" inert>'+(sample || '<div class="f-side"></div><div class="f-wait">Reading the filings for an example portfolio</div>')+'</div>'+
+        '<button type="button" class="ghost open" data-example>Open this example</button></div>'+
+      '<div class="reveal"><h2 class="band">What you get</h2><p class="note band-note">Figures come from the example portfolio above.</p></div><div class="feats reveal" id="feats"></div>'+
+      '<section class="pairs reveal"><h2>Compare two funds</h2><div class="chips">'+
+        [['voo-vs-qqq','VOO and QQQ'],['vti-vs-voo','VTI and VOO'],['vti-vs-vxus','VTI and VXUS'],['vea-vs-iefa','VEA and IEFA']].map(function(x){return '<a href="compare/'+x[0]+'.html">'+x[1]+'</a>';}).join('')+
+        '<a href="compare/">All comparisons</a></div></section>';
+  }
+  function loadSample(){
+    if(sampleAsked || lastRes || typeof Promise==='undefined') return;
+    var rows=readPortfolio(SAMPLE).holdings, funds=rows.filter(function(h){return h.ticker!=='AAPL';});
+    if(!funds.every(function(h){return seriesOf(h.ticker);})) return;      // the index is still loading
+    sampleAsked=true;
+    Promise.all(funds.map(function(h){
+      return fetch('data/holdings/'+encodeURIComponent(seriesOf(h.ticker))+'.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); });
+    })).then(function(js){
+      var files={}, date='';
+      js.forEach(function(j,i){ var f=fromPipeline(j, funds[i].ticker); files[funds[i].ticker]=f; if(!date || f.asOf<date) date=f.asOf; });
+      var res=lookThrough(rows, files, {});
+      res.fundRows=funds.map(function(h){return {t:h.ticker, value:h.value};});
+      sampleRes=res; sample=sampleHtml(res, date);
+      if(!lastRes) loadFees(drawFeatures);
+      drawFeatures();
+      var el=$('sample'); if(el) el.innerHTML=sample;
+    }).catch(function(){                                    // no figures beats made-up figures
+      var el=$('sample'); if(el) el.innerHTML='<div class="f-side"></div><div class="f-wait">The example could not load. Add your portfolio to start.</div>';
+    });
+  }
+  function sampleHtml(res, date){
+    var colors=sectorColors(res.sectors), list=res.companies.slice(0,7);
+    return '<div class="f-side"><p class="brand">'+((document.querySelector('.top .brand svg')||{}).outerHTML||'')+'Underlay</p>'+
+        [['dash','Dashboard'],['over','Overlap'],['find','Company lookup'],['pick','Explore'],['mix','Mixes']].map(function(x){return '<div>'+icon(x[0])+x[1]+'</div>';}).join('')+'</div>'+
+      '<div class="f-main"><h2>Example portfolio</h2><p class="note">VOO, QQQ, IWR and Apple stock. Filings from '+month(date)+'.</p>'+
+      '<dl class="stats">'+kpi('Portfolio value',money(res.total),KPI.value)+kpi('Companies',res.companies.length.toLocaleString('en-US'),KPI.firms)+
+        kpi('Top five companies',pct(res.top5,1),miniRing(res.top5/100))+kpi('Largest company',pct(list[0].pct,1),'',esc(list[0].name||list[0].ticker))+'</dl>'+
+      '<div class="grid"><section class="panel">'+donut(res, colors)+'</section><section class="panel"><h2>Top companies</h2>'+
+        bars(list.map(function(c){return {badge:coBadge(c.ticker,c.name), label:esc(c.name||c.ticker), sub:'', text:pct(c.pct), parts:[{v:c.pct, c:colors[c.sector]||GREY, t:c.sector||'Unclassified'}]};}), list[0].pct)+'</section></div></div>';
+  }
+  var KPI={value:'<span class="k-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M16 8c-.6-1.4-2-2-4-2-2.300 0-4 1-4 3s1.700 2.700 4 3 4 1 4 3-1.700 3-4 3c-2 0-3.400-.6-4-2"/></svg></span>',
+    firms:'<span class="k-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5h8v15M13 10h6v10M3 20h18M8 9h2M8 13h2M16 14h.01"/></svg></span>'};
 
   function pages(dash, over){
     return '<div id="view-dash"'+(view==='dash'?'':' hidden')+'>'+dash+'</div>'+
            '<div id="view-over"'+(view==='over'?'':' hidden')+'>'+over+'</div>';
   }
   var lastRes=null;
+  /* the landing page has its own bar; every other page has the sidebar */
+  function shell(){
+    var land = view==='home' || (view==='dash' && !lastRes);
+    if(document.body && document.body.classList) document.body.classList.toggle('land', land);
+    $('view-home').hidden=!land; if(land) drawFeatures();
+    $('home-main').textContent=lastRes?'Open your dashboard':'Add your portfolio';
+  }
   function hasPortfolio(on){
     if(document.body && document.body.classList) document.body.classList.toggle('has-portfolio', on);
-    document.getElementById('add-btn').textContent=document.getElementById('drawer-title').textContent=on?'Edit portfolio':'Add your portfolio';
+    shell();
+    document.getElementById('add-label').textContent=document.getElementById('drawer-title').textContent=on?'Edit portfolio':'Add your portfolio';
   }
   function emptyPages(extra){
-    lastRes=null; hasPortfolio(false);
-    return pages((extra||'')+EMPTY_INTRO,
+    lastRes=null; hasPortfolio(false); loadSample();
+    return pages(extra||'',
       (extra||'')+'<div class="empty"><h1>Overlap</h1><p>Add two or more funds to see which companies '+
       'arrive through more than one of them.</p></div>');
   }
@@ -1982,8 +2167,8 @@ AAPL, 2200"></textarea>
     /* Dashboard: what is missing, the headline figures, the finding, sectors,
        funds. Overlap checker: what doubles up, then every company. */
     var stat=function(k,v,side){return '<div class="stat">'+(side||'')+'<dt>'+k+'</dt><dd>'+v+'</dd></div>';};
-    var stats='<dl class="stats">'+stat('Portfolio value',money(total))+
-      stat('Companies',res.companies.length || !unread ? res.companies.length.toLocaleString('en-US') : 'No data')+
+    var stats='<dl class="stats">'+stat('Portfolio value',money(total),KPI.value)+
+      stat('Companies',res.companies.length || !unread ? res.companies.length.toLocaleString('en-US') : 'No data',KPI.firms)+
       stat('Top five companies',res.companies.length || !unread ? pct(res.top5,1) : 'No data',res.companies.length?miniRing(res.top5/100):'')+
       stat('Funds unwrapped',res.coverage.N+' of '+res.coverage.M,miniRing(res.coverage.M?res.coverage.N/res.coverage.M:0))+'</dl>';
     var panel=function(body){return '<section class="panel">'+body+'</section>';};
@@ -2669,10 +2854,11 @@ AAPL, 2200"></textarea>
   });
 
   document.getElementById('demo').addEventListener('click',function(){
-    portEl.value="VOO, 14000\nQQQ, 6000\nIWR, 3500\nAAPL, 2200";
-    openPaste(true);
-    compute();
+    if(lastRes && !preview){                // never write the example over a real list
+      startPreview(SAMPLE, 'VOO, QQQ, IWR and AAPL.'); compute();
+    } else { portEl.value=SAMPLE; openPaste(true); compute(); }
     drawer.close();
+    show('dash');
   });
 
   /* ---------- the add panel, the two pages, and the saved list ---------- */
@@ -2703,19 +2889,22 @@ AAPL, 2200"></textarea>
   /* A comparison page links here as #load=VOO,QQQ. The two funds open as an example,
      and whatever was on the page is set aside until the reader keeps or closes it. */
   var preview=false, aside=null;
+  function startPreview(text, label){
+    if(!preview) aside={picked:picked, pasted:portEl.value, fundFiles:fundFiles, fileNames:fileNames, overrides:overrides};
+    preview=true;
+    picked=[]; fundFiles={}; fileNames=[]; overrides={};
+    portEl.value=text;
+    renderPicked(); showFiles(); openPaste(true);
+    $('preview-text').innerHTML='<strong>Example: '+label+'</strong> Not saved.'+
+      (aside.picked.length || aside.pasted.trim() ? ' Your own portfolio is untouched. Keep replaces it.' : '');
+    $('preview').hidden=false;
+  }
   function preload(){
     var m=/^#load=([a-z0-9.,-]+)$/i.exec(((typeof location!=='undefined' && location.hash)||'').replace(/%2C/gi,','));
     if(!m) return false;
     var list=m[1].toUpperCase().split(',').filter(function(t,i,a){ return /^[A-Z][A-Z0-9.-]{0,9}$/.test(t) && a.indexOf(t)===i; }).slice(0,10);
     if(!list.length) return false;
-    if(!preview) aside={picked:picked, pasted:portEl.value, fundFiles:fundFiles, fileNames:fileNames, overrides:overrides};
-    preview=true;
-    picked=[]; fundFiles={}; fileNames=[]; overrides={};
-    portEl.value=list.map(function(t){return t+', 5000';}).join('\n');
-    renderPicked(); showFiles(); openPaste(true);
-    $('preview-text').innerHTML='<strong>Example: '+list.map(esc).join(' and ')+', $5,000 each.</strong> Not saved.'+
-      (aside.picked.length || aside.pasted.trim() ? ' Your own portfolio is untouched. Keep replaces it.' : '');
-    $('preview').hidden=false;
+    startPreview(list.map(function(t){return t+', 5000';}).join('\n'), list.map(esc).join(' and ')+', $5,000 each.');
     history.replaceState(null,'',PAGES.over);
     return true;
   }
@@ -3425,7 +3614,26 @@ AAPL, 2200"></textarea>
     var b=ev.target.getAttribute('data-fund'); if(b){ mixPick[b]=ev.target.value; drawMix(); }
   });
 
-  var PAGES={mix:'#mixes', dash:'#dashboard', over:'#overlap', find:'#finder', pick:'#stocks', add:'#add', how:'#how'};
+  /* Landing page motion. The page scrolls normally; the preview eases after it. */
+  function motion(){
+    if(typeof matchMedia!=='function' || matchMedia('(prefers-reduced-motion:reduce)').matches ||
+       typeof IntersectionObserver!=='function' || typeof requestAnimationFrame!=='function') return;
+    var home=$('view-home'), now=0, busy=false;
+    home.classList.add('js-motion');
+    var target=function(){ return Math.min(1, Math.max(0, window.scrollY/(window.innerHeight*.45))); };
+    var step=function(){
+      var t=target(); now+=(t-now)*.14; if(Math.abs(t-now)<.002) now=t;
+      home.style.setProperty('--p', now.toFixed(4));
+      busy = now!==t; if(busy) requestAnimationFrame(step);
+    };
+    window.addEventListener('scroll', function(){ if(!busy && !home.hidden){ busy=true; requestAnimationFrame(step); } }, {passive:true});
+    var seen=new IntersectionObserver(function(list){
+      list.forEach(function(x){ if(x.isIntersecting){ x.target.classList.add('in'); seen.unobserve(x.target); } });
+    }, {threshold:.12});
+    [].forEach.call(home.querySelectorAll('.reveal'), function(el){ seen.observe(el); });
+    step();
+  }
+  var PAGES={home:'#home', mix:'#mixes', dash:'#dashboard', over:'#overlap', find:'#finder', pick:'#stocks', add:'#add', how:'#how'};
   function go(v){
     view=v;
     ['dash','over','find','pick','add','mix','how'].forEach(function(k){
@@ -3436,6 +3644,7 @@ AAPL, 2200"></textarea>
       }
     });
     outEl.hidden = v!=='dash' && v!=='over';
+    shell();
     refreshTools();
   }
   /* each page has an address, so links and the back button work */
@@ -3457,6 +3666,17 @@ AAPL, 2200"></textarea>
   if(typeof window!=='undefined' && window.addEventListener) window.addEventListener('hashchange', route);
   document.getElementById('add-btn').addEventListener('click', openDrawer);
   document.getElementById('drawer-close').addEventListener('click', function(){ drawer.close(); });
+  /* a portfolio added from the landing page opens its dashboard */
+  drawer.addEventListener('close', function(){ if(view==='home' && lastRes) show('dash'); });
+  $('view-home').addEventListener('click', function(ev){
+    var el=ev.target.closest && ev.target.closest('button'); if(!el) return;
+    if(el.id==='home-main'){ if(lastRes) show('dash'); else openDrawer(); }
+    else if(el.hasAttribute('data-example')) document.getElementById('demo').click();
+    else if(el.hasAttribute('data-try')){   // your own portfolio, or the example, unsaved
+      if(!lastRes){ startPreview(SAMPLE, 'VOO, QQQ, IWR and AAPL.'); compute(); }
+      show(el.getAttribute('data-try'));
+    }
+  });
   document.getElementById('nav-dash').addEventListener('click', function(){ show('dash'); });
   document.getElementById('nav-over').addEventListener('click', function(){ show('over'); });
   document.getElementById('nav-find').addEventListener('click', function(){ show('find'); });
@@ -3475,7 +3695,6 @@ AAPL, 2200"></textarea>
     if(!el) return;
     if(el.hasAttribute('data-add')){ openDrawer(); return; }
     if(el.hasAttribute('data-mixes')){ show('mix'); return; }
-    if(el.hasAttribute('data-example')){ document.getElementById('demo').click(); return; }
     if(el.hasAttribute('data-gaps')){
       keepScroll = view!=='dash';   // the address change must not jump back to the top
       show('dash');
@@ -3523,6 +3742,8 @@ AAPL, 2200"></textarea>
   outEl.addEventListener('focusout', hideTip);
   if(typeof window!=='undefined' && window.addEventListener) window.addEventListener('scroll', hideTip, {passive:true});
 
+  $('view-home').innerHTML=intro();
+  motion();
   renderChecklist([]);
   var had=restore();
   if(preload() || had) compute(); else outEl.innerHTML=emptyPages();

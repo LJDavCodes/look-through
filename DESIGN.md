@@ -3,6 +3,26 @@
 A prompt and a set of constraints for building this interface. Hand this to the
 agent together with CLAUDE.md.
 
+## Landing page and sidebar, added 2026-12-28. Owner's call, wins over every section
+
+- Name: Underlay. Mark: a clear sheet over a solid blue one.
+- `#home` is the landing page: slim top bar, one headline, two buttons, a framed
+  preview, six feature tiles, links to comparisons. A tile's button opens that tool
+  with the reader's own list, or with the example, unsaved. The logo always opens it, also
+  with a saved portfolio. Without a portfolio the Dashboard address shows it too.
+- The preview is computed in the browser from the filings and names its funds and
+  date. Never a screenshot, never typed-in figures. If the filings do not load, it
+  says so and shows no numbers.
+- Every other page has the sidebar: 232px from 1100px, a 72px icon rail from 700px,
+  tabs along the bottom on a phone.
+- The first screen shows the bar, the headline and the top half of the preview. The
+  preview lies tilted and lifts flat as the reader scrolls; tiles fade in once. The
+  page keeps its normal scroll speed. Reduced motion turns all of this off.
+- The faint grid and the blue glow belong to the landing page only. The app stays flat.
+- The help button is the page's own dark at 20% opacity. It opens with a sweep of
+  light, over empty space, and stays still for reduced motion.
+- The example never replaces a saved list. It opens as an unsaved preview.
+
 ## Dashboard, added 2026-12-27. This section wins where the older text disagrees
 
 The owner chose a dashboard site over the single-column disclosure page.
