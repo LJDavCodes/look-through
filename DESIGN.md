@@ -24,6 +24,14 @@ agent together with CLAUDE.md.
 - The example never replaces a saved list. It opens as an unsaved preview.
 
 
+### Several portfolios, sharing and backup, added 2026-12-28
+
+- A bar above the dashboard switches, adds and shares portfolios. Rename, delete and backup sit in
+  the edit panel. Delete takes two presses. An empty new portfolio is not kept.
+- Nothing overwrites a saved portfolio: Keep on an example or a shared link adds one, and so does restore.
+- A share link carries the holdings after `#share=`, which never reaches a server. Percentages come first,
+  and never carry dollars or the portfolio's name. A damaged link opens nothing.
+
 ### Compare, company links and search, added 2026-12-28
 
 - Compare funds is a page inside the app (`#compare=VOO,QQQ`), two to four funds, no portfolio

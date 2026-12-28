@@ -46,6 +46,9 @@ This file is the short version plus the rules.
   filings with separate code. Three random pages by default, `--all` for all.
 - `scripts/pages.py` drives the pages, the `#load=VOO,QQQ` link and the security
   policy in Chromium.
+- `scripts/folios.py` drives several portfolios, share links, backups and two open tabs.
+  Storage: one list lives in `look-through-holdings`. A second one starts the book in
+  `underlay-portfolios`, and the first key then mirrors the open portfolio.
 - `scripts/csp.js` checks the script hash in the security policy. **After any edit
   to the script in `index.html`, run `node scripts/csp.js --write`.** With a stale
   hash the browser blocks the script and the page is dead. `verify.js` fails on it.

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Underlay: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-/Y6MHGDhEEAXFTuXoyXoe4JMaD/zXpC1M/85nxZtaMY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Z15EJVHPf/mWv6cgrWy9oIB6kyHXfIFuUBpojATFM74='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
 <meta property="og:title" content="Underlay: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
@@ -672,6 +672,11 @@
   }
   .nav .wide{font-style:normal}
   @media (max-width:699px){.nav .wide{display:none}}
+  .folio{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px} .folio label{margin:0;color:var(--ink-soft);font-size:0.875rem} .folio select,.fo-row select{font:500 0.875rem var(--sans);color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:10px;height:40px;padding:0 12px;color-scheme:dark} .fo-row input{height:40px;margin:0} .fo-row label{margin:0 0 8px;display:block} .fo-edit{padding-bottom:24px;margin-bottom:24px;border-bottom:1px solid var(--rule)} .fo-edit .actions{margin:12px 0 0}
+  .folio select{width:auto;max-width:min(320px,100%);margin:0}
+  .fo-panel .actions{margin-top:12px} #fo-link{margin-top:16px}
+  .fo-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .fo-row select,.fo-row input{width:100%}
+  @media (max-width:480px){.folio label{display:none} .folio select{flex:1;min-width:0}}
   .cm-list{display:grid;gap:12px;margin:0 0 20px} .cm-list .chips{margin:0}
   .cm-more{display:flex;align-items:center;gap:12px;flex-wrap:wrap} .cm-more .note{margin:0}
   .cm-on{display:flex;align-items:center;gap:8px;max-width:100%;border-color:rgba(141,180,245,.4);background:var(--accent-soft)} .cm-on i{font-style:normal;font-size:1rem;line-height:1}
@@ -763,6 +768,11 @@
       <h2 id="drawer-title">Add your portfolio</h2>
       <button type="button" class="ghost" id="drawer-close">Done</button>
     </div>
+  <section class="block fo-edit" id="fo-edit" aria-label="Portfolios">
+    <div class="fo-row"><div><label for="fo-pick2">Portfolio</label><select id="fo-pick2"></select></div>
+      <div><label for="fo-name">Name</label><input type="text" id="fo-name" maxlength="40" autocomplete="off"></div></div>
+    <div class="actions"><button type="button" class="ghost" id="fo-new2">New portfolio</button><button type="button" class="ghost" id="fo-del">Delete portfolio</button></div>
+  </section>
   <section class="block" aria-labelledby="h-port">
     <h2 id="h-port" hidden>Your holdings</h2>
     <label for="find">Search for a fund or company, then enter its dollar value</label>
@@ -805,12 +815,26 @@ AAPL, 2200"></textarea>
 
     <div class="actions">
       <button id="demo" type="button" class="ghost">Load an example</button>
-      <button id="clear" type="button" class="ghost">Clear everything</button>
+      <button id="clear" type="button" class="ghost">Clear this list</button>
     </div>
-    <p class="note saved">Your list is saved in this browser only. Nothing is uploaded.</p>
+    <div class="actions fo-back"><button type="button" class="ghost" id="fo-save">Download backup</button><button type="button" class="ghost" id="fo-load">Restore backup</button>
+      <input type="file" id="fo-file" accept=".json,application/json" aria-label="Backup file" hidden></div>
+    <p class="note" id="fo-note" role="status"></p>
+    <p class="note saved" id="saved-note">Your portfolios are saved in this browser only. Nothing is uploaded.</p>
   </dialog>
 
   <div id="preview" class="preview" role="status" hidden><p id="preview-text"></p><button type="button" class="ghost" id="preview-keep">Keep</button><button type="button" class="ghost" id="preview-close">Close</button></div>
+  <p class="flag" id="link-note" role="alert" hidden></p>
+  <div id="folio" class="folio" hidden>
+    <label for="fo-pick">Portfolio</label><select id="fo-pick"></select>
+    <button type="button" class="ghost" id="fo-new">New</button>
+    <button type="button" class="ghost" id="fo-share" aria-expanded="false" aria-controls="fo-panel">Share</button>
+  </div>
+  <section class="panel fo-panel" id="fo-panel" hidden><h2>Share this portfolio</h2>
+    <div class="actions"><button type="button" class="ghost" data-share="p">Copy link, percentages only</button><button type="button" class="ghost" data-share="d">Copy link with dollar amounts</button></div>
+    <div id="fo-link" hidden><label for="fo-url">Link</label><input type="text" id="fo-url" readonly></div>
+    <p class="note" id="fo-say" role="status">Anyone with the link sees the holdings in it. Nothing goes to a server.</p>
+  </section>
   <div id="view-home"></div>
   <div id="out" aria-live="polite"></div>
 
@@ -1783,6 +1807,7 @@ AAPL, 2200"></textarea>
     var land = view==='home' || (view==='dash' && !lastRes);
     if(document.body && document.body.classList) document.body.classList.toggle('land', land);
     $('view-home').hidden=!land; if(land){ loadSample(); drawFeatures(); }
+    drawBook();
     $('home-main').textContent=lastRes?'Open your dashboard':'Add your portfolio';
   }
   function hasPortfolio(on){
@@ -2935,40 +2960,131 @@ AAPL, 2200"></textarea>
   var outEl=document.getElementById('out');
   var STORE='look-through-holdings';
 
+  /* One list is saved under STORE, as it always was. A second portfolio starts a book:
+     {on:id, first:id, all:[{id,name,d:{picked,pasted}}]}. STORE then mirrors the open one.
+     Each tab remembers which portfolio it shows, so two tabs never write over each other. */
+  var BOOK='underlay-portfolios', book=null, cur=null, setBy={}, fresh=null, stuck=false;
+  function write(k, v){
+    try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k, v); stuck=false; }
+    catch(e){ stuck=true; }                 // storage can be blocked; the page still works, it just forgets
+  }
+  function readBook(){
+    try{ var b=JSON.parse(localStorage.getItem(BOOK)||'null'); if(b && Array.isArray(b.all) && b.all.length) book=b; else if(!stuck) book=null; }catch(e){}
+    if(book && !cur) cur=book.first;
+    return book;
+  }
+  function putBook(b){ book=b; write(BOOK, b ? JSON.stringify(b) : null); }
+  function inBook(b, id){ return b.all.filter(function(e){return e.id===id;})[0]; }
+  function newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+  function blank(d){ return !d || !((d.picked||[]).length || (d.pasted||'').trim()); }
+  function listNow(){ return {picked:picked.map(function(p){return {t:p.t,n:p.n,k:p.k,v:p.v};}), pasted:portEl.value}; }
   function save(){
     if(preview) return;                     // an example from a link never replaces the saved list
-    try{
-      var rows=picked.map(function(p){return {t:p.t,n:p.n,k:p.k,v:p.v};});
-      if(rows.length || portEl.value.trim()) localStorage.setItem(STORE, JSON.stringify({picked:rows, pasted:portEl.value}));
-      else localStorage.removeItem(STORE);
-    }catch(e){ /* storage can be blocked; the page still works, it just forgets */ }
+    var d=listNow(), b=readBook();
+    if(b){
+      var e=inBook(b, cur);
+      if(!e){ e={id:cur, name:freeName(b,'My portfolio')}; b.all.push(e); }   // removed in another tab: keep what is on screen
+      e.d=d; putBook(b);
+    }
+    if(!b || b.on===cur) write(STORE, blank(d) ? null : JSON.stringify(d));
+    if(typeof drawBook==='function') drawBook();
+  }
+  function cleanList(d){
+    d=d||{};
+    return {pasted:typeof d.pasted==='string' ? d.pasted : '',
+      picked:(Array.isArray(d.picked)?d.picked:[]).filter(function(p){return p && typeof p.t==='string';})
+        .map(function(p){return {t:p.t, n:String(p.n||''), k:String(p.k||''), v:p.v==null?'':String(p.v)};})};
+  }
+  function useList(d){
+    d=cleanList(d); picked=d.picked; portEl.value=d.pasted;
+    renderPicked(); openPaste(!!portEl.value);
   }
   function restore(){
     try{
-      var d=JSON.parse(localStorage.getItem(STORE)||'null');
-      if(!d) return false;
-      picked=(d.picked||[]).filter(function(p){return p && typeof p.t==='string';});
-      portEl.value=d.pasted||'';
-      if(picked.length) renderPicked();
-      if(portEl.value) openPaste(true);
+      var b=readBook(), d;
+      if(b){ cur=inBook(b,b.on) ? b.on : b.all[0].id; d=inBook(b,cur).d; }
+      else d=JSON.parse(localStorage.getItem(STORE)||'null');
+      if(blank(d)) return false;
+      useList(d);
       return true;
     }catch(e){ return false; }
+  }
+  function freeName(b, base){
+    var n=base, i=2, has=function(x){return b.all.some(function(e){return e.name===x;});};
+    while(has(n)) n=base+' '+i++;
+    return n;
+  }
+  function ensureBook(){
+    var b=readBook();
+    if(!b){ cur=newId(); b={on:cur, first:cur, all:[{id:cur, name:'My portfolio', d:listNow()}]}; putBook(b); }
+    return b;
+  }
+  function openList(id){                    // shows a saved portfolio; the caller has saved the last one
+    var b=readBook(), f=setBy[id]||{};
+    cur=id; b.on=id; putBook(b);
+    fundFiles=f.fundFiles||{}; fileNames=f.fileNames||[]; overrides=f.overrides||{};
+    useList(inBook(b,id).d); showFiles(); compute(); drawBook();
+  }
+  function switchTo(id){
+    ensureBook(); if(id===cur) return;
+    save(); setBy[cur]={fundFiles:fundFiles, fileNames:fileNames, overrides:overrides};
+    var b=readBook(); if(inBook(b,id)) openList(id); else drawBook();
+  }
+  function addList(name, d){
+    var b=ensureBook(); save(); b=readBook();
+    var e={id:newId(), name:freeName(b,name), d:cleanList(d)};
+    b.all.push(e); putBook(b); return e.id;
+  }
+  function dropList(id){
+    var b=readBook(); if(!b) return;
+    b.all=b.all.filter(function(e){return e.id!==id;}); delete setBy[id];
+    if(!b.all.length){                      // the last one: back to a single empty list
+      putBook(null); write(STORE,null); cur=null;
+      fundFiles={}; fileNames=[]; overrides={}; useList(null); showFiles(); compute(); drawBook(); return;
+    }
+    putBook(b);
+    if(id===cur) openList(b.all[b.all.length-1].id); else drawBook();
   }
 
   /* A comparison page links here as #load=VOO,QQQ. The two funds open as an example,
      and whatever was on the page is set aside until the reader keeps or closes it. */
   var preview=false, aside=null;
-  function startPreview(text, label){
+  var previewName='Example';
+  function startPreview(text, label, name){
     if(!preview) aside={picked:picked, pasted:portEl.value, fundFiles:fundFiles, fileNames:fileNames, overrides:overrides};
     preview=true;
     picked=[]; fundFiles={}; fileNames=[]; overrides={};
     portEl.value=text;
     renderPicked(); showFiles(); openPaste(true);
-    $('preview-text').innerHTML='<strong>Example: '+label+'</strong> Not saved.'+
-      (aside.picked.length || aside.pasted.trim() ? ' Your own portfolio is untouched. Keep replaces it.' : '');
-    $('preview').hidden=false;
+    previewName=name||'Example';
+    $('preview-text').innerHTML='<strong>'+(name?'':'Example: ')+label+'</strong> Not saved.'+
+      (blank(aside) ? '' : ' Your own portfolio is untouched. Keep adds this as another one.');
+    $('preview').hidden=false; drawBook();
   }
+  /* #share= holds the holdings themselves. A browser never sends that part of an address to a server. */
+  function packShare(rows, whole){
+    var sum=rows.reduce(function(a,h){return a+h.value;},0);
+    var j=JSON.stringify({v:1, p:whole?0:1, h:rows.map(function(h){ return [h.ticker, whole ? +h.value.toFixed(2) : +(h.value/sum*1e4).toFixed(4)]; }).filter(function(x){return x[1]>0;})});
+    return btoa(unescape(encodeURIComponent(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  function openShare(code){
+    var j=null, rows=[], bad=0;
+    try{ j=JSON.parse(decodeURIComponent(escape(atob(code.replace(/-/g,'+').replace(/_/g,'/'))))); }catch(e){}
+    if(j && j.v===1 && Array.isArray(j.h)) j.h.slice(0,1000).forEach(function(x){
+      if(Array.isArray(x) && /^[A-Z0-9$][A-Z0-9.$\/-]{0,11}$/i.test(x[0]) && typeof x[1]==='number' && x[1]>0 && x[1]<1e13) rows.push(x[0]+', '+x[1]); else bad++;
+    });
+    history.replaceState(null,'',PAGES.dash);
+    if(!rows.length || bad){                // part of a portfolio would read as the whole one
+      linkNote='This share link is damaged, so nothing was opened. Ask for a new one.'; return false;
+    }
+    linkNote='';
+    startPreview(rows.join('\n'), 'Shared portfolio.'+(j.p?' Real amounts were left out. It shows as $10,000.':''), 'Shared portfolio');
+    return true;
+  }
+  var linkNote='';
   function preload(){
+    var sh=/^#share=([A-Za-z0-9_-]+)/.exec((typeof location!=='undefined' && location.hash)||'');
+    if(sh) return openShare(sh[1]);
     var m=/^#load=([a-z0-9.,-]+)$/i.exec(((typeof location!=='undefined' && location.hash)||'').replace(/%2C/gi,','));
     if(!m) return false;
     var list=m[1].toUpperCase().split(',').filter(function(t,i,a){ return /^[A-Z][A-Z0-9.-]{0,9}$/.test(t) && a.indexOf(t)===i; }).slice(0,10);
@@ -2979,6 +3095,13 @@ AAPL, 2200"></textarea>
   }
   function endPreview(keep){
     preview=false; $('preview').hidden=true;
+    if(keep && !blank(aside)){              // a new portfolio, beside the ones already saved
+      var kept=listNow(), mine={fundFiles:fundFiles, fileNames:fileNames, overrides:overrides};
+      picked=aside.picked; portEl.value=aside.pasted;
+      var id=addList(previewName, kept);
+      setBy[cur]={fundFiles:aside.fundFiles, fileNames:aside.fileNames, overrides:aside.overrides}; setBy[id]=mine;
+      aside=null; openList(id); return;
+    }
     if(!keep){
       picked=aside.picked; fundFiles=aside.fundFiles; fileNames=aside.fileNames; overrides=aside.overrides;
       portEl.value=aside.pasted;
@@ -3722,6 +3845,103 @@ AAPL, 2200"></textarea>
     var b=ev.target.getAttribute('data-fund'); if(b){ mixPick[b]=ev.target.value; drawMix(); }
   });
 
+  /* ---------- several portfolios, share links and backups ---------- */
+  function drawBook(){
+    if(!$('folio').setAttribute) return;    // the Node tools have no page
+    var b=preview ? null : readBook(), all=b ? b.all : [{id:'', name:'My portfolio'}], on=b ? cur : '';
+    $('folio').hidden = preview || !lastRes || (view!=='dash' && view!=='over');
+    if($('folio').hidden){ $('fo-panel').hidden=true; $('fo-share').setAttribute('aria-expanded','false'); }
+    $('fo-edit').hidden=preview;
+    $('link-note').textContent=linkNote; $('link-note').hidden=!linkNote;
+    ['fo-pick','fo-pick2'].forEach(function(k){
+      $(k).innerHTML=all.map(function(e){return '<option value="'+esc(e.id)+'"'+(e.id===on?' selected':'')+'>'+esc(e.name)+'</option>';}).join('');
+    });
+    if(document.activeElement!==$('fo-name')) $('fo-name').value=(all.filter(function(e){return e.id===on;})[0]||all[0]).name;
+    $('fo-del').hidden=all.length<2; $('fo-del').textContent='Delete portfolio';
+    $('saved-note').textContent=stuck ? 'This browser blocks saving. Download a backup to keep your portfolios.' : 'Your portfolios are saved in this browser only. Nothing is uploaded.';
+  }
+  function startNew(){
+    dropFresh();
+    var from=ensureBook() && cur, id=addList('Portfolio '+(readBook().all.length+1));
+    switchTo(id); fresh={id:id, from:from};
+    if(!drawer.open) openDrawer();
+    $('fo-name').focus(); $('fo-name').select();
+  }
+  /* a new portfolio closed while still empty is not kept */
+  function dropFresh(){
+    var f=fresh, b=readBook(), e=f && b && inBook(b,f.id); fresh=null;
+    if(!e || !inBook(b,f.from) || !blank(cur===f.id ? listNow() : e.d)) return;
+    b.all=b.all.filter(function(x){return x!==e;}); putBook(b);
+    if(cur===f.id) openList(f.from); else drawBook();
+  }
+  function holdingsNow(){                   // the lines the tool could read, and how many it could not
+    var bad=0, rows=[], pasted=portEl.value.trim() ? readPortfolio(portEl.value) : {holdings:[], problems:[]};
+    picked.forEach(function(p){ var v=amount(String(p.v||'').trim()); if(v!==null && v>0) rows.push({ticker:p.t, value:v}); else bad++; });
+    return {rows:merge(rows.concat(pasted.holdings)), bad:bad+pasted.problems.length};
+  }
+  ['fo-pick','fo-pick2'].forEach(function(k){ $(k).addEventListener('change', function(){ if($(k).value){ switchTo($(k).value); dropFresh(); } }); });
+  $('fo-new').addEventListener('click', startNew);
+  $('fo-new2').addEventListener('click', startNew);
+  $('fo-name').addEventListener('input', function(){
+    var n=$('fo-name').value.trim(); if(!n) return;
+    ensureBook(); save(); var b=readBook(); inBook(b,cur).name=n; putBook(b); drawBook();
+  });
+  $('fo-name').addEventListener('blur', drawBook);
+  $('fo-del').addEventListener('click', function(){
+    var b=$('fo-del');
+    if(b.textContent==='Delete portfolio'){ b.textContent='Press again to delete'; return; }
+    fresh=null; dropList(cur);
+  });
+  $('fo-share').addEventListener('click', function(){
+    var open=$('fo-panel').hidden; $('fo-panel').hidden=!open; $('fo-link').hidden=true;
+    $('fo-say').textContent='Anyone with the link sees the holdings in it. Nothing goes to a server.';
+    $('fo-share').setAttribute('aria-expanded', String(open));
+  });
+  $('fo-panel').addEventListener('click', function(ev){
+    var b=ev.target.closest('[data-share]'); if(!b) return;
+    var whole=b.getAttribute('data-share')==='d', h=holdingsNow();
+    var url=location.href.split('#')[0]+'#share='+packShare(h.rows, whole);
+    var left=(h.bad?' '+h.bad+' line'+(h.bad===1?'':'s')+' without a readable amount '+(h.bad===1?'is':'are')+' left out.':'')+(fileNames.length?' Files you added are left out.':'');
+    var say=function(t){ $('fo-say').textContent=t+(whole?' It holds your dollar amounts.':' It holds percentages, not dollars.')+left; };
+    $('fo-link').hidden=false; $('fo-url').value=url;
+    var byHand=function(){ $('fo-url').focus(); $('fo-url').select(); say('Copy the link above.'); };
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function(){ say('Link copied.'); }, byHand); else byHand();
+  });
+  $('fo-save').addEventListener('click', function(){
+    save();
+    var b=preview ? null : readBook(), all=b ? b.all : [{name:'My portfolio', d:preview ? {picked:aside.picked, pasted:aside.pasted} : listNow()}];
+    if(preview && readBook()) all=readBook().all;
+    all=all.filter(function(e){return !blank(e.d);});
+    if(!all.length){ $('fo-note').textContent='Nothing to back up yet.'; return; }
+    var a=document.createElement('a'), u=URL.createObjectURL(new Blob([JSON.stringify({app:'underlay', v:1, portfolios:all.map(function(e){return {name:e.name, d:cleanList(e.d)};})},null,1)],{type:'application/json'}));
+    a.href=u; a.download='underlay-backup-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(u); }, 5000);
+    $('fo-note').textContent='Saved '+all.length+' portfolio'+(all.length===1?'':'s')+' to a file. Holdings files you added are not in it.';
+  });
+  $('fo-load').addEventListener('click', function(){ $('fo-file').click(); });
+  $('fo-file').addEventListener('change', function(){
+    var f=$('fo-file').files[0]; if(!f) return;
+    f.text().then(function(t){
+      $('fo-file').value='';
+      var j=null; try{ j=JSON.parse(t); }catch(e){}
+      if(!j || j.app!=='underlay' || !Array.isArray(j.portfolios)){ $('fo-note').textContent='This is not an Underlay backup. Nothing changed.'; return; }
+      if(preview) endPreview(false);
+      var same=function(d){return JSON.stringify(cleanList(d));}, n=0, skip=0, last=null, empty=blank(listNow()) && !readBook();
+      if(empty){ var b0=ensureBook(); b0.all[0].name=''; putBook(b0); }   // a stand-in, so a restored name stays as it was
+      j.portfolios.slice(0,200).forEach(function(e){
+        var d=cleanList(e && e.d); if(blank(d)) return;
+        var b=readBook(), have=b ? b.all.map(function(x){return x.d;}) : [listNow()];
+        if(have.some(function(x){return same(x)===same(d);})){ skip++; return; }
+        last=addList(String(e.name||'Portfolio').slice(0,40), d); n++;
+      });
+      if(n && empty){ var b=readBook(), blankId=cur; openList(last); b=readBook(); b.all=b.all.filter(function(e){return e.id!==blankId;}); b.first=cur; putBook(b); }
+      else if(empty){ putBook(null); cur=null; }
+      drawBook();
+      $('fo-note').textContent=(n?'Added '+n+' portfolio'+(n===1?'':'s')+'.':'Nothing new in this backup.')+(skip?' '+skip+' already here.':'');
+    }, function(){ $('fo-note').textContent='The file could not be read. Nothing changed.'; });
+  });
+  if(typeof window!=='undefined' && window.addEventListener) window.addEventListener('storage', function(ev){ if(ev.key===BOOK) drawBook(); });
+
   /* ---------- Compare funds: any two to four, no portfolio needed ---------- */
   var cmpList=[], cmpPair=[0,1], cmpFunds={};      // ticker -> parsed fund, 'wait', or {fail:why}
   function cmpClean(a){
@@ -3919,7 +4139,7 @@ AAPL, 2200"></textarea>
   });
   function openCo(t){ cameFrom[location.hash]=window.scrollY; location.hash=PAGES.find+'='+encodeURIComponent(t); }
   function show(v){
-    cameFrom={};
+    cameFrom={}; linkNote='';
     if(typeof location!=='undefined' && location.hash!==PAGES[v]) location.hash=PAGES[v];
     go(v);
   }
@@ -3927,7 +4147,7 @@ AAPL, 2200"></textarea>
   document.getElementById('add-btn').addEventListener('click', openDrawer);
   document.getElementById('drawer-close').addEventListener('click', function(){ drawer.close(); });
   /* a portfolio added from the landing page opens its dashboard */
-  drawer.addEventListener('close', function(){ if(view==='home' && lastRes) show('dash'); });
+  drawer.addEventListener('close', function(){ dropFresh(); if(view==='home' && lastRes) show('dash'); });
   $('view-home').addEventListener('click', function(ev){
     var el=ev.target.closest && ev.target.closest('button'); if(!el) return;
     if(el.id==='home-main'){ if(lastRes) show('dash'); else openDrawer(); }
