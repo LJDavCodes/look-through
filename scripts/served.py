@@ -314,6 +314,10 @@ def main():
             pg.click('#home-link'); pg.wait_for_timeout(400)
             check(pg.is_visible('.home-hero') and not pg.is_visible('#out') and pg.locator('.top').bounding_box()['width'] > 1000, 'the logo opens the landing page')
             check(pg.evaluate("[...document.querySelectorAll('#sample .stats dd')].slice(0,3).map(x=>x.textContent)") == shown, 'its preview shows the figures the dashboard computes')
+            pg.reload()                      # a returning visitor, list saved, straight to the landing page
+            try: pg.wait_for_selector('#sample .stats', timeout=8000)
+            except Exception: pass
+            check(pg.locator('#sample .stats').count() == 1 and pg.is_visible('#nav-dash') and '%' in pg.text_content('#feats .venn .big'), 'the preview also loads with a saved portfolio')
             pg.click('.home-hero [data-example]'); pg.wait_for_timeout(800)
             check('Not saved' in pg.inner_text('#preview') and pg.evaluate("localStorage.getItem('look-through-holdings')") == kept, 'an example leaves the saved list alone')
             pg.click('#preview-close'); pg.wait_for_timeout(500)

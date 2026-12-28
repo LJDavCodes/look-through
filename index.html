@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Underlay: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-3tb/2QhLGBFZoAK1vsmPztdeABduTya2poAc3c6PQ0Q='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-1B1f8s/4QaKnJWb5IZjMtYclZ9LMwjphpJ47RniyKjs='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
 <meta property="og:title" content="Underlay: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
@@ -49,7 +49,7 @@
   .cta svg{display:none}
   .nav:hover{background:rgba(255,255,255,.05);color:var(--ink)}
   .nav[aria-current="page"]{color:var(--link);background:var(--accent-soft);font-weight:600}
-  .land .nav svg,.land #nav-dash{display:none}
+  .land .nav svg,.land:not(.has-portfolio) #nav-dash{display:none}
   .land .top{background:rgba(11,15,25,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 
   /* the page's own dark, 80% see-through. It opens over empty space, so nothing moves */
@@ -1674,7 +1674,7 @@ AAPL, 2200"></textarea>
         '<a href="compare/">All comparisons</a></div></section>';
   }
   function loadSample(){
-    if(sampleAsked || lastRes || typeof Promise==='undefined') return;
+    if(sampleAsked || typeof Promise==='undefined') return;
     var rows=readPortfolio(SAMPLE).holdings, funds=rows.filter(function(h){return h.ticker!=='AAPL';});
     if(!funds.every(function(h){return seriesOf(h.ticker);})) return;      // the index is still loading
     sampleAsked=true;
@@ -1715,7 +1715,7 @@ AAPL, 2200"></textarea>
   function shell(){
     var land = view==='home' || (view==='dash' && !lastRes);
     if(document.body && document.body.classList) document.body.classList.toggle('land', land);
-    $('view-home').hidden=!land; if(land) drawFeatures();
+    $('view-home').hidden=!land; if(land){ loadSample(); drawFeatures(); }
     $('home-main').textContent=lastRes?'Open your dashboard':'Add your portfolio';
   }
   function hasPortfolio(on){
@@ -1724,7 +1724,7 @@ AAPL, 2200"></textarea>
     document.getElementById('add-label').textContent=document.getElementById('drawer-title').textContent=on?'Edit portfolio':'Add your portfolio';
   }
   function emptyPages(extra){
-    lastRes=null; hasPortfolio(false); loadSample();
+    lastRes=null; hasPortfolio(false);
     return pages(extra||'',
       (extra||'')+'<div class="empty"><h1>Overlap</h1><p>Add two or more funds to see which companies '+
       'arrive through more than one of them.</p></div>');
