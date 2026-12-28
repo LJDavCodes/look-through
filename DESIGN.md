@@ -34,8 +34,11 @@ The owner chose a dashboard site over the single-column disclosure page.
   states the dollars when a gap makes the company figures too low. The full list
   sits at the bottom of the Dashboard and the notice opens it.
 - One sentence under a heading. The rest goes under "How is this calculated?".
-- Insight flags state the threshold crossed (35% sector, 10% company), never
-  what to do about it.
+- No threshold beside a figure. "47.1%, over 35%" implies a norm and reads as
+  advice. Print the figure alone, in a neutral pill.
+- An overlap figure for one pair is labeled as one pair, never as the portfolio.
+- Comparison pages (`compare/`) share this look through `compare/style.css`:
+  gaps, then figures, then tables. No scripts and no inline styles on them.
 - A figure with no data says "No data" and why. Never a sample number.
 - Tabs: Dashboard, Overlap, Company lookup, Explore, Mixes. How it works is a small ?
   button that opens to "See how it works" on hover or focus, not a tab. Explore has a

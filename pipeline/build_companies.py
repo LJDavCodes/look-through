@@ -34,7 +34,7 @@ OUT = ROOT / "data" / "companies.js"
 # (ticker, start of name key): a different company from the ticker's owner,
 # although the first letters of the names agree.
 DIFFERENT = {("PRU", "PRUDENTIALPLC"), ("MRK", "MERCKKGAA"), ("MCY", "MERCURYNZ"),
-             ("EDV", "ENDEAVOURGROUP")}
+             ("EDV", "ENDEAVOURGROUP"), ("FR", "FIRSTRESOURCES"), ("TRST", "TRUSTPILOT")}
 
 # Never joined, although one LEI and similar names appear on both.
 APART = {("LAR", "LAC")}

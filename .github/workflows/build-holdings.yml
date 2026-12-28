@@ -141,6 +141,12 @@ jobs:
         continue-on-error: true
         run: node pipeline/build_reverse_index.js
 
+      - name: Rebuild the fund comparison pages
+        id: pages
+        # Same filings and company list as the tool. Writes nothing on a failure.
+        continue-on-error: true
+        run: node pipeline/build_pages.js && python3 scripts/check_pages.py --all --rough
+
       - name: Rebuild the 10-K company figures
         id: fundamentals
         # A failure keeps the committed file and does not block the holdings.
@@ -172,6 +178,8 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/holdings data/search-index.json data/sectors.js data/companies.js data/reverse-index.json data/fundamentals.json data/fees.json data/returns.json
+          # Pages that failed their check are not published; the committed ones stay.
+          if [ "${{ steps.pages.outcome }}" = "success" ]; then git add -A compare sitemap.xml; else git checkout -- compare sitemap.xml; git clean -fdq compare; fi
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
@@ -202,7 +210,7 @@ jobs:
           fi
 
       - name: Warn when a step failed and the site kept old data
-        # The five steps above continue on error so the holdings still publish.
+        # The six steps above continue on error so the holdings still publish.
         # Without this the run would look green. It comes after the commit, so it
         # blocks nothing: it turns the run red, and GitHub emails about a red run.
         if: ${{ !cancelled() }}
@@ -210,6 +218,7 @@ jobs:
           SECTORS: ${{ steps.sectors.outcome }}
           COMPANIES: ${{ steps.companies.outcome }}
           FUND_INDEX: ${{ steps.fundindex.outcome }}
+          PAGES: ${{ steps.pages.outcome }}
           FUNDAMENTALS: ${{ steps.fundamentals.outcome }}
           FEES: ${{ steps.fees.outcome }}
         run: |
@@ -224,6 +233,7 @@ jobs:
           check "$SECTORS" "Sector rebuild" data/sectors.js
           check "$COMPANIES" "Company list rebuild" data/companies.js
           check "$FUND_INDEX" "Fund index rebuild" data/reverse-index.json
+          check "$PAGES" "Comparison pages rebuild" compare/
           check "$FUNDAMENTALS" "10-K figures rebuild" data/fundamentals.json
           check "$FEES" "Fund fees and returns rebuild" "data/fees.json or data/returns.json"
           if [ "$bad" = 0 ]; then echo "every rebuild step worked"; fi

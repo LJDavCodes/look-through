@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Look-Through: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-N+eW2BqCmo/GQOPtjcrpJMU10jrENEiuiUmdChIJqPg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
 <meta property="og:title" content="Look-Through: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
@@ -390,6 +391,8 @@
   .rows .tag{font-size:0.875rem;padding:2px 8px}
 
   /* the notice above the figures: one line, leads to the full list below them */
+  .preview{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:12px 16px;margin:0 0 16px;font-size:0.875rem;color:var(--ink-soft)}
+  .preview p{margin:0;flex:1 1 240px} .preview strong{color:var(--ink);font-weight:600}
   .gap-pill{display:inline-flex;align-items:center;gap:8px;max-width:100%;background:var(--fill);color:var(--ink-soft);border:1px solid var(--edge);
     border-radius:999px;padding:4px 16px;font-size:0.75rem;font-weight:400;text-align:left}
   .gap-pill:hover{background:rgba(255,255,255,.1);color:var(--ink)}
@@ -673,6 +676,7 @@ AAPL, 2200"></textarea>
     <p class="note saved">Your list is saved in this browser only. Nothing is uploaded.</p>
   </dialog>
 
+  <div id="preview" class="preview" role="status" hidden><p id="preview-text"></p><button type="button" class="ghost" id="preview-keep">Keep</button><button type="button" class="ghost" id="preview-close">Close</button></div>
   <div id="out" aria-live="polite"></div>
 
   <div id="view-find" hidden>
@@ -774,7 +778,7 @@ AAPL, 2200"></textarea>
     </div>
     <nav aria-label="Footer">
       <h2>Pages</h2>
-      <a href="#dashboard">Dashboard</a><a href="#overlap">Overlap</a><a href="#finder">Company lookup</a><a href="#stocks">Explore stocks</a><a href="#add">Explore funds</a><a href="#mixes">Mixes</a><a href="#how">How it works</a>
+      <a href="#dashboard">Dashboard</a><a href="#overlap">Overlap</a><a href="#finder">Company lookup</a><a href="#stocks">Explore stocks</a><a href="#add">Explore funds</a><a href="#mixes">Mixes</a><a href="compare/">Fund comparisons</a><a href="#how">How it works</a>
     </nav>
     <div>
       <h2>Sources</h2>
@@ -1441,7 +1445,6 @@ AAPL, 2200"></textarea>
 
   /* ---------- portfolio insights ----------
      Three measured facts. A flag states the threshold it crossed and nothing more. */
-  var LIMIT={sector:35, stock:10};
   function insights(res){
     var pr=pairs(res), list=[];
     pr.names.forEach(function(a,i){ pr.names.slice(i+1).forEach(function(b){ list.push({n:esc(a)+' & '+esc(b), v:pr.shared(a,b)}); }); });
@@ -1450,16 +1453,16 @@ AAPL, 2200"></textarea>
       return '<div><dt>'+k+'</dt><dd><div class="val fig'+(v?'':' none')+'">'+(v||'No data')+'</div><div class="say">'+say+'</div>'+(extra||'')+'</dd></div>';
     };
     var overlap = list.length
-      ? item('True fund overlap', pct(list[0].v,0), list[0].n+' share '+pct(list[0].v,0)+' by weight.',
+      ? item('Largest overlapping pair', pct(list[0].v,0), list[0].n+' share '+pct(list[0].v,0)+' by weight.',
           list.slice(1,3).map(function(x){return '<span class="pill dim">'+x.n+' '+pct(x.v,0)+'</span>';}).join(''))
-      : item('True fund overlap', '', 'Needs two funds that were read.');
+      : item('Largest overlapping pair', '', 'Needs two funds that were read.');
 
-    var ten=res.companies.slice(0,10), t10=ten.reduce(function(a,c){return a+c.pct;},0), flags=[];
-    res.sectors.forEach(function(x){ if(x.sector!=='Unclassified' && x.pct>LIMIT.sector) flags.push(esc(shortSector(x.sector))+' '+pct(x.pct,1)+', over '+LIMIT.sector+'%'); });
-    res.companies.forEach(function(c){ if(c.pct>LIMIT.stock) flags.push(esc(c.ticker)+' '+pct(c.pct,1)+', over '+LIMIT.stock+'%'); });
+    var ten=res.companies.slice(0,10), t10=ten.reduce(function(a,c){return a+c.pct;},0);
+    var bigSec=res.sectors.filter(function(x){return x.sector!=='Unclassified';})[0], bigCo=res.companies[0];
+    /* the figures alone: a comparator beside them would imply a norm */
     var conc=item('Concentration', ten.length?pct(t10,1):'', ten.length?'Top '+ten.length+' holdings = '+pct(t10,1)+' of portfolio.':'No companies were read.',
-      flags.slice(0,3).map(function(f){return '<span class="pill amber">'+f+'</span>';}).join('')+
-      (flags.length>3?'<span class="pill dim">'+(flags.length-3)+' more</span>':''));
+      (bigSec?'<span class="pill dim">'+esc(shortSector(bigSec.sector))+' '+pct(bigSec.pct,1)+'</span>':'')+
+      (bigCo?'<span class="pill dim">'+esc(bigCo.ticker)+' '+pct(bigCo.pct,1)+'</span>':''));
 
     var fee=fees(res), cost=fee.n
       ? item('Weighted expense ratio', pct(fee.rate,2), 'About '+money(fee.dollars)+' a year on '+money(fee.value)+' in funds.',
@@ -1467,8 +1470,8 @@ AAPL, 2200"></textarea>
       : item('Weighted expense ratio', '', feeState==='loading' ? 'Loading.' : feeState==='failed' ? 'The fee file did not load.' : 'No fee on file for these funds.');
     return '<h2>Portfolio insights</h2><dl class="insights">'+overlap+conc+cost+'</dl>'+
       '<details class="how"><summary>How is this calculated?</summary>'+
-      '<p>Overlap: for each company, the smaller of its two weights, added up. Only company stock counts.</p>'+
-      '<p>Concentration: your ten largest companies as a share of the whole portfolio. A flag appears when one sector passes '+LIMIT.sector+'% or one company passes '+LIMIT.stock+'%. It marks a size, not a problem.</p>'+
+      '<p>Overlap: for one pair of funds at a time, the smaller of the two weights in each company, added up. Only company stock counts. The figure is the pair that shares the most, not your whole portfolio.</p>'+
+      '<p>Concentration: your ten largest companies as a share of the whole portfolio, then your largest sector and largest company.</p>'+
       '<p>Expense ratio: each fund\'s yearly fee, net of any waiver, weighted by your dollars in it. Fees come from each fund\'s latest prospectus filed with the SEC, for the exact share class you typed. A fund with no fee on file is left out, never estimated.</p></details>';
   }
   /* A fee belongs to one share class, so it is read only for the ticker you typed.
@@ -2666,6 +2669,7 @@ AAPL, 2200"></textarea>
   var STORE='look-through-holdings';
 
   function save(){
+    if(preview) return;                     // an example from a link never replaces the saved list
     try{
       var rows=picked.map(function(p){return {t:p.t,n:p.n,k:p.k,v:p.v};});
       if(rows.length || portEl.value.trim()) localStorage.setItem(STORE, JSON.stringify({picked:rows, pasted:portEl.value}));
@@ -2683,6 +2687,39 @@ AAPL, 2200"></textarea>
       return true;
     }catch(e){ return false; }
   }
+
+  /* A comparison page links here as #load=VOO,QQQ. The two funds open as an example,
+     and whatever was on the page is set aside until the reader keeps or closes it. */
+  var preview=false, aside=null;
+  function preload(){
+    var m=/^#load=([a-z0-9.,-]+)$/i.exec(((typeof location!=='undefined' && location.hash)||'').replace(/%2C/gi,','));
+    if(!m) return false;
+    var list=m[1].toUpperCase().split(',').filter(function(t,i,a){ return /^[A-Z][A-Z0-9.-]{0,9}$/.test(t) && a.indexOf(t)===i; }).slice(0,10);
+    if(!list.length) return false;
+    if(!preview) aside={picked:picked, pasted:portEl.value, fundFiles:fundFiles, fileNames:fileNames, overrides:overrides};
+    preview=true;
+    picked=[]; fundFiles={}; fileNames=[]; overrides={};
+    portEl.value=list.map(function(t){return t+', 5000';}).join('\n');
+    renderPicked(); showFiles(); openPaste(true);
+    $('preview-text').innerHTML='<strong>Example: '+list.map(esc).join(' and ')+', $5,000 each.</strong> Not saved.'+
+      (aside.picked.length || aside.pasted.trim() ? ' Your own portfolio is untouched. Keep replaces it.' : '');
+    $('preview').hidden=false;
+    history.replaceState(null,'',PAGES.over);
+    return true;
+  }
+  function endPreview(keep){
+    preview=false; $('preview').hidden=true;
+    if(!keep){
+      picked=aside.picked; fundFiles=aside.fundFiles; fileNames=aside.fileNames; overrides=aside.overrides;
+      portEl.value=aside.pasted;
+      renderPicked(); showFiles(); openPaste(!!portEl.value);
+    }
+    aside=null;
+    compute();
+    if(!keep) show('dash');
+  }
+  $('preview-keep').addEventListener('click', function(){ endPreview(true); });
+  $('preview-close').addEventListener('click', function(){ endPreview(false); });
 
   function openDrawer(){
     if(drawer.showModal && !drawer.open) drawer.showModal();
@@ -3392,6 +3429,7 @@ AAPL, 2200"></textarea>
   /* each page has an address, so links and the back button work */
   var keepScroll=false;
   function route(){
+    if(preload()) compute();
     var h=(typeof location!=='undefined' && location.hash)||'';
     var v=Object.keys(PAGES).filter(function(k){return PAGES[k]===h;})[0]||'dash';
     /* the tools need a portfolio; a saved one is restored before this runs */
@@ -3474,7 +3512,8 @@ AAPL, 2200"></textarea>
   if(typeof window!=='undefined' && window.addEventListener) window.addEventListener('scroll', hideTip, {passive:true});
 
   renderChecklist([]);
-  if(restore()) compute(); else outEl.innerHTML=emptyPages();
+  var had=restore();
+  if(preload() || had) compute(); else outEl.innerHTML=emptyPages();
   route();
 
   /* expose for tests */
@@ -3482,6 +3521,7 @@ AAPL, 2200"></textarea>
   // share-class resolution against the real data. They are read as functions,
   // not values, because the index loads asynchronously after the page does.
   window.__LT__ = {parseCSV:parseCSV, num:num, findHeader:findHeader, fromPipeline:fromPipeline,
+                   pairs:pairs,   // pipeline/build_pages.js
                    readFund:readFund, readPortfolio:readPortfolio, amount:amount, lookThrough:lookThrough,
                    seriesOf:seriesOf,
                    indexSize:function(){ return pipeIndex ? Object.keys(pipeIndex).length : 0; },

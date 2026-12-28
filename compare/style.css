@@ -1,0 +1,58 @@
+/* Look of the fund comparison pages. Values come from index.html and DESIGN.md. */
+:root{color-scheme:dark;--ground:#0B0F19;--ink:#E2E8F0;--soft:#94A3B8;--rule:rgba(255,255,255,.06);--edge:rgba(255,255,255,.08);
+  --panel:#121826;--accent:#3B6FD4;--accent-up:#4A7DE0;--link:#8DB4F5;--a:#588CDA;--b:#37ACAB;
+  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 1rem/1.55 var(--sans);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+h1{font-size:2.75rem;font-weight:600;line-height:1.1;letter-spacing:-.025em;margin:0 0 8px;text-wrap:balance}
+h2{font-size:1.25rem;font-weight:600;line-height:1.3;margin:0 0 16px}
+h3{font-size:1rem;font-weight:600;margin:16px 0 8px}
+p{margin:0 0 16px} b{font-weight:600}
+.top{position:sticky;top:0;z-index:2;border-bottom:1px solid var(--rule);background:rgba(11,15,25,.94)}
+.top-in{max-width:1120px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:24px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink);text-decoration:none;white-space:nowrap}
+.top nav{display:flex;gap:8px;flex:1}
+.top nav a{color:var(--soft);text-decoration:none;font-size:.875rem;font-weight:500;padding:8px 16px;border-radius:10px;white-space:nowrap}
+.top nav a:hover{color:var(--ink);background:var(--panel)}
+.top nav a[aria-current]{color:var(--link);background:rgba(88,140,218,.16)}
+.cta{display:inline-block;background:var(--accent);color:#fff;border-radius:999px;padding:8px 16px;font-size:.875rem;font-weight:600;text-decoration:none;white-space:nowrap}
+.cta:hover{background:var(--accent-up)}
+.wrap{max-width:1120px;margin:0 auto;padding:32px 24px 48px}
+.crumb{font-size:.875rem;margin:0 0 8px}
+.lede{color:var(--soft);max-width:72ch} .lede b,.lead2 b{color:var(--ink)}
+.gaps{font-size:.875rem;color:var(--soft);border:1px solid var(--edge);border-radius:16px;padding:12px 16px;margin:0 0 16px}
+.gaps ul{list-style:none;margin:0;padding:0;display:grid;gap:8px} .gaps p{margin:0} .gaps strong{color:var(--ink);font-weight:600}
+.panel{background:var(--panel);border:1px solid var(--rule);border-top-color:var(--edge);border-radius:16px;padding:24px;margin:0 0 16px;min-width:0}
+.panel>:last-child{margin-bottom:0}
+.hero{display:flex;align-items:center;gap:48px}
+.ring{width:200px;flex:none}
+.ring circle{fill:none;stroke-width:12} .ring .bg{stroke:rgba(255,255,255,.06)} .ring .fg{stroke:var(--a)}
+.ring text{fill:var(--ink);font:600 24px var(--sans)} .ring text.long{font-size:14px}
+.hero dl{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:0}
+.hero dt{font-size:.875rem;color:var(--soft)} .hero dd{margin:4px 0 0;font-size:1.5rem;font-weight:600}
+.hero dd.say{font-size:.75rem;font-weight:400;color:var(--soft)} .hero dd.dates{font-size:.875rem;font-weight:500;line-height:1.7}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.lead2,.note{font-size:.875rem;color:var(--soft)} .note{margin:12px 0 0} h2+.note{margin:-12px 0 16px}
+table{width:100%;border-collapse:collapse;font-size:.875rem}
+th{text-align:left;font-size:.75rem;font-weight:500;color:var(--soft);padding:0 16px 8px 0;border-bottom:1px solid var(--rule)}
+td{padding:12px 16px 12px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th:last-child,td:last-child{padding-right:0} tr:last-child td{border-bottom:0}
+.num{text-align:right;width:132px} td span{color:var(--soft)}
+.bar{display:block;width:72px;height:4px;margin:8px 0 0 auto;border-radius:4px}
+.bar .bg{fill:rgba(255,255,255,.06)} .bar.a .fg{fill:var(--a)} .bar.b .fg{fill:var(--b)}
+.key{display:flex;gap:16px;font-size:.75rem;color:var(--soft);margin:0 0 12px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:8px;vertical-align:-2px}
+.key .a::before{background:var(--a)} .key .b::before{background:var(--b)}
+.src{font-size:.875rem;color:var(--soft);padding:0;margin:0;list-style:none} .src li{margin:0 0 12px} .src b{color:var(--ink)}
+h3+p,h3+p+p{font-size:.875rem;color:var(--soft);max-width:84ch}
+.more{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:0 32px}
+.more li{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--rule);font-size:.875rem}
+.more a{text-decoration:none;padding:8px 0;flex:1} .more a:hover{text-decoration:underline} .more b{padding:8px 0}
+.foot{border-top:1px solid var(--rule);font-size:.75rem;color:var(--soft)}
+.foot p{max-width:1120px;margin:0 auto;padding:16px 24px 0} .foot p:last-child{padding-bottom:32px} .foot a{color:var(--soft);margin-right:16px} .foot strong{color:var(--ink)}
+@media (max-width:880px){.hero{flex-direction:column;align-items:stretch;gap:24px} .ring{align-self:center} .hero dl{grid-template-columns:repeat(2,minmax(0,1fr))} .two{grid-template-columns:minmax(0,1fr);gap:0}}
+@media (max-width:600px){h1{font-size:2rem} .wrap{padding:24px 16px} .panel{padding:16px} .top-in{padding:12px 16px;gap:12px} .top nav a[href*="how"]{display:none} .top nav a{padding:8px}
+  .num{width:88px} td,th{padding-right:12px} .bar{width:56px} .foot a{display:inline-block;padding:4px 0}}
+@media (max-width:420px){.top nav{display:none} .top-in{justify-content:space-between}}

@@ -340,7 +340,7 @@ def main():
             d = pg.inner_text('#pk-detail')
             check('How it fits' in d and 'after adding $5,000' in d and 'Funds with the most of it' in d,
                   'a stock opens with its fit and holders')
-            pg.wait_for_function("document.querySelector('#pk-fin .plot')", timeout=20000)
+            pg.wait_for_selector('#pk-fin .plot', state='attached', timeout=20000)
             d = pg.inner_text('#pk-detail')
             check('Revenue' in d and 'Annual report for the year ended' in d and 'YoY' in d and 'Risk: the company' in d, 'a stock shows its 10-K figures')
             check('Falls 25%' in d and 'not a forecast' in d, 'the fall calculator is labelled as arithmetic')

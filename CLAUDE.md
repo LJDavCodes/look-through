@@ -37,6 +37,18 @@ This file is the short version plus the rules.
 - `pipeline/build.py` — older fundamentals skeleton. Untested and unused.
 - The site is served at `ljdavcodes.github.io/look-through`. It must be served
   over HTTP, not opened from disk: a `file://` page cannot fetch the data.
+- `pipeline/build_pages.js` writes `compare/*.html` and `sitemap.xml`: 80 static
+  pages, one per pair of large funds. It runs the page's own script through
+  `pipeline/engine.js`, so there is one copy of the matching. Never hand-edit a
+  page. Rerun it after the holdings or the company list change. It leaves out a
+  fund or pair the tool could not show cleanly, and prints why.
+- `scripts/check_pages.py` recomputes every figure on those pages from the raw
+  filings with separate code. Three random pages by default, `--all` for all.
+- `scripts/pages.py` drives the pages, the `#load=VOO,QQQ` link and the security
+  policy in Chromium.
+- `scripts/csp.js` checks the script hash in the security policy. **After any edit
+  to the script in `index.html`, run `node scripts/csp.js --write`.** With a stale
+  hash the browser blocks the script and the page is dead. `verify.js` fails on it.
 
 ## Rules
 
@@ -139,4 +151,10 @@ two different header layouts.
   `data/sector-overrides.js`. Validate against Communication Services,
   Financials and Industrials, not the technology figure. Foreign companies are
   Unclassified. See BRIEF.md "Sector exposure".
+- **Some filings name a company with no legal ID and no ticker** (693 rows, 7.1% of
+  IEFA). The tool then lists it apart from the same company in another fund, so
+  overlap reads low: up to 5.5 points for VEA with IEFA, 4.1 for VXUS with IEFA.
+  `build_pages.js` leaves those pairs out. The tool itself does not say so yet.
+- The fund-name test catches a few companies, such as Vanguard International
+  Semiconductor and Nippon Building Fund: 0.15% of VXUS.
 - Headerless and credit-card-style exports are unhandled.

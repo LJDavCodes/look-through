@@ -304,5 +304,9 @@ res.overlaps.slice(0, 6).forEach(c => {
 console.log('');
 console.log(`top5 ${res.top5.toFixed(2)}%   HHI ${Math.round(res.hhi)}   leakage files ${res.leakage.length}`);
 console.log('');
+/* the page's security policy names this exact script; a stale hash is a dead page */
+try { console.log(require('child_process').execFileSync('node', [path.join(ROOT, 'scripts', 'csp.js')], {stdio:'pipe'}).toString().trim()); }
+catch (e) { fails++; console.log(String(e.stderr).trim()); }
+
 console.log(fails === 0 ? 'RESULT: PASS — tool matches independent reference' : `RESULT: FAIL — ${fails} mismatches`);
 process.exit(fails === 0 ? 0 : 1);
