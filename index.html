@@ -1274,7 +1274,7 @@ AAPL, 2200"></textarea>
   /* ---------- portfolio insights ----------
      Three measured facts. A flag states the threshold it crossed and nothing more. */
   var LIMIT={sector:35, stock:10};
-  function insights(res, funds){
+  function insights(res){
     var pr=pairs(res), list=[];
     pr.names.forEach(function(a,i){ pr.names.slice(i+1).forEach(function(b){ list.push({n:esc(a)+' & '+esc(b), v:pr.shared(a,b)}); }); });
     list.sort(function(a,b){return b.v-a.v;});
@@ -1293,24 +1293,35 @@ AAPL, 2200"></textarea>
       flags.slice(0,3).map(function(f){return '<span class="pill amber">'+f+'</span>';}).join('')+
       (flags.length>3?'<span class="pill dim">'+(flags.length-3)+' more</span>':''));
 
-    var fee=fees(res, funds), cost=fee.n
+    var fee=fees(res), cost=fee.n
       ? item('Weighted expense ratio', pct(fee.rate,2), 'About '+money(fee.dollars)+' a year on '+money(fee.value)+' in funds.',
           fee.n<fee.of?'<span class="pill dim">'+fee.n+' of '+fee.of+' funds have a fee</span>':'')
-      : item('Weighted expense ratio', '', 'SEC holdings filings carry no fees.');
+      : item('Weighted expense ratio', '', feeState==='loading' ? 'Loading.' : feeState==='failed' ? 'The fee file did not load.' : 'No fee on file for these funds.');
     return '<h2>Portfolio insights</h2><dl class="insights">'+overlap+conc+cost+'</dl>'+
       '<details class="how"><summary>How is this calculated?</summary>'+
       '<p>Overlap: for each company, the smaller of its two weights, added up. Only company stock counts.</p>'+
       '<p>Concentration: your ten largest companies as a share of the whole portfolio. A flag appears when one sector passes '+LIMIT.sector+'% or one company passes '+LIMIT.stock+'%. It marks a size, not a problem.</p>'+
-      '<p>Expense ratio: each fund\'s yearly fee, weighted by your dollars in it. A fund with no fee on file is left out, never estimated.</p></details>';
+      '<p>Expense ratio: each fund\'s yearly fee, net of any waiver, weighted by your dollars in it. Fees come from each fund\'s latest prospectus filed with the SEC, for the exact share class you typed. A fund with no fee on file is left out, never estimated.</p></details>';
   }
   /* A fee belongs to one share class, so it is read only for the ticker you typed.
-     Optional field in data/holdings/<fund>.json: "expense_ratios":{"VOO":0.03}, in percent. */
-  function fees(res, funds){
+     data/fees.json, from fund prospectuses: {"fees":{"VOO":[0.03, 20260428]}}, percent and filing date. */
+  var feeData=null, feeState='', feeWait=null;
+  function loadFees(again){
+    feeWait=again;
+    if(feeData || feeState || typeof fetch!=='function' || (typeof location!=='undefined' && location.protocol==='file:')) return;
+    feeState='loading';
+    fetch('data/fees.json').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(j){ feeData=j.fees; feeState='done'; feeWait(); }, function(){ feeState='failed'; feeWait(); });
+  }
+  function feeOf(t){
+    return feeData && Object.prototype.hasOwnProperty.call(feeData,t) ? {p:feeData[t][0], d:String(feeData[t][1])} : null;
+  }
+  function feePct(v){ return String(Math.round(v*10000)/10000).replace(/^(\d+)$/,'$1.00').replace(/^(\d+\.\d)$/,'$10')+'%'; }
+  function fees(res){
     var out={n:0, of:res.fundRows.length, value:0, dollars:0, rate:0};
     res.fundRows.forEach(function(r){
-      var m=(funds[r.t]||{}).fees, v=m && Object.prototype.hasOwnProperty.call(m,r.t) ? Number(m[r.t]) : NaN;
-      if(!(v>=0)) return;
-      out.n++; out.value+=r.value; out.dollars+=r.value*v/100;
+      var f=feeOf(r.t); if(!f) return;
+      out.n++; out.value+=r.value; out.dollars+=r.value*f.p/100;
     });
     if(out.value) out.rate=out.dollars/out.value*100;
     return out;
@@ -1342,6 +1353,7 @@ AAPL, 2200"></textarea>
   var lastRes=null;
   function hasPortfolio(on){
     if(document.body && document.body.classList) document.body.classList.toggle('has-portfolio', on);
+    document.getElementById('add-btn').textContent=document.getElementById('drawer-title').textContent=on?'Edit portfolio':'Add your portfolio';
   }
   function emptyPages(extra){
     lastRes=null; hasPortfolio(false);
@@ -1397,10 +1409,15 @@ AAPL, 2200"></textarea>
     covHtml+='</p>';
     info=covHtml;
 
+    var feeCell=function(r){
+      var f=feeOf(r.t);
+      return '<td class="num fig" data-label="Yearly fee"'+(f?' title="Prospectus filed '+day(f.d)+'"':'')+'>'+
+        (f ? feePct(f.p)+'<span class="combo" style="display:block">'+money(r.value*f.p/100)+' a year</span>' : '<span class="combo">no data</span>')+'</td>';
+    };
     /* where each fund's numbers came from, and how old they are */
     if(res.fundRows && res.fundRows.length){
       fundsP.push('<table><thead><tr><th scope="col">Fund</th><th scope="col" class="num">Your value</th>'+
-        '<th scope="col" class="num">Share</th><th scope="col">Figures as of</th></tr></thead><tbody>');
+        '<th scope="col" class="num">Share</th><th scope="col" class="num">Yearly fee</th><th scope="col">Figures as of</th></tr></thead><tbody>');
       res.fundRows.forEach(function(r){
         var asOf = r.kind==='file'
           ? (r.secAsOf ? 'your uploaded file, no date (SEC filing as of <span class="fig">'+esc(r.secAsOf)+'</span>)'
@@ -1410,7 +1427,7 @@ AAPL, 2200"></textarea>
           : 'not read';
         fundsP.push('<tr><td><div class="who">'+fundBadge(r.name||r.t)+'<div><span class="cname">'+esc(r.name||r.t)+'</span><span class="tag">'+esc(r.t)+'</span></div></div></td>'+
           '<td class="num fig" data-label="Your value">'+money(r.value)+'</td>'+
-          '<td class="num fig" data-label="Share">'+pct(r.share,1)+'</td><td data-label="Figures as of">'+asOf+'</td></tr>');
+          '<td class="num fig" data-label="Share">'+pct(r.share,1)+'</td>'+feeCell(r)+'<td data-label="Figures as of">'+asOf+'</td></tr>');
       });
       fundsP.push('</tbody></table>');
     }
@@ -1489,7 +1506,7 @@ AAPL, 2200"></textarea>
     if(res.pending.length){
       gaps.push('<strong>Some holdings have no fund file yet.</strong>'+
         'They are not counted in any company, sector or overlap figure, so the figures above understate '+
-        'your exposure until their files are added. Add them with Add your portfolio, or mark a '+
+        'your exposure until their files are added. Add them with Edit portfolio, or mark a '+
         'single stock there.');
     }
     if(res.dataMissing){
@@ -1500,7 +1517,7 @@ AAPL, 2200"></textarea>
     if(res.direct.length){
       gaps.push('<strong>Some holdings are treated as held directly.</strong>'+
         'They are not on the known-fund list and have no file: '+res.direct.map(function(d){return esc(d.ticker);}).join(', ')+
-        '. If any of them is a fund, add its holdings file, or tick it under Add your portfolio.');
+        '. If any of them is a fund, add its holdings file, or tick it under Edit portfolio.');
     }
     if(res.unmatchedFiles && res.unmatchedFiles.length){
       var nu=res.unmatchedFiles.length;
@@ -1509,7 +1526,7 @@ AAPL, 2200"></textarea>
         res.unmatchedFiles.map(function(f){
           return '<span class="ticker">'+esc(f.ticker)+'</span>: '+esc(f.name);
         }).join('<br>')+
-        '<br>The ticker was read from the filename and may be wrong. Correct it under Add your portfolio, '+
+        '<br>The ticker was read from the filename and may be wrong. Correct it under Edit portfolio, '+
         'or add that ticker to your holdings. Until then nothing in '+(nu===1?'that fund':'those funds')+
         ' is included.');
     }
@@ -1587,7 +1604,7 @@ AAPL, 2200"></textarea>
     var gapsHtml='<h2 id="gaps">What this is missing</h2>'+
       (gaps.length ? '<div class="gap-list">'+gaps.map(fold).join('')+'</div>'
        : res.fundsUsed===0 ? '<div class="flag"><strong>No funds were unwrapped.</strong>Every position was treated as '+
-         'held directly. If any of them is a fund or ETF, add its holdings file with Add your portfolio. Until then, '+
+         'held directly. If any of them is a fund or ETF, add its holdings file with Edit portfolio. Until then, '+
          'the figures describe the fund tickers, not the companies inside them.</div>'
        : '<p class="note">No gaps found. Weights sum to about 100% in every file read.</p>');
 
@@ -1655,7 +1672,7 @@ AAPL, 2200"></textarea>
       heroP.push('</section>');
       if(showsGap) anim={from:shownPct, to:fundPct};
     } else {
-      heroP.push('<p class="note">Nothing has been unwrapped yet. Add a fund with Add your portfolio to produce the finding.</p>');
+      heroP.push('<p class="note">Nothing has been unwrapped yet. Add a fund with Edit portfolio to produce the finding.</p>');
     }
 
     if(res.companies.length){
@@ -1803,8 +1820,9 @@ AAPL, 2200"></textarea>
         dates[0]+' to '+dates[dates.length-1])+'.</p>' : '')+
       '</div></div>';
     lastRes=res; hasPortfolio(true);
+    loadFees(function(){ render(res, funds, portProblems); });
     var colors=sectorColors(res.sectors);
-    var dash=head+gapPill+stats+(res.companies.length ? panel(insights(res, funds)) : '')+
+    var dash=head+gapPill+stats+(res.companies.length ? panel(insights(res)) : '')+
       '<div class="grid">'+panel(heroP.join(''))+panel(donut(res, colors))+'</div>'+
       (res.companies.length ? panel(treemap(res, colors)) : '')+
       '<div class="grid">'+(largest? panel(largest) : '')+panel(sec.join(''))+'</div>'+
@@ -2272,7 +2290,7 @@ AAPL, 2200"></textarea>
     return {filename:t+'.json', fundName:j.series||'', equities:equities, other:other,
             equityPct:eq, otherPct:ot, childPct:childPct, childFunds:childFunds,
             totalPct:eq+ot+childPct, basis:'weight', badRows:0,
-            asOf:j.as_of||null, filed:j.filed||null, unweighted:unweighted, fees:j.expense_ratios||null,
+            asOf:j.as_of||null, filed:j.filed||null, unweighted:unweighted,
             /* Completeness, stated rather than implied. Non-equity is stored
                as totals, so its count is the filing's own count of those rows;
                together with the equity rows it is every position in the

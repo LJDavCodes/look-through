@@ -149,6 +149,14 @@ jobs:
           SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
         run: python3 pipeline/build_fundamentals.py
 
+      - name: Rebuild the fund fees from prospectuses
+        id: fees
+        # A failure keeps the committed file and does not block the holdings.
+        continue-on-error: true
+        env:
+          SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
+        run: python3 pipeline/build_fees.py
+
       - name: Keep the output as an artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -163,7 +171,7 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/holdings data/search-index.json data/sectors.js data/companies.js data/reverse-index.json data/fundamentals.json
+          git add data/holdings data/search-index.json data/sectors.js data/companies.js data/reverse-index.json data/fundamentals.json data/fees.json
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
@@ -194,7 +202,7 @@ jobs:
           fi
 
       - name: Warn when a step failed and the site kept old data
-        # The four steps above continue on error so the holdings still publish.
+        # The five steps above continue on error so the holdings still publish.
         # Without this the run would look green. It comes after the commit, so it
         # blocks nothing: it turns the run red, and GitHub emails about a red run.
         if: ${{ !cancelled() }}
@@ -203,6 +211,7 @@ jobs:
           COMPANIES: ${{ steps.companies.outcome }}
           FUND_INDEX: ${{ steps.fundindex.outcome }}
           FUNDAMENTALS: ${{ steps.fundamentals.outcome }}
+          FEES: ${{ steps.fees.outcome }}
         run: |
           bad=0
           check() {
@@ -216,5 +225,6 @@ jobs:
           check "$COMPANIES" "Company list rebuild" data/companies.js
           check "$FUND_INDEX" "Fund index rebuild" data/reverse-index.json
           check "$FUNDAMENTALS" "10-K figures rebuild" data/fundamentals.json
+          check "$FEES" "Fund fees rebuild" data/fees.json
           if [ "$bad" = 0 ]; then echo "every rebuild step worked"; fi
           exit "$bad"

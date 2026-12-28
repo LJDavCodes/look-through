@@ -65,9 +65,12 @@ good reading, no red, a gap notice above the numbers.
 `pipeline/build_logos.js` writes `data/logos.js` from a hand-checked list. Name
 matching alone gave several companies the wrong mark, so check each source.
 
-**Optional fields** the page shows when present: `expense_ratios` in
-`data/holdings/<fund>.json` (`{"VOO":0.03}`, percent, per share class) and `pe`,
-`fwd_pe`, `pe_date` per company in `data/fundamentals.json`. No source yet.
+`pipeline/build_fees.py` writes `data/fees.json`, one expense ratio per share class
+from SEC prospectus data. It drops a fee that disagrees with the filing's own
+dollar example. Never fill a missing fee by hand or from a fund's name.
+
+**Optional fields** the page shows when present: `pe`, `fwd_pe`, `pe_date` per
+company in `data/fundamentals.json`. No source yet: SEC filings carry no price.
 
 `pipeline/build_reverse_index.js` writes `data/reverse-index.json` for the Company
 lookup and Add a fund pages. Run it after the holdings data changes.

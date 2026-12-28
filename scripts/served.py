@@ -280,8 +280,10 @@ def main():
             pg.reload()
             pg.wait_for_timeout(5000)
             check('Portfolio value' in pg.inner_text('#view-dash'), 'the saved list comes back')
+            check(pg.inner_text('#add-btn') == 'Edit portfolio', 'the button says Edit portfolio once there is one')
             pg.click('#add-btn')
             pg.click('#clear')
+            check(pg.text_content('#add-btn') == 'Add your portfolio', 'the button goes back when the list is cleared')
             pg.click('#drawer-close')
             pg.reload()
             pg.wait_for_timeout(2000)
@@ -343,14 +345,24 @@ def main():
             split = pg.evaluate("""async()=>{
               var j=await (await fetch('data/fundamentals.json')).json(); var c=j.c[j.t.INTC]; c.pe=21.4; c.fwd_pe=18; return JSON.stringify(j);}""")
             pg.route('**/data/fundamentals.json', lambda r: r.fulfill(body=split, content_type='application/json'))
-            hold = json.load(open('data/holdings/VFIAX.json')); hold['expense_ratios'] = {'VOO': 0.03}
-            pg.route('**/data/holdings/VFIAX.json', lambda r: r.fulfill(body=json.dumps(hold), content_type='application/json'))
             pg.reload(); pg.wait_for_timeout(4000)
             open_stock('INTC'); pg.wait_for_selector('#pk-fin .plot')
             check('21.4' in pg.inner_text('#pk-fin') and 'No data' not in pg.inner_text('#pk-fin'), 'P/E lights up when the field is present')
             pg.click('#nav-dash')
             ins = pg.inner_text('#view-dash .insights')
-            check('0.03%' in ins and 'of' in ins and 'have a fee' in ins, 'fee is blended from funds that have one, and says how many')
+            # fees: worked out here from the file, then compared with the page
+            fj = json.loads((ROOT / 'data' / 'fees.json').read_text())['fees']
+            mine = pg.evaluate("__LT__.result().fundRows.map(r=>[r.t, r.value])")
+            cost = sum(v * fj[t][0] / 100 for t, v in mine); held = sum(v for t, v in mine)
+            check(f'{cost / held * 100:.2f}%' in ins and f'${round(cost):,} a year' in ins, f'the blended fee matches the fee file ({cost / held * 100:.2f}%)')
+            check(fj['VOO'][0] == 0.03 and fj['VFIAX'][0] == 0.04, 'each share class keeps its own fee')
+            check(pg.locator('#view-dash td[data-label="Yearly fee"]').count() == len(mine), 'each fund shows its fee')
+            cut = {k: v for k, v in fj.items() if k != mine[0][0]}
+            pg.route('**/data/fees.json', lambda r: r.fulfill(body=json.dumps({'fees': cut}), content_type='application/json'))
+            pg.reload(); pg.wait_for_timeout(3000)
+            check(f'{len(mine) - 1} of {len(mine)} funds have a fee' in pg.inner_text('#view-dash .insights') and
+                  'no data' in pg.inner_text('#view-dash'), 'a fund with no fee is left out and counted, not guessed')
+            pg.unroute('**/data/fees.json')
             check(pg.locator('#view-dash .bars .badge svg').count() > 0, 'a listed company shows its logo')
             check(pg.evaluate("!document.querySelector('#view-dash .bars .badge svg image') && [...document.scripts].every(x=>!x.src || x.src.startsWith(location.origin))"), 'logos come from this site only')
             check('share' in ins and 'by weight' in ins and 'Top 10 holdings' in ins, 'insights show overlap and concentration')
@@ -358,8 +370,9 @@ def main():
             cell.scroll_into_view_if_needed(); pg.wait_for_timeout(300)   # a scroll closes the tooltip
             cell.hover()
             check(pg.is_visible('#tip') and 'Your dollars' in pg.inner_text('#tip') and 'Via ' in pg.inner_text('#tip'), 'the map tooltip shows dollars and funds')
-            pg.unroute('**/data/fundamentals.json'); pg.unroute('**/data/holdings/VFIAX.json')
+            pg.unroute('**/data/fundamentals.json')
             pg.click('#nav-pick')
+            pg.wait_for_selector('#pk-list .picks li'); pg.locator('#pk-list [data-k]').first.click(); pg.wait_for_selector('#pk-fin .plot')
             # a foreign filer has no 10-K: say so, never borrow another company's
             pg.fill('#pk-q', 'Nestle')
             pg.locator('#pk-list [data-k]').first.click()
