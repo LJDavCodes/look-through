@@ -23,6 +23,16 @@ agent together with CLAUDE.md.
   light, over empty space, and stays still for reduced motion.
 - The example never replaces a saved list. It opens as an unsaved preview.
 
+
+### Compare, company links and search, added 2026-12-28
+
+- Compare funds is a page inside the app (`#compare=VOO,QQQ`), two to four funds, no portfolio
+  needed. The 82 static pages stay for search engines. Both use `comparePair` in index.html.
+- Every company name links to its overview (`#finder=NVDA`), every fund name to `#add=VOO`. Use
+  `coLink` and `fundLink`. Links look like plain text until hover. Back returns to the same place.
+- Every search box works one way: matches show as chips under the box, Enter takes the first,
+  and the lists below stay put.
+
 ## Dashboard, added 2026-12-27. This section wins where the older text disagrees
 
 The owner chose a dashboard site over the single-column disclosure page.

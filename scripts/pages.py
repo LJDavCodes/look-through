@@ -39,7 +39,7 @@ with sync_playwright() as p:
     pg = new(); ph = new(375, 800)
     for f in ['index.html', 'voo-vs-qqq.html', 'vti-vs-vxus.html'] + random.sample(files, 3):
         for q, n in ((pg, 'desk'), (ph, 'phone')):
-            r = q.goto(BASE + 'compare/' + f, wait_until='domcontentloaded')
+            r = q.goto(BASE + 'compare/' + f, wait_until='load')   # the stylesheet has to be in before the colour check
             over = q.evaluate('document.documentElement.scrollWidth-innerWidth')
             check(r.ok and over <= 0 and q.evaluate("getComputedStyle(document.body).backgroundColor") == 'rgb(11, 15, 25)', f'{n} {f} loads, styled, no sideways scroll')
             if f != 'index.html':

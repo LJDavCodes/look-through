@@ -370,7 +370,7 @@ def main():
             # badges are earned from the figures, never decoration
             def open_stock(q):
                 pg.fill('#pk-q', q)
-                pg.wait_for_selector(f'#pk-list [data-k="{q}"]'); pg.locator(f'#pk-list [data-k="{q}"]').click()
+                pg.wait_for_selector(f'#pk-hits [data-k="{q}"]'); pg.locator(f'#pk-hits [data-k="{q}"]').click()
                 return pg.inner_text('#pk-detail')
             check('Low risk' in open_stock('NVDA') and pg.is_visible('#pk-active'), 'NVDA earns Active and Low risk')
             check('Low risk' not in open_stock('JPM'), 'a bank with 90% liabilities gets no Low risk pill')
@@ -420,11 +420,34 @@ def main():
             pg.wait_for_selector('#pk-list .picks li'); pg.locator('#pk-list [data-k]').first.click(); pg.wait_for_selector('#pk-fin .plot')
             # a foreign filer has no 10-K: say so, never borrow another company's
             pg.fill('#pk-q', 'Nestle')
-            pg.locator('#pk-list [data-k]').first.click()
+            pg.press('#pk-q', 'Enter')          # Enter takes the first match
             check('No annual report (10-K) was read' in pg.inner_text('#pk-fin') and not pg.is_visible('#pk-active'),
                   'a company without a 10-K shows a gap and no Active pill')
             pg.fill('#pk-q', 'costco')
-            check('COST' in pg.inner_text('#pk-list'), 'picker search finds a company by name')
+            check('COST' in pg.inner_text('#pk-hits') and pg.locator('#pk-list .picks li').count() == 25, 'picker search finds a company by name and leaves the list alone')
+            # every company leads to its overview, and Back returns to the same place
+            pg.click('#nav-dash'); pg.wait_for_timeout(300)
+            link = pg.locator('#view-dash .bars a.to').nth(3); want = link.get_attribute('href'); link.scroll_into_view_if_needed(); at = pg.evaluate('scrollY'); link.click(); pg.wait_for_timeout(300)
+            check(pg.url.endswith(want) and pg.is_visible('#co-out .stock-head') and pg.evaluate('scrollY') == 0, 'a company name opens its overview')
+            pg.go_back(); pg.wait_for_timeout(300)
+            check(pg.is_visible('#view-dash') and abs(pg.evaluate('scrollY') - at) < 5, 'and Back returns to the same place')
+            pg.locator('.treemap .cell').first.click(); pg.wait_for_selector('#co-fin .plot')
+            t = pg.inner_text('#co-out')
+            check(all(x in t for x in ('You own', 'How you own it', 'Funds that hold it', 'Annual report for the year ended', 'Risk: the company', 'Falls 25%')) and 'NaN' not in t, 'a map tile opens the overview, with company figures and risk')
+            pg.locator('#co-out .bars.funds a.to').first.click(); pg.wait_for_timeout(300)
+            check(pg.is_visible('#fd-out .stock-head'), 'a fund name opens the fund')
+            # Compare: any funds, no portfolio needed, the same overlap as the page written for that pair
+            kept = pg.evaluate("localStorage.getItem('look-through-holdings')")
+            pg.click('#nav-cmp'); pg.fill('#cm-q', 'VOO'); pg.press('#cm-q', 'Enter'); pg.fill('#cm-q', 'QQQ'); pg.click('#cm-hits [data-k="QQQ"]')
+            pg.wait_for_selector('.cm-hero')
+            page = re.search(r'share <b>(.*?)</b> by weight', (ROOT / 'compare/voo-vs-qqq.html').read_text()).group(1)
+            check(page in pg.inner_text('.cm-hero h2') and pg.url.endswith('#compare=VOO,QQQ'), f'Compare agrees with the pair page ({page})')
+            check(pg.evaluate("!!(document.querySelector('.cm-gaps').compareDocumentPosition(document.querySelector('.cm-hero'))&4)"), 'gaps sit above the comparison')
+            pg.fill('#cm-q', 'IWR'); pg.press('#cm-q', 'Enter'); pg.wait_for_selector('.cm-pairs')
+            check(pg.locator('.cm-pairs button').count() == 3, 'three funds give three pairs')
+            pg.click('.cm-on[data-off="IWR"]'); pg.fill('#cm-q', 'BND'); pg.press('#cm-q', 'Enter'); pg.wait_for_selector('#cm-out .flag')
+            check('no company stock' in pg.inner_text('#cm-out .flag') and pg.is_visible('.cm-hero'), 'a bond fund says why it is left out')
+            check(pg.evaluate("localStorage.getItem('look-through-holdings')") == kept, 'comparing leaves the saved list alone')
             # Mixes: every figure is worked out again here from the data file
             rj = json.loads((ROOT / 'data' / 'returns.json').read_text())
             fe = json.loads((ROOT / 'data' / 'fees.json').read_text())['fees']
