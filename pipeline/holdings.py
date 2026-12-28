@@ -136,10 +136,15 @@ def pick_report(fund, before: str | None = None):
 
     The newest filing is not always the newest period: iShares filed an amendment in
     July 2026 for September 2025. Within one period the last filing wins, because an
-    amendment replaces what it amends."""
+    amendment replaces what it amends.
+
+    Reading a period downloads the whole filing, so this stops as early as it safely
+    can: a filing never covers a period after its own filing date. Most funds need one."""
     filings = fund.get_filings(form="NPORT-P", series_only=bool(fund._target_series_id))
     best = None
-    for f in list(filings or [])[:12]:
+    for f in sorted(list(filings or [])[:12], key=lambda f: str(f.filing_date), reverse=True):
+        if best and str(f.filing_date) <= best[0]:
+            break
         period = _text(getattr(f, "period_of_report", None))
         if not period or (before and period >= before):
             continue
