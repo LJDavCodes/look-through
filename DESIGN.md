@@ -24,6 +24,19 @@ agent together with CLAUDE.md.
 - The example never replaces a saved list. It opens as an unsaved preview.
 
 
+### Menu and Portfolio over time, added 2026-12-28
+
+- Four main pages: Dashboard, Overlap, What changed, Compare funds. Company lookup, Explore and
+  Mixes sit under Tools. A phone shows the four plus a Tools tab. This replaces older tab lists.
+- What changed has two sides: Fund filings (`#changed`) and Over time (`#history`).
+- History lives in the browser (`underlay-history`), one entry per day the holdings or a filing
+  changed. An entry is saved only when every fund loaded and every line was read: half a portfolio
+  would read as a sale. Examples and shared links keep none. Backups carry it, share links never do.
+- Every move is split in two: your changes, and new filings. The two always add up to the move.
+- Lines are steps. A weight holds until the next entry, so a slope would invent values.
+- No history is ever made up. With one entry the page says when it starts and shows no chart.
+- Coverage reads "about 500 funds, about 2,000 tickers". One number alone misleads.
+
 ### Overlap, rebuilt 2026-12-28
 
 - Order: figures, every source of one company, the ranking, what each holding adds, held more
@@ -40,7 +53,6 @@ agent together with CLAUDE.md.
   Dollars are held at today's amounts, so every move comes from the funds.
 - A weight moves with prices and with trades. The page says so above the figures and never says
   bought or sold. Joined and left are facts from the two filings.
-- The tab is hidden on a phone, where six fit. The dashboard panel and the footer lead there.
 
 ### Several portfolios, sharing and backup, added 2026-12-28
 
@@ -96,7 +108,7 @@ The owner chose a dashboard site over the single-column disclosure page.
 - Comparison pages (`compare/`) share this look through `compare/style.css`:
   gaps, then figures, then tables. No scripts and no inline styles on them.
 - A figure with no data says "No data" and why. Never a sample number.
-- Tabs: Dashboard, Overlap, Company lookup, Explore, Mixes. How it works is a small ?
+- Tabs: see Menu, above. How it works is a small ?
   button that opens to "See how it works" on hover or focus, not a tab. Explore has a
   Stocks and Funds switch and replaces Stock picker and Add a fund.
 - Mixes compares fixed example mixes side by side. Answers set filters and which

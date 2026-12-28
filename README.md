@@ -29,11 +29,12 @@ still works from a file.
    Or press "or paste a list" and enter one per line: `VOO, 14000`
 2. Results update as you type.
 
-Around 2,000 fund tickers are already covered, read from the funds' own SEC
-Form N-PORT filings, so most portfolios need no files at all. For a fund that
-is not covered, drop in its holdings file and it will be read. Note that most
-issuers do not publish one: of the large issuers, only iShares offers a
-holdings CSV on its fund pages.
+About 500 funds are already covered, read from their own SEC Form N-PORT
+filings. One fund trades under several tickers, so that is about 2,000
+tickers, and most portfolios need no files at all. For a fund that is not
+covered, drop in its holdings file and it will be read. Note that most issuers
+do not publish one: of the large issuers, only iShares offers a holdings CSV
+on its fund pages.
 
 A fund that is neither covered nor supplied is reported as unresolved, never
 guessed from its name.
