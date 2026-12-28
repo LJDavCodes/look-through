@@ -28,7 +28,7 @@ const fs = require('fs');
 const path = require('path');
 const {ROOT, read, LT} = require('./engine.js');
 
-const SITE = 'https://ljdavcodes.github.io/look-through/';
+const SITE = 'https://ljdavcodes.github.io/underlay/';
 const TARGET = 82, MIN = 60, MAX = 100;
 const TWIN = 90;      // two funds this alike would give near-copies of every page
 const PER_FUND = 20;  // so the largest fund does not fill the list
@@ -156,7 +156,7 @@ ${FONTS}
 ${o.body}
 </main>
 <footer class="foot">
-  <p><a href="../">Underlay</a> <a href="./">Fund comparisons</a> <a href="https://www.sec.gov/edgar" rel="noopener">SEC EDGAR filings</a> <a href="https://github.com/LJDavCodes/look-through" rel="noopener">Source code on GitHub</a></p>
+  <p><a href="../">Underlay</a> <a href="./">Fund comparisons</a> <a href="https://www.sec.gov/edgar" rel="noopener">SEC EDGAR filings</a> <a href="https://github.com/LJDavCodes/underlay" rel="noopener">Source code on GitHub</a></p>
   <p><strong>Not advice.</strong> It measures what each fund held on its filing date and recommends nothing.</p>
 </footer>
 </body>
