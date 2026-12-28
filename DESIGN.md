@@ -37,6 +37,12 @@ The owner chose a dashboard site over the single-column disclosure page.
 - Insight flags state the threshold crossed (35% sector, 10% company), never
   what to do about it.
 - A figure with no data says "No data" and why. Never a sample number.
+- Tabs: Dashboard, Overlap, Company lookup, Explore, How it works. Explore has a
+  Stocks and Funds switch and replaces Stock picker and Add a fund.
+- "Different from your portfolio" is a filter the reader controls. Every rule it
+  uses is a visible button or menu, and the note says it is not advice. Never
+  call it a list to buy, a pick or a recommendation, and never score a stock.
+- Dates read "Sep 2026". The exact day goes under Filing details.
 - Logos: only from `data/logos.js`, served by this site, one color, neutral
   badge. Leave out any owner with its own licence or usage rules. Others keep
   initials. The footer says whose marks they are.

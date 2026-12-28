@@ -13,6 +13,7 @@ import functools
 import http.server
 import json
 import pathlib
+import re
 import socketserver
 import sys
 import threading
@@ -312,6 +313,22 @@ def main():
             pg.click('#nav-pick')
             pg.wait_for_timeout(1500)
             check(pg.locator('#pk-list .picks li').count() == 25, 'stock picker lists top stocks')
+            # the screen: every row must pass the filters shown, checked against the files
+            fj = json.loads((ROOT / 'data' / 'fundamentals.json').read_text())
+            rows = pg.evaluate("[...document.querySelectorAll('#pk-list [data-k]')].map(b=>[b.dataset.k, b.querySelector('.ticker').textContent])")
+            own = pg.evaluate("Object.fromEntries(__LT__.result().companies.map(c=>[c.ticker,c.pct]))")
+            less = set(pg.evaluate("[...document.querySelectorAll('#pk-sectors li')].filter(l=>l.textContent.includes('less than')).map(l=>l.querySelector('button').dataset.sector)"))
+            def fits(k):
+                ni = fj['c'][str(fj['t'][re.sub('[^A-Z0-9]', '', k.split(' + ')[0])])]['ni']
+                return own.get(k, 0) < 0.1 and ni[0] > ni[1] and min(ni) >= 0
+            check(rows and less and all(fits(k) and s in less for k, s in rows), 'every stock listed passes every filter that is on')
+            check('not advice' in pg.inner_text('#pk-note'), 'the list says it is a filter')
+            pg.locator('#pk-sectors [data-sector="Utilities"]').click()
+            secs = set(pg.evaluate("[...document.querySelectorAll('#pk-list .ticker')].map(e=>e.textContent)"))
+            check(secs == {'Utilities'} and pg.input_value('#ex-sector') == 'Utilities', 'a sector click lists that sector')
+            pg.select_option('#ex-sector', 'all')
+            for f in ('own', 'up', 'clean'): pg.click(f'[data-f="{f}"]')
+            check(pg.locator('#pk-list [data-k]').first.get_attribute('data-k') in ('MSFT', 'NVDA', 'AAPL') and pg.inner_text('#pk-title') == 'All stocks', 'with filters off it lists every stock')
             pg.locator('#pk-list [data-k]').first.click()
             pg.fill('#pk-amt', '5000')
             d = pg.inner_text('#pk-detail')
@@ -325,7 +342,7 @@ def main():
             # badges are earned from the figures, never decoration
             def open_stock(q):
                 pg.fill('#pk-q', q)
-                pg.locator(f'#pk-list [data-k="{q}"]').click()
+                pg.wait_for_selector(f'#pk-list [data-k="{q}"]'); pg.locator(f'#pk-list [data-k="{q}"]').click()
                 return pg.inner_text('#pk-detail')
             check('Low risk' in open_stock('NVDA') and pg.is_visible('#pk-active'), 'NVDA earns Active and Low risk')
             check('Low risk' not in open_stock('JPM'), 'a bank with 90% liabilities gets no Low risk pill')
@@ -380,7 +397,7 @@ def main():
                   'a company without a 10-K shows a gap and no Active pill')
             pg.fill('#pk-q', 'costco')
             check('COST' in pg.inner_text('#pk-list'), 'picker search finds a company by name')
-            pg.click('#nav-add')
+            pg.click('#view-pick [data-go="add"]')
             pg.wait_for_timeout(1500)
             check(pg.locator('#fd-table li').count() == 25, 'fund table lists by overlap')
             pg.fill('#fd-q', 'AALTX')
