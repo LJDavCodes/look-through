@@ -58,7 +58,7 @@ def companies(files):
     for i, j in enumerate(files):
         for n, h in enumerate(j['holdings']):
             w, t, name, lei = h.get('pct_value') or 0, tick(h.get('ticker')), h.get('name') or '', ONE_ID.get(h.get('lei'), h.get('lei')) or NO_ID.get(tick(h.get('ticker')))
-            if not t and FUNDISH.search(name) and 'funds management' not in name.lower() and 'funds trust' not in name.lower():
+            if re.search(r'\betfs?\b', name, re.I) or not t and FUNDISH.search(name) and 'funds management' not in name.lower() and 'funds trust' not in name.lower():
                 child[i] += w; continue
             me = ('row', i, n); find(me)
             if lei: parent[find(me)] = find(('lei', lei))

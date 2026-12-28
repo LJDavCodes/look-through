@@ -131,7 +131,24 @@ def _num(x) -> float | None:
     return None if v != v else v
 
 
-def build_one(ticker: str, series_id: str | None = None) -> dict:
+def pick_report(fund, before: str | None = None):
+    """The report for the newest period, or the newest period before a given date.
+
+    The newest filing is not always the newest period: iShares filed an amendment in
+    July 2026 for September 2025. Within one period the last filing wins, because an
+    amendment replaces what it amends."""
+    filings = fund.get_filings(form="NPORT-P", series_only=bool(fund._target_series_id))
+    best = None
+    for f in list(filings or [])[:12]:
+        period = _text(getattr(f, "period_of_report", None))
+        if not period or (before and period >= before):
+            continue
+        if best is None or (period, str(f.filing_date)) > (best[0], str(best[1].filing_date)):
+            best = (period, f)
+    return best[1].obj() if best else None
+
+
+def build_one(ticker: str, series_id: str | None = None, before: str | None = None) -> dict:
     """Fetch one fund's holdings by series ID. Returns a record with a status and notes
     explaining anything missing. Never raises for ordinary data gaps: one bad filing
     must not kill the run."""
@@ -170,7 +187,7 @@ def build_one(ticker: str, series_id: str | None = None) -> dict:
             rec["notes"].append(f"fund lookup failed for {key}: {type(e).__name__}")
             continue
         try:
-            r = fund.get_latest_report(form="NPORT-P")
+            r = pick_report(fund, before)
         except Exception as e:
             rec["notes"].append(f"report unavailable via {key}: {type(e).__name__}: {e}")
             outcome = "unreadable"

@@ -116,6 +116,14 @@ jobs:
             --new data/holdings --prev /tmp/prev_holdings \
             --size-change-reason "${{ github.event.inputs.size_change_reason }}"
 
+      - name: Keep each fund's previous filing for the What changed page
+        id: previous
+        # Uses the build set aside above. Fetches only a fund whose earlier filing is missing.
+        continue-on-error: true
+        env:
+          SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
+        run: python3 pipeline/build_previous.py --replaced /tmp/prev_holdings
+
       - name: Build the search index from the holdings
         # Rebuilt from the same files on every run, so the page's search never
         # lags the holdings it searches.
@@ -177,6 +185,7 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A data/previous
           git add data/holdings data/search-index.json data/sectors.js data/companies.js data/reverse-index.json data/fundamentals.json data/fees.json data/returns.json
           # Pages that failed their check are not published; the committed ones stay.
           if [ "${{ steps.pages.outcome }}" = "success" ]; then git add -A compare sitemap.xml; else git checkout -- compare sitemap.xml; git clean -fdq compare; fi
@@ -210,7 +219,7 @@ jobs:
           fi
 
       - name: Warn when a step failed and the site kept old data
-        # The six steps above continue on error so the holdings still publish.
+        # The seven steps above continue on error so the holdings still publish.
         # Without this the run would look green. It comes after the commit, so it
         # blocks nothing: it turns the run red, and GitHub emails about a red run.
         if: ${{ !cancelled() }}
@@ -221,6 +230,7 @@ jobs:
           PAGES: ${{ steps.pages.outcome }}
           FUNDAMENTALS: ${{ steps.fundamentals.outcome }}
           FEES: ${{ steps.fees.outcome }}
+          PREVIOUS: ${{ steps.previous.outcome }}
         run: |
           bad=0
           check() {
@@ -236,5 +246,6 @@ jobs:
           check "$PAGES" "Comparison pages rebuild" compare/
           check "$FUNDAMENTALS" "10-K figures rebuild" data/fundamentals.json
           check "$FEES" "Fund fees and returns rebuild" "data/fees.json or data/returns.json"
+          check "$PREVIOUS" "Previous filings" data/previous
           if [ "$bad" = 0 ]; then echo "every rebuild step worked"; fi
           exit "$bad"

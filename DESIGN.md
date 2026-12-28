@@ -24,6 +24,14 @@ agent together with CLAUDE.md.
 - The example never replaces a saved list. It opens as an unsaved preview.
 
 
+### What changed, added 2026-12-28
+
+- `#changed` compares each fund's newest filing with the one before, `#changed=VOO` one fund.
+  Dollars are held at today's amounts, so every move comes from the funds.
+- A weight moves with prices and with trades. The page says so above the figures and never says
+  bought or sold. Joined and left are facts from the two filings.
+- The tab is hidden on a phone, where six fit. The dashboard panel and the footer lead there.
+
 ### Several portfolios, sharing and backup, added 2026-12-28
 
 - A bar above the dashboard switches, adds and shares portfolios. Rename, delete and backup sit in

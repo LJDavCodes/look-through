@@ -49,6 +49,11 @@ This file is the short version plus the rules.
 - `scripts/folios.py` drives several portfolios, share links, backups and two open tabs.
   Storage: one list lives in `look-through-holdings`. A second one starts the book in
   `underlay-portfolios`, and the first key then mirrors the open portfolio.
+- `pipeline/build_previous.py` keeps each fund's previous filing in `data/previous`, about three
+  months older, for the What changed page. The monthly build moves the replaced file there and
+  fetches only what is missing. The newest filing is not always the newest period: an amendment
+  for an old period arrives late, so `pick_report` in holdings.py chooses by period.
+- `scripts/changes.py` recomputes the changes from the raw filings, then drives the page.
 - `scripts/csp.js` checks the script hash in the security policy. **After any edit
   to the script in `index.html`, run `node scripts/csp.js --write`.** With a stale
   hash the browser blocks the script and the page is dead. `verify.js` fails on it.
