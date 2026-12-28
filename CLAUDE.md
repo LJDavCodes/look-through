@@ -54,6 +54,10 @@ This file is the short version plus the rules.
   fetches only what is missing. The newest filing is not always the newest period: an amendment
   for an old period arrives late, so `pick_report` in holdings.py chooses by period.
 - `scripts/changes.py` recomputes the changes from the raw filings, then drives the page.
+- The SEC's server fails now and then. `settle` in holdings.py retries a fund that lost a good record
+  and then keeps its last good filing, named in the manifest under `kept`. More than a quarter kept or
+  failed fails the run. `scripts/test_settle.py` covers this without the network. After hand-restoring
+  a holdings file, rebuild sectors, fundamentals, companies, the reverse index and the pages in that order.
 - `scripts/history.py` checks Portfolio over time with a stopped clock and real earlier filings.
 - `scripts/overlap.py` checks the Overlap page against the raw filings. Run it after any change to that page.
 - `scripts/csp.js` checks the script hash in the security policy. **After any edit

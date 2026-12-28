@@ -66,6 +66,10 @@ with sync_playwright() as p:
     both = pg.evaluate("""()=>{var h=JSON.parse(localStorage.getItem('underlay-history')),L=h.p[''],m=__LT__.betweenDates(h.f,L[0],L[2]);
         return [Math.max(...m.sec.concat(m.co).map(x=>Math.abs(x.b-x.a-x.you-x.fund))), m.sec.reduce((n,x)=>n+x.b-x.a,0)]}""")
     check(both[0] < 1e-9, 'every move equals its two causes')
+    # a company whose main ticker moved between two entries stays one company
+    moved = pg.evaluate("""()=>{ var a=window.LT_COMPANIES.alias, k=Object.keys(a).filter(x=>/^[A-Z]{2,5}$/.test(x)&&!/ /.test(a[x]))[0], n=a[k], e=(d,t)=>({d:d,h:[['F',100]],a:{F:d},x:[],s:[['Energy',50]],c:[[t,'Moved Co',50]]});
+        var m=__LT__.betweenDates({a:{s:{Energy:50},c:{[k]:50}}, b:{s:{Energy:60},c:{[n]:60}}}, Object.assign(e('a',k)), Object.assign(e('b',n),{c:[[n,'Moved Co',60]],s:[['Energy',60]]})); return m.co.map(x=>[x.a,x.b]); }""")
+    check(moved == [[50, 60]], 'a company whose main ticker moved stays one company')
     # chart
     check(pg.locator('.hi-field path').count() == 5 and 'NaN' not in pg.inner_html('#hi-out'), 'five sector lines')
     pg.click('[data-show="co"]'); check('NVIDIA' in pg.inner_text('#hi-chart .key') and f'{C:.1f}%' in pg.inner_text('#hi-chart .key'), 'company lines')

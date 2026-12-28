@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Underlay: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4FDT/D3vR0StqDqryoPR4vBuKDOIT+D0AtjJa4gZjjM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-OBHGxgDLbEikZJSFnSkS9TazhpNDU4owxpP4DRJQESE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
 <meta property="og:title" content="Underlay: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
@@ -4259,12 +4259,15 @@ AAPL, 2200"></textarea>
     });
     if(mine.length){ mine.sort(function(a,b){return a.d<b.d?-1:1;}); h.p[id]=mine; putHist(h); }
   }
+  /* The main ticker of a company moves now and then, as Toyota did from TM to 7203. An old
+     entry is read under today's ticker, so that never looks like a company leaving. */
+  function sameCo(k){ return rowKey(has(SAME.alias,k) ? SAME.alias[k] : k); }
   /* weights of these holdings on these filings, from the kept tables */
   function weigh(f, holdings, keys, part){
     var total=holdings.reduce(function(a,x){return a+x[1];},0), out={};
     holdings.forEach(function(x){
       var tb=f[keys[x[0]]]; if(!tb) return;
-      Object.keys(tb[part]).forEach(function(k){ out[k]=(out[k]||0)+tb[part][k]*x[1]/total; });
+      Object.keys(tb[part]).forEach(function(k){ var q=part==='c'?sameCo(k):k; out[q]=(out[q]||0)+tb[part][k]*x[1]/total; });
     });
     return out;
   }
@@ -4279,7 +4282,7 @@ AAPL, 2200"></textarea>
         x.you=(mid[k]||0)-(was[k]||0); x.fund=x.b-x.a-x.you; return x;
       }).filter(function(x){return Math.abs(x.b-x.a)>=0.1;}).sort(function(x,y){return Math.abs(y.b-y.a)-Math.abs(x.b-x.a);});
     };
-    var map=function(l, i){ var o={}; l.forEach(function(x){ o[x[0]]={n:i===2?x[1]||x[0]:x[0], p:x[i]}; }); return o; };
+    var map=function(l, i){ var o={}; l.forEach(function(x){ o[i===2?sameCo(x[0]):x[0]]={n:i===2?x[1]||x[0]:x[0], p:x[i]}; }); return o; };
     var ha={}, hb={}, edits=[], files=[]; A.h.forEach(function(x){ha[x[0]]=x[1];}); B.h.forEach(function(x){hb[x[0]]=x[1];});
     Object.keys(hb).concat(Object.keys(ha).filter(function(t){return !(t in hb);})).forEach(function(t){
       if(ha[t]!==hb[t]) edits.push({t:t, a:ha[t]||0, b:hb[t]||0});
@@ -4307,9 +4310,9 @@ AAPL, 2200"></textarea>
     if(hiShow==='con') return [['Ten largest companies','ten'],['Five largest companies','five'],['In two or more funds','two']].map(function(x,i){
       return {n:x[0], c:HUES[i], v:L.map(function(e){return e.m[x[1]];})}; });
     var part=hiShow==='sec'?'s':'c', at=part==='s'?1:2;
-    return B[part].filter(function(x){return x[0]!=='Unclassified';}).slice(0,5).map(function(x,i){
+    return B[part].map(function(x){return part==='c'?[sameCo(x[0])].concat(x.slice(1)):x;}).filter(function(x){return x[0]!=='Unclassified';}).slice(0,5).map(function(x,i){
       return {n:part==='s'?x[0]:x[1]||x[0], c:HUES[i], v:L.map(function(e){
-        var hit=e[part].filter(function(y){return y[0]===x[0];})[0];
+        var hit=e[part].filter(function(y){return (part==='c'?sameCo(y[0]):y[0])===x[0];})[0];
         return hit ? hit[at] : part==='s' ? 0 : weigh(h.f, e.h, e.a, 'c')[x[0]]||0; })};
     });
   }

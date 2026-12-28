@@ -289,6 +289,51 @@ def build_one(ticker: str, series_id: str | None = None, before: str | None = No
     return rec
 
 
+GOOD = ("ok", "no_company_stock")
+
+
+def read_old(path: Path) -> dict | None:
+    """The committed record for a fund, when it is a good one."""
+    try:
+        rec = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return rec if rec.get("status") in GOOD else None
+
+
+def settle(tickers, build, old, pause=time.sleep, waits=(60, 180)):
+    """Build every fund, then retry those that lost a good record. Returns ({ticker: record},
+    [kept], [failed]). The SEC's server fails now and then: in December 2026 one error page
+    wiped IJR from the site. A fund still unreadable after the retries keeps its last good
+    filing, which carries its own date, so nothing on the page claims to be newer than it is."""
+    recs, failed = {}, {}
+
+    def attempt(t):
+        failed.pop(t, None)
+        try:
+            recs[t] = build(t)
+        except Exception as e:
+            recs.pop(t, None)
+            failed[t] = f"{type(e).__name__}: {e}"
+
+    lost = lambda: [t for t in tickers if old(t) and (t in failed or recs[t]["status"] not in GOOD)]
+    for t in tickers:
+        attempt(t)
+    for wait in waits:
+        again = lost()
+        if not again or len(again) > len(tickers) * 0.25:   # that many is an outage, not a glitch
+            break
+        print(f"  retrying {len(again)} after {wait}s: {', '.join(again)}")
+        pause(wait)
+        for t in again:
+            attempt(t)
+    kept = lost()
+    for t in kept:
+        failed.pop(t, None)
+        recs[t] = old(t)
+    return recs, kept, [{"ticker": t, "error": e} for t, e in failed.items()]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", default="data/holdings")
@@ -319,30 +364,30 @@ def main() -> int:
     outdir = Path(args.out)
     outdir.mkdir(parents=True, exist_ok=True)
 
-    built, failed, statuses = [], [], {}
-    for i, t in enumerate(tickers, 1):
-        try:
-            rec = build_one(t, series_map.get(t))
-        except Exception as e:
-            print(f"  [{i}/{len(tickers)}] {t}: HARD FAIL {type(e).__name__}: {e}")
-            failed.append({"ticker": t, "error": f"{type(e).__name__}: {e}"})
-            continue
+    done = [0]
 
-        (outdir / f"{t}.json").write_text(
-            json.dumps(rec, separators=(",", ":")), encoding="utf-8"
-        )
-        n = len(rec["holdings"])
-        state = f"{rec['status']}, {n} holdings" + (f" ({rec['reason']})" if rec["reason"] else "")
-        print(f"  [{i}/{len(tickers)}] {t}: {state}")
-        built.append(t)
-        statuses[rec["status"]] = statuses.get(rec["status"], 0) + 1
+    def build(t):
+        done[0] += 1
+        rec = build_one(t, series_map.get(t))
+        state = f"{rec['status']}, {len(rec['holdings'])} holdings" + (f" ({rec['reason']})" if rec["reason"] else "")
+        print(f"  [{done[0]}/{len(tickers)}] {t}: {state}", flush=True)
         time.sleep(args.sleep)
+        return rec
+
+    recs, kept, failed = settle(tickers, build, lambda t: read_old(outdir / f"{t}.json"))
+    built, statuses = [t for t in tickers if t in recs], {}
+    for t in built:
+        (outdir / f"{t}.json").write_text(json.dumps(recs[t], separators=(",", ":")), encoding="utf-8")
+        statuses[recs[t]["status"]] = statuses.get(recs[t]["status"], 0) + 1
+    if kept:
+        print(f"::warning::The SEC did not answer for {len(kept)} fund(s). Kept the last good filing: {', '.join(kept[:40])}")
 
     manifest = {
         "built": len(built),
         "failed": len(failed),
         "failures": failed,
         "status_counts": statuses,
+        "kept": kept,
         "funds": sorted(built),
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "source": "SEC Form NPORT-P via edgartools (MIT)",
@@ -351,7 +396,7 @@ def main() -> int:
     Path(args.manifest).write_text(json.dumps(manifest, separators=(",", ":")), encoding="utf-8")
 
     print(f"\nbuilt {len(built)}, failed {len(failed)}")
-    if built and len(failed) > len(built) * 0.25:
+    if built and len(failed) + len(kept) > len(built) * 0.25:
         print("ERROR: more than a quarter of funds failed.", file=sys.stderr)
         return 1
     return 0 if built else 1

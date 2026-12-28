@@ -33,6 +33,7 @@ from build_sectors import name_key  # noqa: E402  index.html has the same functi
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HOLDINGS = ROOT / "data" / "holdings"
+PREVIOUS = ROOT / "data" / "previous"
 OUT = ROOT / "data" / "companies.js"
 
 # (ticker, start of name key): a different company from the ticker's owner,
@@ -110,6 +111,19 @@ def by_name(rows, ids, split, alias, clusters):
             known[f].add(page_key(t, lei, name, ids, split, alias))
         else:
             bare[f][name.upper()] += n
+    before = read_previous()
+    for f in set(bare) - set(known):
+        if len(before.get(f, ())) == 1:          # one legal ID, and today's filings still carry it
+            lei = next(iter(before[f]))
+            now = [(t, name) for (t, i, name) in rows if i == lei]
+            keys = {page_key(t, lei, name, ids, split, alias) for t, name in now}
+            # and the names agree in full, bar the legal form: Siam City Cement was once
+            # filed under Siam Cement's ID
+            mine = {name_key(x) for x in bare[f]}
+            fits = any(len(min(m, n, key=len)) >= 5 and (m.startswith(n) or n.startswith(m))
+                       for m in mine for n in (name_key(name) for _, name in now))
+            if len(keys) == 1 and fits and not any(re.search(r"\b(CVR|RIGHTS?|WARRANTS?)\b", x) for x in bare[f]):
+                known[f] |= keys
     out, joined = {}, {}
     for f in set(bare) | {f for f in known if len(known[f]) > 1}:
         real = {k for k in known[f] if k not in clusters or not JUNK.search(k)}
@@ -146,6 +160,18 @@ def read():
     for t in funds:
         for h in json.loads((HOLDINGS / f"{t}.json").read_text())["holdings"]:
             yield clean(h.get("ticker")), h.get("lei") or "", h.get("name") or ""
+
+
+def read_previous():
+    """Full name -> LEIs in the filing before each fund's newest. One fund named Vusion SA
+    with its LEI, and when it filed again a known match was lost. Used only for a name that
+    today's filings leave unexplained, so it never changes a ticker."""
+    out = defaultdict(set)
+    for p in sorted(PREVIOUS.glob("*.json")):
+        for h in json.loads(p.read_text()).get("holdings", []):
+            if h.get("lei") and h.get("name") and not PLACEHOLDER.search(h["name"]) and not FUND.search(h["name"]):
+                out[full_name(h["name"])].add(h["lei"])
+    return out
 
 
 def registrants():
