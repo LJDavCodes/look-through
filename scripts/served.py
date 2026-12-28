@@ -149,6 +149,32 @@ def main():
                     failures.append(f'VTTSX page never says "{must}"')
                     print(f'  FAIL {why}')
 
+            def check(ok, why):
+                print(f'  {"ok  " if ok else "FAIL"} {why}')
+                if not ok:
+                    failures.append(why)
+
+            # American Funds target date filings DO give each child fund a ticker.
+            pg.fill('#port', 'AALTX, 100000')
+            pg.wait_for_timeout(4000)
+            body = pg.inner_text('body')
+            check('held in funds that your funds own' in body and 'NEW PERSPECTIVE FUND' in body,
+                  'child funds with tickers are a gap too')
+            check('RNPGX' not in pg.text_content('#view-over'), 'a child fund with a ticker is not a company')
+            kept = pg.evaluate("""() => {
+                const f = window.__LT__.fromPipeline({holdings:[
+                  {ticker:'ONTEX',name:'Ontex Group NV',pct_value:1},{ticker:'DODEX',name:'Dodge & Cox Emerging Markets Stock Fund',pct_value:2},
+                  {ticker:'NVDA',name:'NVIDIA Corp',pct_value:97}]}, 'T');
+                return f.equities.map(e => e.ticker).join() + '|' + f.childFunds.length; }""")
+            check(kept == 'ONTEX,NVDA|1', 'a company with a fund-shaped ticker stays a company')
+            kept = pg.evaluate("""() => {
+                const f = window.__LT__.fromPipeline({holdings:[
+                  {ticker:'AMZN US',name:'Amazon.com Inc.',pct_value:50},{ticker:null,name:'TRP VALUE FD-Z',pct_value:10},
+                  {ticker:null,name:'Fidelity Devonshire Trust',pct_value:10},{ticker:null,name:'SBI Funds Management Pvt. Ltd.',pct_value:10},
+                  {ticker:'FNF',name:'Fidelity National Financial Inc',pct_value:20}]}, 'T');
+                return f.equities.map(e => e.ticker).join() + '|' + f.childFunds.length; }""")
+            check(kept == 'AMZN,SBI FUNDS MANAGEMENT PVT. LTD.,FNF|2', 'short fund names are funds, exchange codes are dropped')
+
             # Partial case: VNQ holds 140 companies and 14.61% of a sister
             # fund, which was showing up as its third largest company.
             print('\n--- a partly-fund-of-funds keeps its real companies ---')
@@ -175,11 +201,6 @@ def main():
             print('\n--- pages ---')
             pg.fill('#port', 'VOO, 60000\nQQQM, 40000')
             pg.wait_for_timeout(5000)
-
-            def check(ok, why):
-                print(f'  {"ok  " if ok else "FAIL"} {why}')
-                if not ok:
-                    failures.append(why)
 
             pg.click('#drawer-close')
             check(not pg.is_visible('#port'), 'Done closes the add panel')
@@ -235,7 +256,7 @@ def main():
             pg.fill('#co-q', 'NVDA')
             pg.click('#co-hits [data-k="NVDA"]')
             found = pg.inner_text('#co-out')
-            check('You own' in found and 'Funds that hold it' in found, 'company lookup shows your exposure and holders')
+            check('How you own it' in found and 'Funds that hold it' in found and 'NaN' not in found, 'company lookup shows your exposure and holders')
             pg.click('#nav-pick')
             pg.wait_for_timeout(1500)
             check(pg.locator('#pk-list .picks li').count() == 25, 'stock picker lists top stocks')
@@ -269,16 +290,20 @@ def main():
             pg.click('#nav-add')
             pg.wait_for_timeout(1500)
             check(pg.locator('#fd-table li').count() == 25, 'fund table lists by overlap')
+            pg.fill('#fd-q', 'AALTX')
+            check('No match' in pg.inner_text('#fd-hits'), 'a fund of funds is not offered as 0% shared')
             pg.fill('#fd-q', 'VXUS')
             pg.locator('#fd-hits [data-k]').first.click()
             trial = pg.inner_text('#fd-out')
             now = pg.eval_on_selector('#fd-out .bars li b', 'e=>e.textContent')
-            check(not now.startswith('0.0% to'), 'sectors now are read from your portfolio')
+            check(now not in ('0.00%', ''), 'sectors now are read from your portfolio')
             check('Shared with you' in trial and 'after adding' in trial.lower(), 'trying a fund compares it')
             pg.reload()
             pg.wait_for_timeout(6000)
             check(pg.is_visible('#view-add'), 'a tool page survives a reload')
             pg.click('#nav-over')
+            ov = pg.inner_text('#view-over')
+            check('Closest pair' in ov and 'NaN' not in ov and 'undefined' not in ov, 'overlap page leads with its figures')
             check(pg.locator('#view-over .matrix .mc').count() >= 4 and pg.locator('#view-over .bars li').count() > 0,
                   'overlap draws the fund grid and bars')
 

@@ -42,6 +42,8 @@ The owner chose a dashboard site over the single-column disclosure page.
   liabilities under 40%, three years without a loss, current ratio of 1 or more,
   and the page prints that rule. A missing figure means no pill.
 - Badges are initials, not logos.
+- The same parts run on every page: badge, name, ticker tag, KPI cards, layered
+  bars. Company badges in lists stay neutral, so color there means sector or fund.
 - Add a fund measures overlap. It never ranks funds as good or recommends one.
 
 ## What this thing actually is
