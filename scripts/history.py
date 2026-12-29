@@ -78,7 +78,7 @@ with sync_playwright() as p:
     pg.hover('.hi-field'); check(pg.is_visible('#tip') and 'From ' in pg.inner_text('#tip'), 'the pointer reads one date'); pg.mouse.move(5, 5)
     if SHOTS: pg.screenshot(path=f'{SHOTS}/h-desk.png', full_page=True)
     check(not re.search(r'\b(buy|sell|bought|sold|should|too much|risky|better|worse)\b', pg.inner_text('#view-his'), re.I), 'no trading language')
-    pg.click('#nav-dash'); check('Since Oct 20, 2026' in pg.inner_text('#ch-mini'), 'the dashboard carries the last move')
+    pg.click('#nav-dash'); check('Since your last visit, Oct 20, 2026' in pg.inner_text('#visit') and 'Since Oct 20' not in pg.inner_text('#ch-mini'), 'the dashboard carries the last move, once')
     if SHOTS: pg.locator('#ch-mini').screenshot(path=f'{SHOTS}/h-mini.png')
     # nothing half read is kept
     before = hist(pg); pg.close(); state['fail'] = 'QQQM'

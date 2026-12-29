@@ -60,6 +60,14 @@ agent together with CLAUDE.md.
 - Dollars use the shares held now. The page says how much of the portfolio the prices cover.
 - A group under 80% covered shows nothing. An unclear split gives no figure, never a guess.
 
+### Since your last visit, added 2026-12-29
+
+- One Dashboard panel: what changed since the last visit day, and when the next filings are expected.
+- A visit counts only when everything loaded. With no record the panel makes no claim. A quiet stretch
+  says nothing changed. The record (`truefolio-visit`) stays in the browser and out of backups.
+- The calendar file names no fund and no amount, because calendars sync to other companies.
+- Expected day: 60 days after the next quarter end, then the first 16th. The site updates on the 15th.
+
 ### Overlap, rebuilt 2026-12-28
 
 - Order: figures, every source of one company, the ranking, what each holding adds, held more

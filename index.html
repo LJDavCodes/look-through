@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Truefolio: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-tPg6BgQODTP2q3s3NngqLcgbs4JqOZBDW7tpRFJ+Xqo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-tqjMTfJMLuhJ2RxHYk8gxB8VMcoejvp7m4QzOAj1x+Y='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
 <meta property="og:title" content="Truefolio: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
@@ -778,6 +778,7 @@
   .ov-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px} .ov-two h3{font-size:1rem;font-weight:600;margin:24px 0 0}
   @media (max-width:899px){.ov-two{grid-template-columns:minmax(0,1fr)}}
   #ch-own{margin:0 0 20px} #ch-out .grid{margin-bottom:20px} .ch-stats{margin-bottom:20px} .ch-miss{margin:8px 0 0;padding:0;list-style:none}
+  .visit{display:flex;flex-wrap:wrap;gap:20px 40px} .visit>div{flex:1 1 280px;min-width:0} .visit h2{margin:0 0 8px} .visit p{margin:0 0 8px} .visit .v-next{flex:0 1 340px} .visit h3{margin:4px 0 8px} .visit ul{list-style:none;margin:0 0 12px;padding:0} .visit li{padding:4px 0} .visit li b{font-weight:500;margin-right:8px} .visit .note{margin-top:8px}
   .ch-mini{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap} .ch-pills{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
   .ghost-link{border:1px solid var(--rule);border-radius:10px;padding:8px 16px;color:var(--ink);text-decoration:none;font-size:0.875rem;font-weight:500} .ghost-link:hover{border-color:rgba(141,180,245,.6)}
   .cm-sides{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:16px;align-items:center;margin:20px 0 16px} .cm-side{position:relative;background:var(--panel);border:1px solid var(--edge);border-top:3px solid #588CDA;border-radius:16px;padding:18px 20px;min-height:112px;display:grid;align-content:center;min-width:0} .cm-side>div{min-width:0} .cm-side[data-side="b"]{border-top-color:#37ACAB}
@@ -2634,7 +2635,7 @@ AAPL, 2200"></textarea>
     loadFees(function(){ render(res, funds, portProblems); });
     var colors=sectorColors(res.sectors);
     /* top to bottom: what is missing, the finding, the figures, companies and sectors, risks */
-    var dash=head+gapPill+'<div id="lim-top"></div>'+'<section class="panel finding">'+heroP.join('')+'</section>'+stats+
+    var dash=head+gapPill+'<div id="lim-top"></div>'+'<section class="panel finding">'+heroP.join('')+'</section>'+stats+'<div id="visit"></div>'+
       '<div class="grid">'+(largest ? panel(largest) : '')+'<div class="pile">'+panel(donut(res, colors))+panel(splitPanel(res, unread))+'</div></div><div id="dv"></div>'+
       (res.companies.length ? panel(insights(res)) : '')+'<div id="lim"></div><div id="gn-mini"></div><div id="ch-mini"></div>'+
       (res.companies.length ? panel(treemap(res, colors)) : '')+panel(sec.join(''))+
@@ -2656,7 +2657,7 @@ AAPL, 2200"></textarea>
     }
     clearTimeout(readWait); readWait=null; readLong=false;
     out.innerHTML=pages(dash, over);
-    drawLimits(); drawDiv();
+    drawLimits(); drawDiv(); drawVisit();
     refreshTools();
 
     /* one count-up, on the first result only: shown figure to true figure */
@@ -4600,6 +4601,7 @@ AAPL, 2200"></textarea>
   function drawGainMini(){
     var box=$('gn-mini'); if(!box || !lastRes || view!=='dash' || !lastRes.companies.length) return;
     if(!gains){ loadGain(); box.innerHTML=''; return; }
+    drawVisit();
     var last=gains.days.length-1, g=myGain(last-1,last); if(!g.co.length){ box.innerHTML=''; return; }
     var pill=function(x){ return '<span class="pill dim">'+coLink(x.t, esc(x.t.split(' + ')[0])+' '+plusMoney(x.d))+'</span>'; }, up=g.co.filter(function(x){return x.d>=0.5;}).slice(0,3), down=g.co.filter(function(x){return x.d<=-0.5;}).slice(-3).reverse();
     box.innerHTML='<section class="panel ch-mini"><div><h2>Gains and losses</h2><p class="note">'+month(gains.days[last-1])+' to '+month(gains.days[last])+', on the shares you hold now: '+plusMoney(g.net)+', '+signed(g.net/g.start*100)+'. Covers '+money(g.seen)+' of '+money(lastRes.total)+'.</p><p class="ch-pills">'+up.concat(down).map(pill).join('')+'</p></div>'+
@@ -4786,6 +4788,7 @@ AAPL, 2200"></textarea>
   function hiId(){ return readBook() ? cur : ''; }
   function moveHistory(from, to){
     moveLimits(from, to);
+    var v=readVisits(); if(v[from]){ if(to!==null) v[to]=v[from]; delete v[from]; write(VISIT, Object.keys(v).length?JSON.stringify(v):null); }
     var h=readHist(); if(!h.p[from]) return;
     if(to!==null) h.p[to]=h.p[from];
     delete h.p[from]; putHist(h);
@@ -4839,7 +4842,8 @@ AAPL, 2200"></textarea>
       Object.keys(tables).forEach(function(k){ h.f[k]=tables[k]; });
     }
     if(JSON.stringify(list)!==JSON.stringify(h.p[id]||[])){ h.p[id]=list; putHist(h); }
-    if(view==='his') drawHistory(); else if(view==='rep') drawReport(); else if(view==='dash') drawMini();
+    markVisit(id, now);
+    if(view==='his') drawHistory(); else if(view==='rep') drawReport(); else if(view==='dash'){ drawMini(); drawVisit(); }
   }
   /* entries from a backup file: only well-formed ones, and never over a date already here */
   function addHistory(id, list, filings){
@@ -4900,7 +4904,8 @@ AAPL, 2200"></textarea>
   function overTimeLine(){
     if(preview) return '';
     var h=hiEntries(), n=h.list.length; if(n<2) return '';
-    var A=h.list[n-2], B=h.list[n-1], m=betweenDates(h.f, A, B), top=m.sec[0], co=m.co[0];
+    var A=h.list[n-2], B=h.list[n-1], was=sinceVisit(); if(was && was.A && was.A.d===A.d) return '';     // the panel above says the same
+    var m=betweenDates(h.f, A, B), top=m.sec[0], co=m.co[0];
     return '<section class="panel ch-mini"><div><h2>Since '+dayOf(A.d)+'</h2><p class="note">'+(m.edits.length?m.edits.length+' holding'+(m.edits.length===1?'':'s')+' changed by you. ':'')+(m.files.length?m.files.length+' fund'+(m.files.length===1?'':'s')+' filed new holdings.':'')+'</p>'+
       '<p class="ch-pills">'+(top?'<span class="pill dim">'+esc(shortSector(top.k))+' '+pts(top.b-top.a)+'</span>':'')+(co?'<span class="pill dim">'+coLink(co.k, esc(co.k.split(' + ')[0])+' '+pts(co.b-co.a))+'</span>':'')+'</p></div>'+
       '<a class="ghost-link" href="'+PAGES.his+'">Over time</a></section>';
@@ -5081,6 +5086,79 @@ AAPL, 2200"></textarea>
   function limitBar(m, x, top){
     return '<div class="lim-bar"><div class="track"><i style="width:'+Math.min(100,m.v/top*100)+'%;background-color:'+(m.state==='over'?'#D9A84E':'var(--bar-fill)')+'"></i></div><i class="lim-at" style="left:'+x.v/top*100+'%"></i></div>';
   }
+  /* ---------- Since your last visit ----------
+     truefolio-visit: {portfolioId:{d:last day seen in full, p:the visit day before it, k and q: the newest
+     price date seen on each}}. A visit counts only when everything loaded, so the entry in force
+     on day p is what the reader saw. No record means no claim about a last visit. */
+  var VISIT='truefolio-visit';
+  function readVisits(){ var v=null; try{ v=JSON.parse(localStorage.getItem(VISIT)||'null'); }catch(e){} return v && typeof v==='object' && !Array.isArray(v) ? v : {}; }
+  function markVisit(id, now){
+    var v=readVisits(), x=v[id]; if(x && (x.d===now || x.d>now)) return;
+    v[id]=x && /^\d{4}-\d\d-\d\d$/.test(x.d) ? {d:now, p:x.d, q:x.k} : {d:now};
+    write(VISIT, JSON.stringify(v));
+  }
+  /* {p, A, B, q}: the last visit day, the entry in force then, the newest entry, the prices seen then */
+  function sinceVisit(){
+    if(preview || typeof localStorage==='undefined') return null;
+    var x=readVisits()[hiId()]; if(!x || x.d!==today() || !/^\d{4}-\d\d-\d\d$/.test(x.p||'')) return null;
+    var L=hiEntries().list, A=L.filter(function(e){return e.d<=x.p;}).pop();
+    return {p:x.p, A:A, B:L[L.length-1], q:x.q};
+  }
+  /* When a fund's next filing should be on this site. Funds report each quarter and publish about
+     60 days after it ends. The site updates on the 15th, so the day to look is the 16th. */
+  function nextFiling(asOf){
+    var m=/^(\d{4})-(\d\d)/.exec(asOf||''); if(!m) return null;
+    var end=Date.UTC(+m[1], +m[2]+3, 0)+60*864e5, d=new Date(end), at=new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+(d.getUTCDate()>14?1:0), 16)), out=at.toISOString().slice(0,10);
+    while(out<today()){ at.setUTCMonth(at.getUTCMonth()+3); out=at.toISOString().slice(0,10); }
+    return out;
+  }
+  /* [[day, [tickers]]], soonest first, for funds read from this site's filings */
+  function nextFilings(){
+    var by={}; (lastRes.fundRows||[]).forEach(function(r){ if(fundFiles[r.t] || !lastFunds[r.t]) return; var d=nextFiling(r.asOf); if(d) (by[d]=by[d]||[]).push(r.t); });
+    return Object.keys(by).sort().map(function(d){return [d, by[d]];});
+  }
+  /* a calendar file. It names no fund and no amount, because calendars sync to other companies. */
+  function calendarText(list, stamp){
+    var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Truefolio//Filing reminder//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+    list.forEach(function(x){
+      var d=x[0].replace(/-/g,''), next=new Date(Date.parse(x[0])+864e5).toISOString().slice(0,10).replace(/-/g,'');
+      L.push('BEGIN:VEVENT','UID:filings-'+(+x[0].slice(5,7)%3)+'@truefolio','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+next,'RRULE:FREQ=MONTHLY;INTERVAL=3',
+        'SUMMARY:Look at Truefolio: new fund filings','DESCRIPTION:Funds you hold should have new filings by now.','URL:https://ljdavcodes.github.io/truefolio/#dashboard','TRANSP:TRANSPARENT',
+        'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:New fund filings','TRIGGER;RELATED=START:PT9H','END:VALARM','END:VEVENT');
+    });
+    return L.concat('END:VCALENDAR','').join('\r\n');
+  }
+  function saveFile(text, type, name){
+    var a=document.createElement('a'), u=URL.createObjectURL(new Blob([text],{type:type}));
+    a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(u); }, 5000);
+  }
+  function drawVisit(){
+    var box=$('visit'); if(!box) return;
+    if(preview || !lastRes || !lastRes.holdings){ box.innerHTML=''; return; }
+    var s=sinceVisit(), say=[], pills='', head='Your next visit', h, m;
+    if(gains){ var v=readVisits(), x=v[hiId()], newest=gains.days[gains.days.length-1]; if(x && x.k!==newest){ x.k=newest; write(VISIT, JSON.stringify(v)); } }
+    if(s){
+      head='Since your last visit, '+dayOf(s.p);
+      if(!s.A) say.push('The record of that day was removed, so there is nothing to compare.');
+      else {
+        h=hiEntries(); m=betweenDates(h.f, s.A, s.B);
+        if(m.files.length) say.push(m.files.length+' of your funds filed new holdings: '+m.files.map(function(x){return '<a class="to" href="'+PAGES.chg+'='+encodeURIComponent(x.t)+'">'+esc(x.t)+'</a>';}).join(', ')+'.');
+        if(m.edits.length) say.push('You changed '+m.edits.length+' holding'+(m.edits.length===1?'':'s')+'.');
+        pills=m.sec.slice(0,2).map(function(x){return '<span class="pill dim">'+esc(shortSector(x.k))+' '+pts(x.b-x.a)+'</span>';}).concat(m.co.slice(0,3).map(function(x){return '<span class="pill dim">'+coLink(x.k, esc(x.k.split(' + ')[0])+' '+pts(x.b-x.a))+'</span>';})).join('');
+      }
+      myLimits().forEach(function(x){ if(!(x.o>s.p)) return; var y=measureLimit(lastRes,x); if(y.state==='over') say.push('Newly over your limit: '+(y.html||esc(y.name))+' at '+pct(y.v)+', limit '+limPct(x.v)+'.'); });
+      if(gains && s.q && gains.days.indexOf(s.q)>-1 && s.q<gains.days[gains.days.length-1]){
+        var g=myGain(gains.days.indexOf(s.q), gains.days.length-1); if(g.co.length) say.push('New prices to '+month(gains.days[gains.days.length-1])+': <a class="to" href="'+PAGES.gain+'">'+plusMoney(g.net)+'</a> since '+month(s.q)+'.');
+      }
+      if(!say.length) say.push('Nothing changed. No fund you hold filed, and no limit was crossed.');
+    } else say.push('This panel will show what changed since today.');
+    var next=nextFilings();
+    box.innerHTML='<section class="panel visit"><div><h2>'+head+'</h2>'+say.map(function(x){return '<p>'+x+'</p>';}).join('')+(pills?'<p class="ch-pills">'+pills+'</p><p class="note">Moves in points of your portfolio.</p>':'')+'</div>'+
+      (next.length?'<div class="v-next"><h3>Next filings expected</h3><ul>'+next.map(function(x){return '<li><b class="fig">'+dayOf(x[0])+'</b> <span>'+esc(x[1].slice(0,4).join(', '))+(x[1].length>4?' and '+(x[1].length-4)+' more':'')+'</span></li>';}).join('')+'</ul>'+
+        '<button type="button" class="ghost" data-ics>Add to my calendar</button><p class="note">Saves a calendar file that repeats every three months. It names no fund and no amount. Funds sometimes file late.</p></div>':'')+'</section>';
+  }
+
   function drawLimits(){
     var box=$('lim'), top=$('lim-top'); if(!box || !top) return;
     if(preview || !lastRes || !lastRes.holdings || !lastRes.companies.length){ box.innerHTML=top.innerHTML=''; return; }
@@ -5823,6 +5901,7 @@ AAPL, 2200"></textarea>
     var el=ev.target.closest && ev.target.closest('button');
     if(!el) return;
     if(el.hasAttribute('data-add')){ openDrawer(); return; }
+    if(el.hasAttribute('data-ics')){ saveFile(calendarText(nextFilings(), new Date().toISOString().replace(/[-:]|\.\d+/g,'')), 'text/calendar', 'truefolio-filings.ics'); return; }
     if(el.hasAttribute('data-mixes')){ show('mix'); return; }
     if(el.hasAttribute('data-gaps')){
       keepScroll = view!=='dash';   // the address change must not jump back to the top
