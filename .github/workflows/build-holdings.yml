@@ -186,7 +186,7 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A data/previous
-          git add data/holdings data/search-index.json data/sectors.js data/companies.js data/reverse-index.json data/fundamentals.json data/fees.json data/returns.json
+          git add data/holdings data/search-index.json data/sectors.js data/companies.js data/reverse-index.json data/fundamentals.json data/fees.json data/returns.json data/past.json
           # Pages that failed their check are not published; the committed ones stay.
           if [ "${{ steps.pages.outcome }}" = "success" ]; then git add -A compare sitemap.xml; else git checkout -- compare sitemap.xml; git clean -fdq compare; fi
           if git diff --staged --quiet; then
@@ -245,7 +245,7 @@ jobs:
           check "$FUND_INDEX" "Fund index rebuild" data/reverse-index.json
           check "$PAGES" "Comparison pages rebuild" compare/
           check "$FUNDAMENTALS" "10-K figures rebuild" data/fundamentals.json
-          check "$FEES" "Fund fees and returns rebuild" "data/fees.json or data/returns.json"
+          check "$FEES" "Fund fees and returns rebuild" "data/fees.json, data/returns.json or data/past.json"
           check "$PREVIOUS" "Previous filings" data/previous
           if [ "$bad" = 0 ]; then echo "every rebuild step worked"; fi
           exit "$bad"

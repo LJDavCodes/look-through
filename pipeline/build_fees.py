@@ -19,6 +19,12 @@ A fund is left out, never patched, when a year is missing, when one filing gives
 two values for a year, or when the years do not compound to the five or ten year
 average the same filing prints.
 
+data/past.json holds the same record for every other ticker on the site, for Compare
+funds. There a fund carries its own last year, one younger than ten years keeps the years it has,
+with no hole, and
+every record has to agree with at least one average its filing prints. A share class
+never borrows the returns of another.
+
 Usage: SEC_IDENTITY=... python3 pipeline/build_fees.py [--cache DIR]
 """
 import argparse
@@ -41,6 +47,7 @@ from probe_sectors import get  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "fees.json"
 RETURNS = ROOT / "data" / "returns.json"
+PAST_ALL = ROOT / "data" / "past.json"
 URL = ("https://www.sec.gov/files/dera/data/mutual-fund-prospectus-risk/"
        "return-summary-data-sets/%s_rr1.zip")
 CLASSES = "https://www.sec.gov/files/company_tickers_mf.json"
@@ -55,6 +62,7 @@ LOADS = ("MaximumSalesChargeImposedOnPurchasesOverOfferingPrice",
 TAGS = {GROSS, NET, YEAR1, *LOADS}
 BAR, AVG = "AnnlRtrPct", "AvgAnnlRtrPct"
 SPAN = 10
+PAST_FLOOR = 300   # fewer full records than this means the format changed: keep the old file
 NAV = ("", "BasedonNAV")   # an ETF also prints returns after tax and at market price
 # Hand-kept: index funds that track one broad slice of the market each.
 BLOCKS = {
@@ -129,17 +137,42 @@ def trust_fee(cik, identity):
     return float(table[2]) / 100, "".join(day.groups())
 
 
-def build_returns(cls, facts):
-    """facts: (class, when, filing) -> {"bar": {year: values}, "avg": {(year, span): values}}"""
+def join_years(facts):
+    """facts: (class, when, filing) -> {"bar": {year: values}, "avg": {(day, span): values}}"""
     # Each year comes from the newest filing that states it: some filings tag only
-    # part of their chart. The ten-year average below checks the joined record.
+    # part of their chart. The printed averages check the joined record.
     latest = defaultdict(lambda: {"bar": {}, "avg": {}})
     for (k, w, a), f in sorted(facts.items(), key=lambda x: x[0][1]):
-        for part in ("bar", "avg"):
-            latest[k][part].update(f[part])
+        latest[k]["bar"].update(f["bar"])
+        # Some filers date an average by the month of the filing. Such a one covers the
+        # years to the last bar of the same filing, or nothing that can be checked.
+        for (day, span), v in f["avg"].items():
+            year = int(day[:4]) if day[4:] == "1231" else max(f["bar"], default=None)
+            if year:
+                latest[k]["avg"][year, span] = v
+    return latest
+
+
+def agrees(r, avg, end, spans):
+    """(how many printed averages were checked, whether all of them match)"""
+    n, good = 0, True
+    for span in spans:
+        said = avg.get((end, span))
+        if not said or len(r) < span:
+            continue
+        grow = 1
+        for v in r[-span:]:
+            grow *= 1 + v
+        good = good and grow > 0 and min(abs(grow ** (1 / span) - 1 - v) for v in said) <= 0.0015
+        n += 1
+    return n, good
+
+
+def build_returns(cls, latest):
     # Early in a year only some funds have filed the year before. Use the newest
     # year most of them have reached.
-    last = sorted(max(f["bar"]) for f in latest.values() if f["bar"])
+    mix = {cls[t][1] for v in BLOCKS.values() for t in v.split() if t in cls}
+    last = sorted(max(f["bar"]) for k, f in latest.items() if k in mix and f["bar"])
     end = last[len(last) // 2]
     years = list(range(end - SPAN + 1, end + 1))
     names = {r["t"]: r["n"] for r in json.loads((ROOT / "data/search-index.json").read_text())["entries"]
@@ -151,23 +184,14 @@ def build_returns(cls, facts):
             if not hit or not hit["bar"]:
                 why[t] = "no bar chart"
                 continue
-            bar, avg = hit["bar"], hit["avg"]
+            bar = hit["bar"]
             if any(len(bar.get(y, ())) != 1 for y in years):
                 why[t] = "years missing or doubled: " + " ".join(str(y) for y in years if len(bar.get(y, ())) != 1)
                 continue
             r = [next(iter(bar[y])) for y in years]
-            bad = False
-            for span in (5, 10):
-                said = avg.get((end, span))
-                if not said:
-                    continue
-                grow = 1
-                for v in r[-span:]:
-                    grow *= 1 + v
-                if min(abs(grow ** (1 / span) - 1 - v) for v in said) > 0.0015:
-                    bad = True
-                checked += 1
-            if bad:
+            n, good = agrees(r, hit["avg"], end, (5, 10))
+            checked += n
+            if not good:
                 why[t] = "disagrees with its printed average"
                 continue
             funds[t] = {"b": block, "n": names.get(t, t), "r": [round(v * 100, 2) for v in r]}
@@ -178,8 +202,51 @@ def build_returns(cls, facts):
     if lost:
         print("ERROR: no fund with a full record for", *sorted(lost), "- the old returns file is kept.", file=sys.stderr)
         return False
+    everyone = build_past(cls, latest, years, funds)
+    if not everyone:
+        return False
     RETURNS.write_text(json.dumps({"years": years, "funds": funds}, separators=(",", ":")) + "\n")
+    PAST_ALL.write_text(json.dumps({"last": years[-1], "funds": everyone}, separators=(",", ":")) + "\n")
+    print("wrote", PAST_ALL.stat().st_size, "bytes of returns for", len(everyone), "tickers")
     return True
+
+
+def build_past(cls, latest, years, mix):
+    """ticker -> [last year, returns up to it]. A short record is a young fund."""
+    out, why = {t: [years[-1], f["r"]] for t, f in mix.items()}, defaultdict(list)
+    for t, (_, c) in sorted(cls.items()):
+        if t in out:
+            continue
+        bar = latest[c]["bar"] if c in latest else {}
+        if not bar:
+            why["no bar chart for this share class"].append(t)
+            continue
+        # A fund that files late in the year is a year behind until its next prospectus.
+        end = max(bar)
+        have = [y for y in range(end - SPAN + 1, end + 1) if y in bar]
+        if end not in years[-2:] or have != list(range(have[0], end + 1)):
+            why["a year is missing"].append(t)
+            continue
+        if any(len(bar[y]) != 1 for y in have):
+            why["two values for one year"].append(t)
+            continue
+        r = [next(iter(bar[y])) for y in have]
+        if any(not -0.95 < v < 5 for v in r):
+            why["out of range"].append(t)
+            continue
+        n, good = agrees(r, latest[c]["avg"], end, (1, 5, 10))
+        if not n or not good:
+            why["disagrees with its printed average" if n else "no printed average to check"].append(t)
+            continue
+        out[t] = [end, [round(v * 100, 2) for v in r]]
+    full = sum(len(r) == SPAN for _, r in out.values())
+    print(f"returns for every fund: {len(out)} of {len(cls)} tickers, {full} with all {SPAN} years")
+    for k, v in why.items():
+        print(f"  {k}: {len(v)}", " ".join(v[:30]))
+    if full < PAST_FLOOR:
+        print("ERROR: too few return records. The old files are kept.", file=sys.stderr)
+        return None
+    return out
 
 
 def covered():
@@ -212,7 +279,7 @@ def main():
     got = fetch(identity, cache)
     facts = defaultdict(lambda: defaultdict(set))   # (class, when, filing) -> tag -> values
     past = defaultdict(lambda: {"bar": defaultdict(set), "avg": defaultdict(set)})
-    mix = {cls[t][1] for v in BLOCKS.values() for t in v.split() if t in cls}
+    mine = {c for _, c in cls.values()}
     recent = [q for q, _ in got[:NEED]]
     for q, data in got:
         z = zipfile.ZipFile(io.BytesIO(data))
@@ -220,7 +287,7 @@ def main():
         when = {s["adsh"]: s["filed"] + s["accepted"] for s in rows(z, "sub.tsv")
                 if s["form"].startswith(("485BPOS", "497"))}
         for n in rows(z, "num.tsv"):
-            if n["class"] in mix and n["adsh"] in when and n["value"]:
+            if n["class"] in mine and n["adsh"] in when and n["value"]:
                 f, y = past[n["class"], when[n["adsh"]], n["adsh"]], int(n["ddate"][:4] or 0)
                 # older filings name the year in the tag itself; their averages carry no
                 # reliable end date, so only the newer ones are used as a check
@@ -232,7 +299,7 @@ def main():
                 elif old:
                     f["bar"][int(old[1])].add(float(n["value"]))
                 elif n["tag"] == AVG:
-                    f["avg"][y, int(n["qtrs"] or 0) // 4].add(float(n["value"]))
+                    f["avg"][n["ddate"], int(n["qtrs"] or 0) // 4].add(float(n["value"]))
             if q in recent and n["tag"] in TAGS and n["adsh"] in when and n["value"] and n["measure"] == "":
                 k = n["class"] or n["series"]
                 if k in ids:
@@ -297,7 +364,7 @@ def main():
         return 1
     OUT.write_text(json.dumps({"quarters": recent, "fees": fees}, separators=(",", ":")) + "\n")
     print("wrote", OUT.stat().st_size, "bytes")
-    return 0 if build_returns(cls, past) else 1
+    return 0 if build_returns(cls, join_years(past)) else 1
 
 
 if __name__ == "__main__":

@@ -102,6 +102,9 @@ matching alone gave several companies the wrong mark, so check each source.
 `pipeline/build_fees.py` also writes `data/returns.json` for the Mixes page: ten
 calendar years for the index funds in its hand-kept BLOCKS list. A fund with a
 missing year, or whose years do not compound to its printed average, is left out.
+The same run writes `data/past.json`, `ticker -> [last year, returns]`, for Compare and the fund pages:
+every share class whose own prospectus chart agrees with an average printed beside it. A class with no
+chart stays out. Never copy another class's returns.
 
 `pipeline/build_fees.py` writes `data/fees.json`, one expense ratio per share class
 from SEC prospectus data. It drops a fee that disagrees with the filing's own

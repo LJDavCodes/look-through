@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Truefolio: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-TjO4BfxV8a9wFYum4D9jRlwipyO8ZQgNZhoBtsSHC6o='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Pi07yoex06CjNC8RpEf5XXpWMPTN9+dIVi3YKr78lss='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
 <meta property="og:title" content="Truefolio: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
@@ -778,6 +778,7 @@
   .mirror{list-style:none;margin:0;padding:0} .mirror li{display:grid;grid-template-columns:minmax(0,15rem) 4.6rem minmax(0,1fr) minmax(0,1fr) 4.6rem 6.5rem;gap:0 8px;align-items:center;padding:9px 0;border-top:1px solid var(--rule);font-size:0.875rem} .mirror li:first-child{border-top:0} .m-n{min-width:0;overflow:hidden;text-overflow:ellipsis} .mirror b{font-weight:600;text-align:right} .m-b + b{text-align:left} .m-d{text-align:right;color:var(--ink-soft);font-size:0.75rem;white-space:nowrap}
   .m-a,.m-b{display:flex;height:10px;background:var(--fill)} .m-a{justify-content:flex-end;border-radius:6px 0 0 6px;margin-right:-7px} .m-b{border-radius:0 6px 6px 0} .m-a i{background:#588CDA;border-radius:6px 0 0 6px} .m-b i{background:#37ACAB;border-radius:0 6px 6px 0}
   .cm-key{margin:16px 0 8px} .cm-bar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center} .cm-bar .chips{margin:0} .cm-bar .chip{margin:0} .cm-bar input{width:220px;font-family:var(--sans)}
+  .cm-span{margin:0 0 12px} #cm-past .cm-facts{margin-top:16px} .fd-years{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 40px;align-items:center} .fd-years .facts div:first-child{border-top:0} @media (max-width:699px){.fd-years{grid-template-columns:minmax(0,1fr)}}
   .cm-hold{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:32px;align-items:start} .cm-hold input[type=range]{width:100%;accent-color:var(--link);height:32px;margin:0} .cm-split{display:flex;justify-content:space-between;font-size:0.875rem} .cm-split b{font-weight:600}
   .cm-blend{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin:24px 0 0} .cm-blend dt{font-size:0.875rem;color:var(--ink-soft)} .cm-blend dd{margin:4px 0 0;font-size:1.375rem;font-weight:600} .cm-blend small{display:block;font-size:0.75rem;font-weight:400;color:var(--ink-soft)} #cm-out>.panel,#cm-past>.panel{margin-bottom:20px}
   @media (max-width:699px){.cm-sides{grid-template-columns:minmax(0,1fr);gap:8px} .cm-side{min-height:0;padding:16px} .cm-swap{justify-self:center;transform:rotate(90deg)} .mirror li{grid-template-columns:4rem minmax(0,1fr) minmax(0,1fr) 5rem;row-gap:6px} .m-n{grid-column:1/4} .m-d{grid-column:4;grid-row:1} .cm-hold{grid-template-columns:minmax(0,1fr);gap:16px} .cm-blend{grid-template-columns:repeat(2,minmax(0,1fr))} .cm-bar input{width:100%} .cm-facts,.cm-years{display:table} :is(.cm-facts,.cm-years) thead{display:table-header-group} :is(.cm-facts,.cm-years) tbody{display:table-row-group} :is(.cm-facts,.cm-years) tr{display:table-row} :is(.cm-facts,.cm-years) :is(td,th){display:table-cell;width:auto} .cm-facts :is(td,th){text-align:center!important;padding:12px 4px!important;border-bottom:1px solid var(--rule)} .cm-facts tbody td{font-size:1rem}}
@@ -3976,6 +3977,7 @@ AAPL, 2200"></textarea>
         '<h3>Overlap</h3><div class="box">'+
         ring([{n:'Shared with you', p:m.shared, c:HUES[0]},{n:'New to you', p:m.fresh, c:HUES[3]},
               {n:'Other weight', p:Math.max(0,100-m.shared-m.fresh), c:GREY}], pct(m.shared,1), 'shared', 'Overlap with this fund')+'</div>'+
+        fundYears(pickedFund)+
         '<h3>Your sectors</h3><div class="box"><p class="note">With '+money(amt)+' added.</p>'+FIT_KEY+'<ul class="bars stack">'+
         rows.map(function(r){return pairBar(esc(r.n), r.a, r.b, mx);}).join('')+'</ul></div></section>';
     } else out.innerHTML='';
@@ -4127,7 +4129,7 @@ AAPL, 2200"></textarea>
     if(past || pastState==='loading') return;
     pastState='loading';
     grab('data/returns.json').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(j){ past=j; pastState=''; if(view==='cmp') drawCmpPast(); else drawMix(); if(view==='str') drawStress(); }, function(){ pastState='failed'; if(view==='cmp'){ drawCmpPast(); return; } if(view==='str'){ drawStrOut(); return; } $('mx-out').innerHTML='<p class="flag">The return data did not load. Open the page again to retry.</p>'; });
+      .then(function(j){ past=j; pastState=''; drawMix(); if(view==='str') drawStress(); }, function(){ pastState='failed'; if(view==='str'){ drawStrOut(); return; } $('mx-out').innerHTML='<p class="flag">The return data did not load. Open the page again to retry.</p>'; });
   }
   /* funds of one block under the fee limit, lowest fee first */
   function blockFunds(b){
@@ -4192,28 +4194,30 @@ AAPL, 2200"></textarea>
     var s=Object.keys(sec).sort(function(a,b){return sec[b]-sec[a];})[0];
     return n ? {n:n, top:rix.co[top][0], topPct:c[top], sec:s, secPct:sec[s]} : null;
   }
-  function yearBars(yr, color, mx){
+  function yearBars(yr, color, mx, years){
+    years=years||past.years;
     var h=52, bw=22, out='';
     yr.forEach(function(v,i){
       var x=i*32+5, len=Math.max(1,Math.abs(v)/mx*h);
-      out+='<rect x="'+x+'" y="'+(v<0?h+8:h+8-len).toFixed(1)+'" width="'+bw+'" height="'+len.toFixed(1)+'" rx="2" fill="'+(v<0?GREY:color)+'"><title>'+past.years[i]+': '+signed(v)+'</title></rect>'+
-        '<text x="'+(x+bw/2)+'" y="128">'+String(past.years[i]).slice(2)+'</text>';
+      out+='<rect x="'+x+'" y="'+(v<0?h+8:h+8-len).toFixed(1)+'" width="'+bw+'" height="'+len.toFixed(1)+'" rx="2" fill="'+(v<0?GREY:color)+'"><title>'+years[i]+': '+signed(v)+'</title></rect>'+
+        '<text x="'+(x+bw/2)+'" y="128">'+String(years[i]).slice(2)+'</text>';
     });
-    return '<svg class="yrs" viewBox="0 0 320 132" role="img" aria-label="Return in each year, '+past.years[0]+' to '+past.years[past.years.length-1]+'">'+
+    return '<svg class="yrs" viewBox="0 0 320 132" role="img" aria-label="Return in each year, '+years[0]+' to '+years[years.length-1]+'">'+
       '<line x1="0" x2="320" y1="'+(h+8)+'" y2="'+(h+8)+'"/>'+out+'</svg>';
   }
-  function growthLines(list, amt){
-    var W=(typeof window!=='undefined' && window.innerWidth<600)?340:960, H=W<600?240:300, L=W<600?56:64, R=20, B=28, all=[], n=past.years.length; list.forEach(function(m){ all=all.concat(m.s.grow); });
+  function growthLines(list, amt, years){
+    years=years||past.years;
+    var W=(typeof window!=='undefined' && window.innerWidth<600)?340:960, H=W<600?240:300, L=W<600?56:64, R=20, B=28, all=[], n=years.length; list.forEach(function(m){ all=all.concat(m.s.grow); });
     var lo=Math.min.apply(null,all), hi=Math.max.apply(null,all), step=Math.pow(10,Math.floor(Math.log(hi-lo)/Math.LN10));
     if((hi-lo)/step<3) step/=2; if((hi-lo)/step>6) step*=2;
     lo=Math.floor(lo/step)*step; hi=Math.ceil(hi/step)*step;
     var X=function(i){return L+i/n*(W-L-R);}, Y=function(v){return 10+(hi-v)/(hi-lo)*(H-B-10);}, g='', v, i;
     for(v=lo; v<=hi+step/2; v+=step) g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(L-10)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+money(v)+'</text>';
-    for(i=0;i<=n;i+=(n>5?2:1)) g+='<text x="'+X(i)+'" y="'+(H-4)+'" text-anchor="middle">'+(i?past.years[i-1]:'Start')+'</text>';
+    for(i=0;i<=n;i+=(n>5?2:1)) g+='<text x="'+X(i)+'" y="'+(H-4)+'" text-anchor="middle">'+(i?years[i-1]:'Start')+'</text>';
     return '<svg class="lines" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Value of '+money(amt)+' in each mix, by year">'+g+
       list.map(function(m){
         return '<polyline stroke="'+m.c+'" points="'+m.s.grow.map(function(v,i){return X(i).toFixed(1)+','+Y(v).toFixed(1);}).join(' ')+'"/>'+
-          m.s.grow.map(function(v,i){ return '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="4" fill="'+m.c+'"><title>'+esc(m.n)+', '+(i?'end of '+past.years[i-1]:'start')+': '+money(v)+'</title></circle>'; }).join('');
+          m.s.grow.map(function(v,i){ return '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="4" fill="'+m.c+'"><title>'+esc(m.n)+', '+(i?'end of '+years[i-1]:'start')+': '+money(v)+'</title></circle>'; }).join('');
       }).join('')+'</svg>';
   }
   /* what the boxes say, or why they cannot be used */
@@ -5319,16 +5323,52 @@ AAPL, 2200"></textarea>
         [[A,a],[B,b]].map(function(q){return '<p>'+fundLink(q[0], esc(q[0])+': '+esc(q[1].fundName))+'. Holdings as of '+day(q[1].asOf)+', filed '+day(q[1].filed)+'.'+(q[1].src!==q[0]?' Filed under '+esc(q[1].src)+', another share class with the same portfolio.':'')+'</p>';}).join('')+'</details>';
     out.innerHTML=html; drawRows(); drawBlend(); drawCmpPast();
   }
-  /* ten calendar years, only for funds on the hand-kept list. A share class never borrows another's returns. */
+  /* ---------- Returns by year ----------
+     data/past.json: ticker -> [last year, returns up to it], from the bar chart in each prospectus.
+     A share class never borrows another's returns. The page offers the other class by name. */
+  var hist=null, histState='', cmpYears=10;
+  function loadHist(){
+    if(hist || histState) return; histState='loading';
+    grab('data/past.json').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(j){ hist=j.funds||{}; histState=''; drawCmpPast(); if(view==='add') drawFund(); }, function(){ histState='failed'; drawCmpPast(); if(view==='add') drawFund(); });
+  }
+  function histOf(t){ return hist && has(hist,t) ? {t:t, end:hist[t][0], r:hist[t][1]} : null; }
+  /* another share class of the same portfolio that has a record, the longest first */
+  function sisters(t){
+    var src=seriesOf(t); return Object.keys(hist||{}).filter(function(x){return x!==t && seriesOf(x)===src;}).sort(function(a,b){return hist[b][1].length-hist[a][1].length || hist[b][0]-hist[a][0] || (a<b?-1:1);});
+  }
+  function yearly(r){ return (Math.pow(r.reduce(function(a,v){return a*(1+v/100);},1),1/r.length)-1)*100; }
   function drawCmpPast(){
     var c=cmpNow, box=$('cm-past'); if(!c || !box) return;
-    if(!past){ if(pastState==='failed'){ box.innerHTML='<p class="note">The return data did not load.</p>'; return; } box.innerHTML=''; loadPast(); return; }
-    var miss=[c.A,c.B].filter(function(t){return !past.funds[t];});
-    if(miss.length){ box.innerHTML='<section class="panel"><h2>Year by year</h2><p class="note">No return history on file for '+esc(miss.join(' or '))+'. The data covers '+Object.keys(past.funds).length+' index funds so far.</p></section>'; return; }
-    var line=[[c.A,HUES[0]],[c.B,HUES[3]]].map(function(q){ var r=past.funds[q[0]].r, grow=[10000]; r.forEach(function(v,i){grow.push(grow[i]*(1+v/100));}); return {n:q[0], c:q[1], r:r, s:{grow:grow}}; }), n=past.years.length;
-    box.innerHTML='<section class="panel"><h2>$10,000 from '+past.years[0]+' to '+past.years[n-1]+'</h2><div class="key">'+line.map(function(l){return '<span><i style="background:'+l.c+'"></i>'+esc(l.n)+' <b class="fig">'+money(l.s.grow[n])+'</b></span>';}).join('')+'</div>'+growthLines(line,10000)+
-      '<p class="note">After fees, dividends reinvested, before tax. Past returns do not tell you what comes next.</p><details class="how"><summary>Every year as a table</summary><table class="cm-years"><thead><tr><th scope="col">Year</th><th scope="col" class="num">'+esc(c.A)+'</th><th scope="col" class="num">'+esc(c.B)+'</th></tr></thead><tbody>'+
-      past.years.map(function(v,i){return '<tr><td>'+v+'</td><td class="num fig">'+signed(line[0].r[i])+'</td><td class="num fig">'+signed(line[1].r[i])+'</td></tr>';}).join('')+'</tbody></table></details></section>';
+    var frame=function(x){ box.innerHTML='<section class="panel"><h2>Returns by year</h2>'+x+'</section>'; };
+    if(!hist){ if(histState==='failed') frame('<p class="note">The return data did not load. Reload the page to try again.</p>'); else { frame(skel('Loading returns.','stats')); loadHist(); } return; }
+    var h=[histOf(c.A),histOf(c.B)], miss=[[c.A,0],[c.B,1]].filter(function(q){return !h[q[1]];});
+    if(miss.length){
+      frame(miss.map(function(q){ var alt=sisters(q[0])[0];
+        return '<p class="note">No return history on file for '+esc(q[0])+'.'+(alt?' Its prospectus charts '+esc(alt)+', another share class of the same fund with its own fee.</p><div class="actions"><button type="button" class="ghost" data-swap="'+q[1]+','+esc(alt)+'">Compare with '+esc(alt)+'</button></div>':'</p>'); }).join('')); return; }
+    var end=Math.min(h[0].end,h[1].end), from=Math.max(h[0].end-h[0].r.length, h[1].end-h[1].r.length)+1, all=end-from+1;
+    if(all<1){ frame('<p class="note">These two records share no year.</p>'); return; }
+    var n=Math.min(all,cmpYears), years=[], i; for(i=end-n+1;i<=end;i++) years.push(i);
+    var line=h.map(function(x,k){ var last=x.r.length-(x.end-end), r=x.r.slice(last-n,last), grow=[10000]; r.forEach(function(v,i){grow.push(grow[i]*(1+v/100));}); return {n:x.t, c:HUES[k?3:0], r:r, s:{grow:grow}}; });
+    var up=[0,0]; years.forEach(function(y,i){ var d=line[0].r[i]-line[1].r[i]; if(Math.abs(d)>=0.005) up[d>0?0:1]++; });
+    var pick=function(r,f){ var v=f.apply(null,r); return signed(v)+'<small>'+years[r.indexOf(v)]+'</small>'; }, row=function(k,u,v){return '<tr><td class="fig">'+u+'</td><th scope="row">'+k+'</th><td class="fig">'+v+'</td></tr>';};
+    var opts=[3,5,10].filter(function(v){return v<all;}).concat(all).filter(function(v,i,l){return l.indexOf(v)===i;});
+    var late=h[0].end===h[1].end ? '' : esc(h[0].end<h[1].end?c.A:c.B)+'\u2019s latest prospectus stops at '+end+', so both stop there. ';
+    var young=Math.min(h[0].r.length,h[1].r.length)<10 ? esc(h[0].r.length<h[1].r.length?c.A:c.B)+' has '+Math.min(h[0].r.length,h[1].r.length)+' years on file. ' : '';
+    frame((opts.length>1?'<div class="chips cm-span" role="group" aria-label="Years shown">'+opts.map(function(v){return '<button type="button" class="chip" data-years="'+v+'" aria-pressed="'+(v===n)+'">'+v+' years</button>';}).join('')+'</div>':'')+
+      '<div class="key">'+line.map(function(l){return '<span><i style="background:'+l.c+'"></i>'+esc(l.n)+' <b class="fig">'+money(l.s.grow[n])+'</b></span>';}).join('')+'<span>$10,000 at the start of '+years[0]+', at the end of '+end+'</span></div>'+(n>1?growthLines(line,10000,years):'')+
+      '<table class="cm-facts"><thead><tr><th scope="col" style="--c:'+HUES[0]+'">'+esc(c.A)+'</th><td></td><th scope="col" style="--c:'+HUES[3]+'">'+esc(c.B)+'</th></tr></thead><tbody>'+row('Average a year',signed(yearly(line[0].r)),signed(yearly(line[1].r)))+row('Highest year',pick(line[0].r,Math.max),pick(line[1].r,Math.max))+row('Lowest year',pick(line[0].r,Math.min),pick(line[1].r,Math.min))+
+        row('Years with the higher return',up[0]+' of '+n,up[1]+' of '+n)+'</tbody></table>'+
+      '<p class="note">'+late+young+'After fees, dividends reinvested, before tax. Past returns do not tell you what comes next.</p><details class="how"><summary>Every year as a table</summary><table class="cm-years"><thead><tr><th scope="col">Year</th><th scope="col" class="num">'+esc(c.A)+'</th><th scope="col" class="num">'+esc(c.B)+'</th></tr></thead><tbody>'+
+      years.map(function(v,i){return '<tr><td>'+v+'</td><td class="num fig">'+signed(line[0].r[i])+'</td><td class="num fig">'+signed(line[1].r[i])+'</td></tr>';}).join('')+'</tbody></table></details>');
+  }
+  /* the same record on one fund's page */
+  function fundYears(t){
+    if(!hist){ loadHist(); return histState==='failed' ? '' : '<h3>Return by year</h3>'+skel('Loading returns.','stats'); }
+    var x=histOf(t)||histOf(sisters(t)[0]); if(!x) return '<h3>Return by year</h3><p class="note">No return history on file for this fund.</p>';
+    var n=x.r.length, years=x.r.map(function(v,i){return x.end-n+1+i;}), mx=x.r.reduce(function(a,v){return Math.max(a,Math.abs(v));},0)||1, lo=Math.min.apply(null,x.r), hi=Math.max.apply(null,x.r);
+    return '<h3>Return by year</h3><div class="box fd-years">'+yearBars(x.r, HUES[0], mx, years)+'<dl class="facts"><div><dt>Average a year</dt><dd class="fig">'+signed(yearly(x.r))+' <small>'+years[0]+' to '+x.end+'</small></dd></div><div><dt>Highest year</dt><dd class="fig">'+signed(hi)+' <small>'+years[x.r.indexOf(hi)]+'</small></dd></div><div><dt>Lowest year</dt><dd class="fig">'+signed(lo)+' <small>'+years[x.r.indexOf(lo)]+'</small></dd></div></dl></div>'+
+      '<p class="note">'+esc(x.t)+' share class, after its fee, dividends reinvested, before tax. Past returns do not tell you what comes next.</p>';
   }
   /* a search box on each side */
   [0,1].forEach(function(i){
@@ -5373,6 +5413,8 @@ AAPL, 2200"></textarea>
     else if(d('change')!==null){ var ci=+d('change'), ft=cmpSide[ci]; if(cmpFunds[ft] && cmpFunds[ft].fail) delete cmpFunds[ft]; cmpOpen[ci]=true; drawSides(); $('cm-'+'ab'[ci]).focus(); }
     else if(b.id==='cm-swap'){ cmpSide.reverse(); cmpMix=100-cmpMix; drawCompare(); }
     else if(b.id==='cm-plus'){ $('cm-third').hidden=!$('cm-third').hidden; b.setAttribute('aria-expanded', String(!$('cm-third').hidden)); if(!$('cm-third').hidden) $('cm-q').focus(); }
+    else if(d('years')){ cmpYears=+d('years'); drawCmpPast(); var yb=$('cm-past').querySelector('[data-years="'+cmpYears+'"]'); if(yb) yb.focus(); }
+    else if(d('swap')){ var sw=d('swap').split(','); cmpPut(+sw[0], sw[1]); }
     else if(d('tab')){ cmpTab=d('tab'); cmpFilter=''; $('cm-find').value=''; cmpShow=12; drawRows(); }
     else if(b.hasAttribute('data-rows-more')){ cmpShow+=25; drawRows(); }
     else if(d('see')){ var see=d('see').split(','), rest=cmpAll().filter(function(t){return see.indexOf(t)<0;}); cmpSet(see.concat(rest)); drawCompare(); var on=document.querySelector('.cm-pairs [aria-pressed="true"]'); if(on) on.focus(); }
