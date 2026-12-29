@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Truefolio: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-tqjMTfJMLuhJ2RxHYk8gxB8VMcoejvp7m4QzOAj1x+Y='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-KGUFxnXdGcD+g8C79imNYWupZhlyoqfgyGrh9PXrvXI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
 <meta property="og:title" content="Truefolio: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
@@ -779,6 +779,10 @@
   @media (max-width:899px){.ov-two{grid-template-columns:minmax(0,1fr)}}
   #ch-own{margin:0 0 20px} #ch-out .grid{margin-bottom:20px} .ch-stats{margin-bottom:20px} .ch-miss{margin:8px 0 0;padding:0;list-style:none}
   .visit{display:flex;flex-wrap:wrap;gap:20px 40px} .visit>div{flex:1 1 280px;min-width:0} .visit h2{margin:0 0 8px} .visit p{margin:0 0 8px} .visit .v-next{flex:0 1 340px} .visit h3{margin:4px 0 8px} .visit ul{list-style:none;margin:0 0 12px;padding:0} .visit li{padding:4px 0} .visit li b{font-weight:500;margin-right:8px} .visit .note{margin-top:8px}
+  .part{scroll-margin-top:80px} .part-t{font-size:1.5rem;font-weight:600;letter-spacing:-.01em;margin:40px 0 16px;outline:none} #view-dash .part:not(:has(section)){display:none}
+  .jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px} .jump .chip{margin:0}
+  .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:20px;margin-bottom:20px} .duo>:empty{display:none} .duo>div{display:grid;gap:20px} .duo .panel{margin:0}
+  #p-new{display:flex;flex-direction:column} #visit:has(.first){order:1} .duo .ch-mini{align-items:flex-start;align-content:space-between}
   .ch-mini{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap} .ch-pills{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
   .ghost-link{border:1px solid var(--rule);border-radius:10px;padding:8px 16px;color:var(--ink);text-decoration:none;font-size:0.875rem;font-weight:500} .ghost-link:hover{border-color:rgba(141,180,245,.6)}
   .cm-sides{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:16px;align-items:center;margin:20px 0 16px} .cm-side{position:relative;background:var(--panel);border:1px solid var(--edge);border-top:3px solid #588CDA;border-radius:16px;padding:18px 20px;min-height:112px;display:grid;align-content:center;min-width:0} .cm-side>div{min-width:0} .cm-side[data-side="b"]{border-top-color:#37ACAB}
@@ -2634,12 +2638,17 @@ AAPL, 2200"></textarea>
     lastRes=res; hasPortfolio(true);
     loadFees(function(){ render(res, funds, portProblems); });
     var colors=sectorColors(res.sectors);
-    /* top to bottom: what is missing, the finding, the figures, companies and sectors, risks */
-    var dash=head+gapPill+'<div id="lim-top"></div>'+'<section class="panel finding">'+heroP.join('')+'</section>'+stats+'<div id="visit"></div>'+
-      '<div class="grid">'+(largest ? panel(largest) : '')+'<div class="pile">'+panel(donut(res, colors))+panel(splitPanel(res, unread))+'</div></div><div id="dv"></div>'+
-      (res.companies.length ? panel(insights(res)) : '')+'<div id="lim"></div><div id="gn-mini"></div><div id="ch-mini"></div>'+
-      (res.companies.length ? panel(treemap(res, colors)) : '')+panel(sec.join(''))+
-      panel('<h2>Your funds</h2>'+moneyByFund(res)+info+filings(fundsP.join('')))+
+    /* top to bottom, by the question each part answers: how much, what is new, what you own,
+       how concentrated, what funds cost and pay, then the long tables and the gaps */
+    var has1=res.companies.length>0, part=function(id, name, body){ return body ? '<div class="part" id="p-'+id+'"><h2 class="part-t" tabindex="-1">'+name+'</h2>'+body+'</div>' : ''; };
+    var jump='<nav class="jump" aria-label="On this page">'+[['new','What is new'],['own','What you own'],has1&&['risk','Concentration'],['cost','Funds and income'],has1&&['full','Full detail']].filter(Boolean).map(function(x){return '<button type="button" class="chip" data-jump="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</nav>';
+    var dash=head+gapPill+'<div id="lim-top"></div>'+stats+'<section class="panel finding">'+heroP.join('')+'</section>'+jump+
+      part('new','What is new','<div id="visit"></div><div class="duo"><div id="gn-mini"></div><div id="ch-mini"></div></div>')+
+      part('own','What you own','<div class="grid">'+(largest ? panel(largest) : '')+'<div class="pile">'+panel(donut(res, colors))+panel(splitPanel(res, unread))+'</div></div>')+
+      part('risk','Concentration and limits',has1 ? panel(insights(res))+'<div id="lim"></div>' : '')+
+      part('cost','Funds, fees and income',panel('<h2>Your funds</h2>'+moneyByFund(res)+info+filings(fundsP.join('')))+'<div id="dv"></div>')+
+      part('full','Full detail',has1 ? panel(treemap(res, colors))+panel(sec.join('')) : '')+
+      (has1 ? '' : '<div id="lim"></div>'+panel(sec.join('')))+
       (tail.join('') ? panel(tail.join('')) : '');
     var over='<h1>Overlap</h1>'+gapPill+overlapStats(res)+'<div>'+(res.companies.length ? panel(sourcePanel(res))+panel(rankPanel(res))+panel(addsPanel(res)) : '')+
       (fundMatrix(res) ? '<div class="grid">'+panel(repeatPanel(res))+panel(fundMatrix(res))+'</div>' : '')+
@@ -4842,8 +4851,8 @@ AAPL, 2200"></textarea>
       Object.keys(tables).forEach(function(k){ h.f[k]=tables[k]; });
     }
     if(JSON.stringify(list)!==JSON.stringify(h.p[id]||[])){ h.p[id]=list; putHist(h); }
-    markVisit(id, now);
-    if(view==='his') drawHistory(); else if(view==='rep') drawReport(); else if(view==='dash'){ drawMini(); drawVisit(); }
+    markVisit(id, now); drawVisit();
+    if(view==='his') drawHistory(); else if(view==='rep') drawReport(); else if(view==='dash') drawMini();
   }
   /* entries from a backup file: only well-formed ones, and never over a date already here */
   function addHistory(id, list, filings){
@@ -5154,7 +5163,7 @@ AAPL, 2200"></textarea>
       if(!say.length) say.push('Nothing changed. No fund you hold filed, and no limit was crossed.');
     } else say.push('This panel will show what changed since today.');
     var next=nextFilings();
-    box.innerHTML='<section class="panel visit"><div><h2>'+head+'</h2>'+say.map(function(x){return '<p>'+x+'</p>';}).join('')+(pills?'<p class="ch-pills">'+pills+'</p><p class="note">Moves in points of your portfolio.</p>':'')+'</div>'+
+    box.innerHTML='<section class="panel visit'+(s?'':' first')+'"><div><h2>'+head+'</h2>'+say.map(function(x){return '<p>'+x+'</p>';}).join('')+(pills?'<p class="ch-pills">'+pills+'</p><p class="note">Moves in points of your portfolio.</p>':'')+'</div>'+
       (next.length?'<div class="v-next"><h3>Next filings expected</h3><ul>'+next.map(function(x){return '<li><b class="fig">'+dayOf(x[0])+'</b> <span>'+esc(x[1].slice(0,4).join(', '))+(x[1].length>4?' and '+(x[1].length-4)+' more':'')+'</span></li>';}).join('')+'</ul>'+
         '<button type="button" class="ghost" data-ics>Add to my calendar</button><p class="note">Saves a calendar file that repeats every three months. It names no fund and no amount. Funds sometimes file late.</p></div>':'')+'</section>';
   }
@@ -5902,6 +5911,7 @@ AAPL, 2200"></textarea>
     if(!el) return;
     if(el.hasAttribute('data-add')){ openDrawer(); return; }
     if(el.hasAttribute('data-ics')){ saveFile(calendarText(nextFilings(), new Date().toISOString().replace(/[-:]|\.\d+/g,'')), 'text/calendar', 'truefolio-filings.ics'); return; }
+    if(el.hasAttribute('data-jump')){ var at=$('p-'+el.getAttribute('data-jump')); if(at){ at.scrollIntoView({block:'start'}); at.querySelector('h2').focus({preventScroll:true}); } return; }
     if(el.hasAttribute('data-mixes')){ show('mix'); return; }
     if(el.hasAttribute('data-gaps')){
       keepScroll = view!=='dash';   // the address change must not jump back to the top

@@ -156,10 +156,10 @@ The owner chose a dashboard site over the single-column disclosure page.
 - Loading: grey shapes in place of content, and a top bar tied to real downloads (`grab`). The
   dashboard shows no figure until every filing is in, failed, or 12 seconds pass. No fake delay,
   no motion when the device asks for none.
-- Dashboard order, 2026-12-28: gaps, then the finding (one company and every source of it), then
-  value, companies, top five and data age, then companies beside sectors and the direct split, then
-  concentration and overlap. Text on data age says filings run weeks to months behind. An alert or
-  headline says a new filing shows a change, never that a fund changed today.
+- Dashboard order, 2026-12-29, by the question each part answers: value and key figures, the finding
+  (one company and every source of it), jump buttons, what is new, what you own, concentration and
+  limits, funds with fees and income, full detail (map and sector table), then the gaps. Notices for
+  gaps and crossed limits stay at the top. On a first visit the visit panel sits below real news.
 - Compare: two pickers face to face, then gaps, overlap, a fact table with the difference in the
   middle, mirrored bars, the two held at a split the reader sets, and returns only where both exact
   tickers have them. A sector figure names the share with no sector once that passes a tenth. No

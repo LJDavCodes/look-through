@@ -34,6 +34,12 @@ with sync_playwright() as p:
     f = pg.inner_text('.finding'); n = [float(x) for x in re.findall(r'(\d+\.\d+)%', f)]; w = json.loads((ROOT / 'data/holdings/VFIAX.json').read_text())['holdings']; q = json.loads((ROOT / 'data/holdings/QQQ.json').read_text())['holdings']
     nv = lambda l: sum(h['pct_value'] for h in l if h['ticker'] == 'NVDA'); want = 5 + nv(w) * .4 + nv(q) * .2
     check('NVIDIA' in f and abs(n[0] - want) < .006 and n[1] == 5 and abs(n[1] + n[2] - n[0]) < 1e-9, f'the finding adds up: {n[1]} direct and {n[2]} through funds make {n[0]}')
+    order = pg.evaluate("[...document.querySelectorAll('#view-dash .stats.lead, #view-dash .finding, #view-dash .jump, #view-dash .part, #view-dash #gaps')].filter(x=>x.offsetHeight).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top).map(x=>x.id||x.classList[x.classList.length>1&&x.classList[0]==='panel'?1:0])")
+    check(order == ['stats', 'finding', 'jump', 'p-new', 'p-own', 'p-risk', 'p-cost', 'p-full', 'gaps'], f'the dashboard runs value, finding, news, holdings, concentration, funds, detail, gaps {order}')
+    for x in ('new', 'own', 'risk', 'cost', 'full'):
+        pg.click(f'[data-jump={x}]'); pg.wait_for_timeout(700); y = pg.evaluate(f"document.querySelector('#p-{x} h2').getBoundingClientRect().top")
+        if not 0 <= y < 300: check(False, f'the {x} button lands at {y}')
+    check(pg.is_visible('#view-dash'), 'the jump buttons land on their parts'); pg.evaluate('scrollTo(0,0)')
     check(re.search(r'Data \d+ to \d+ days old', pg.inner_text('#view-dash .stats')) and 'not live' in pg.inner_text('.page-head'), 'the age of the data is at the top')
     s = [float(x.strip('%')) for x in pg.locator('.split-l b').all_inner_texts()]; check(s[1] == 5 and sum(s) <= 100.1, f'direct and through funds {s}')
     print('search everything')

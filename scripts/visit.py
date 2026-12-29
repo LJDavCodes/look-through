@@ -56,6 +56,8 @@ with sync_playwright() as p:
     check('Since Sep 10' not in pg.inner_text('#ch-mini'), 'nothing is said twice')
     if SHOTS: pg.locator('#visit').screenshot(path=SHOTS + '/visit.png')
     pg.reload(); pg.wait_for_timeout(1300); check(text(pg) == t, 'it stays all day')
+    q = cx.new_page(); q.clock.set_fixed_time('2026-12-05T12:00:00'); q.route('**/data/prices.json', lambda r: r.abort()); q.goto(BASE + '#history'); q.wait_for_selector('#hi-out .panel'); q.wait_for_timeout(1300)
+    q.click('#nav-dash'); check('Since your last visit, Oct 1' in text(q), 'the same when the day starts on another page and prices fail'); q.close()
     print('calendar'); funds = {'VOO': 'VFIAX', 'QQQM': 'QQQM'}
     want = sorted({due(json.loads((ROOT / f'data/holdings/{x}.json').read_text())['as_of'], '2026-12-05') for x in funds.values()})
     with pg.expect_download() as dl: pg.click('[data-ics]')
