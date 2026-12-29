@@ -70,7 +70,8 @@ agent together with CLAUDE.md.
 - Notices name the issue. "Some figures need a note" is gone.
 - Explore opens on all sectors. With no portfolio it asks for one and offers the example.
 - The top of the landing page holds one message and one main action. The two-fund comparison sits right
-  below the example, and is the only one on the page. The bar groups tools.
+  below the example, and is the only one on the page. The bar groups tools. Sections sit one
+  `--gap` apart (120px, 88px on a tablet, 72px on a phone), and nothing sets its own.
 - `share.png` is drawn by `scripts/share_image.py` and dated on its face. Redraw it after a data update.
 
 ### Since your last visit, added 2026-12-29

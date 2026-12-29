@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Truefolio: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-8ED0nrcH+bylB0I2XGbDEJYnoUjZy7IbUMiXX4lM2vw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-tXQTPTYuoOm+RzM2Rkg9ftaU3oo57KwrY/XMJq4w1QA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
 <meta property="og:title" content="Truefolio: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
@@ -260,7 +260,7 @@
   .brand{display:flex;align-items:center;gap:8px}
   h3{font-size:1rem;font-weight:600;margin:0 0 8px}
   .land::before{background:none}
-  .land .wrap{max-width:none;padding-top:0}
+  .land .wrap{max-width:none;padding-top:0;padding-bottom:0}
   #view-home{overflow-x:clip;margin:0 -24px;padding:0 24px}
   #view-home>*,.land .wrap>:not(#view-home):not(dialog){max-width:1152px;margin-left:auto;margin-right:auto}
   /* first screen: the bar, the headline and the top half of the preview. Scrolling lifts
@@ -278,7 +278,7 @@
   .home-hero p.note{font-size:0.875rem;margin-top:16px}
   .home-hero .actions{justify-content:center;margin-top:32px;gap:12px}
   .home-hero .actions button{font-size:1rem;padding:12px 24px;border-radius:999px}
-  .show{position:relative;margin:0 0 80px;perspective:1400px}
+  #view-home{--gap:120px} .show{position:relative;margin:0 0 var(--gap);perspective:1400px}
   .js-motion .frame{transform-origin:50% 0;transform:rotateX(calc((1 - var(--p,0))*16deg)) scale(calc(.92 + var(--p,0)*.08));will-change:transform}
   .js-motion .reveal>*,.js-motion .reveal .feat{transition:opacity .8s cubic-bezier(.2,.8,.2,1),translate .8s cubic-bezier(.2,.8,.2,1),transform .25s,border-color .25s}
   .js-motion .reveal:not(.in)>*{opacity:0;translate:0 40px}
@@ -286,7 +286,7 @@
   .show::before{content:"";position:absolute;left:50%;top:-160px;width:1400px;height:420px;transform:translateX(-50%);pointer-events:none;
     background:radial-gradient(50% 50% at 50% 50%,rgba(88,140,218,.5),rgba(59,111,212,.16) 45%,transparent 70%);animation:breathe 7s ease-in-out infinite}
   @keyframes breathe{50%{opacity:.7}}
-  .frame{position:relative;display:grid;grid-template-columns:200px minmax(0,1fr);height:680px;overflow:hidden;text-align:left;
+  .frame{position:relative;display:grid;grid-template-columns:200px minmax(0,1fr);height:620px;overflow:hidden;text-align:left;
     background:#0B0F19;border:1px solid rgba(255,255,255,.1);border-top-color:rgba(141,180,245,.6);border-radius:16px;box-shadow:0 -1px 40px rgba(88,140,218,.25),0 40px 80px rgba(0,0,0,.5)}
   .frame::after{content:"";position:absolute;inset:auto 0 0;height:220px;background:linear-gradient(transparent,var(--ground) 88%);pointer-events:none}
   .f-side{border-right:1px solid var(--rule);background:linear-gradient(180deg,#0E1424,#0A0E18);padding:20px 12px}
@@ -303,9 +303,9 @@
   .f-main .donut svg{width:150px;height:150px} .f-main .grid>.panel>.donut{margin:0}
   .f-wait{display:grid;place-items:center;height:100%;color:var(--ink-soft);font-size:0.875rem}
   .show .open{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);border-radius:999px;padding:12px 24px;z-index:1;white-space:nowrap}
-  #view-home .band{text-align:center;margin:0 auto 24px;font-size:2rem}
-  #view-home .band{margin-bottom:8px} #view-home .band-note{text-align:center;margin-bottom:24px}
-  .feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:64px}
+  #view-home :is(.band,.p-say h2,.last h2){font-size:2.25rem;line-height:1.2;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+  #view-home .band,#view-home .band-note{text-align:center} #view-home .band-note{margin:0 0 40px;font-size:1rem}
+  .feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-bottom:var(--gap)}
   .feat{display:flex;flex-direction:column;align-items:flex-start;margin:0;padding:16px 16px 24px;transition:border-color .25s,transform .25s}
   .feat:hover{border-color:rgba(141,180,245,.4);transform:translateY(-4px)}
   .feat>:is(h3,p,.linkish){margin-left:8px;margin-right:8px}
@@ -324,8 +324,13 @@
   .f-mix i{height:12px;border-radius:4px;background:#56627A;overflow:hidden} .f-mix b{display:block;height:100%;background:#588CDA;border-right:2px solid var(--ground)}
   @media (max-width:980px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media (max-width:640px){.feats{grid-template-columns:minmax(0,1fr)}}
-  .pairs{text-align:center;margin-bottom:80px} .pairs h2{margin-bottom:16px}
-  .pairs .chips{justify-content:center} .pairs a{text-decoration:none;color:var(--ink);border:1px solid var(--edge);background:var(--panel);border-radius:999px;padding:8px 16px;font-size:0.875rem}
+  .pairs{margin-bottom:var(--gap)} .p-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:48px;align-items:center;margin:0;padding:56px 64px;border-radius:24px;background:radial-gradient(60% 110% at 78% 50%,rgba(88,140,218,.2),transparent),var(--panel)}
+  .p-say p,.last p{color:var(--ink-soft);margin:0} .p-card .venn{width:100%;height:auto;max-width:440px} .p-card .venn text{font-size:9px;font-weight:600;fill:var(--ink)} .p-card .venn .big{font-size:19px} .p-card .venn circle+circle{fill:rgba(132,113,196,.24);stroke:#A596DC}
+  .last{margin-bottom:var(--gap)} .last>div{text-align:center;padding:72px 24px;border:1px solid var(--rule);border-top-color:rgba(141,180,245,.4);border-radius:24px;background:radial-gradient(60% 120% at 50% 0,rgba(88,140,218,.26),transparent 70%),var(--panel)} .last .cta{display:inline-flex;margin-top:28px;font-size:1rem;padding:12px 24px}
+  .f-try.big{gap:12px;margin-bottom:4px} .f-try.big span{font-size:1.125rem;font-weight:600;border:1px solid rgba(141,180,245,.4);border-radius:10px;background:var(--panel);padding:8px 18px}
+  @media (max-width:899px){#view-home{--gap:88px} .p-card{grid-template-columns:minmax(0,1fr);gap:32px;padding:40px 32px} .p-card .venn{order:-1;max-width:300px;margin:0 auto} .p-say{text-align:center} .p-say .chips{justify-content:center} .p-say .h-row{margin-left:auto;margin-right:auto;justify-content:center}}
+  @media (max-width:640px){#view-home{--gap:72px} #view-home :is(.band,.p-say h2,.last h2){font-size:1.75rem} #view-home .band-note{margin-bottom:28px} .p-card{padding:32px 16px;border-radius:20px} .last>div{padding:48px 20px;border-radius:20px}}
+  .pairs a{text-decoration:none;color:var(--ink);border:1px solid var(--edge);background:var(--panel);border-radius:999px;padding:8px 16px;font-size:0.875rem}
   .pairs a:hover{border-color:rgba(141,180,245,.6)}
   .rise{animation:rise .8s cubic-bezier(.2,.8,.2,1) both} .rise.b{animation-delay:.12s}
   @keyframes rise{from{opacity:0;transform:translateY(24px)}}
@@ -347,14 +352,15 @@
   .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
   .page-head h1{margin:0}
   .foot{border-top:1px solid var(--rule);background:rgba(10,14,26,.7);font-size:0.875rem;color:var(--ink-soft)}
-  .foot-in,.legal{max-width:1200px;margin:0 auto;padding:36px 24px}
-  .foot-in{display:grid;grid-template-columns:2fr 1fr 1fr;gap:28px}
+  .foot-in,.legal{max-width:1200px;margin:0 auto;padding:56px 24px 48px}
+  .foot-in{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,3fr) minmax(0,1.2fr);gap:32px}
   .foot .brand{color:var(--ink);margin-bottom:8px}
   .foot h2{font-size:0.875rem;color:var(--ink);margin:0 0 8px}
   .foot a{display:block;color:var(--ink-soft);text-decoration:none;padding:3px 0}
   .foot a:hover{color:var(--ink);text-decoration:underline}
-  .foot nav{display:block}
-  .legal{border-top:1px solid var(--rule);padding-top:20px;font-size:0.75rem}
+  .foot nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px} .foot-about p:not(.brand){margin:0;max-width:26ch}
+  @media (max-width:899px){.foot nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 16px}}
+  .legal{border-top:1px solid var(--rule);padding-top:24px;padding-bottom:32px;font-size:0.75rem}
   .legal p{max-width:90ch;margin:0 0 0.5rem}
   .legal strong{color:var(--ink)}
 
@@ -750,7 +756,9 @@
   .land .find-btn{order:2} .land .top nav{order:1} .land .help{order:3} .land .top .cta{order:4}
   .land :is(#nav-gain,#nav-str,#nav-mix,#nav-pick){display:none} .land #nav-more{display:flex} .land #nav-more::after{content:"";width:6px;height:6px;margin:-4px 0 0 -4px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
   @media (min-width:700px){.land #more:not([hidden]){display:flex;bottom:auto;right:auto;top:60px;left:var(--mx,300px)}}
-  .h-row{max-width:440px;margin:24px auto 20px;display:flex;gap:8px;align-items:center;justify-content:center} .h-row input{flex:0 1 104px;width:104px;min-width:0;height:44px;padding:0 12px;margin:0;text-align:center;font-weight:600;text-transform:uppercase} .h-row span{color:var(--ink-soft)} .h-row button{flex:none;white-space:nowrap;font-size:0.9375rem;padding:0 18px;height:44px;border-radius:12px}
+  @media (min-width:700px) and (max-width:779px){.land .find-btn kbd{display:none} .land .top-in{gap:10px}}
+  #more .m-land{display:none} @media (min-width:700px) and (max-width:1019px){.land :is(#nav-chg,#nav-find){display:none} .land #more .m-land{display:block}}
+  .h-row{max-width:440px;margin:28px 0 20px;display:flex;gap:8px;align-items:center} .h-row input{flex:0 1 104px;width:104px;min-width:0;height:44px;padding:0 12px;margin:0;text-align:center;font-weight:600;text-transform:uppercase} .h-row span{color:var(--ink-soft)} .h-row button{flex:none;white-space:nowrap;font-size:0.9375rem;padding:0 18px;height:44px;border-radius:12px}
   dialog#cmd{width:min(640px,calc(100vw - 32px));max-height:min(620px,calc(100vh - 96px));margin:72px auto auto;padding:0;border:1px solid rgba(141,180,245,.24);border-radius:18px;background:#121826;color:var(--ink);box-shadow:0 32px 80px rgba(0,0,0,.6);overflow:hidden}
   dialog#cmd[open]{display:flex;flex-direction:column;animation:drop .16s ease-out} dialog#cmd::backdrop{background:rgba(3,5,10,.66);backdrop-filter:blur(4px)}
   .cmd-top{display:flex;align-items:center;gap:12px;padding:8px 20px;border-bottom:1px solid var(--rule);color:var(--ink-soft)} .cmd-top input{border:0;background:none;outline:0;font:400 1.125rem var(--sans);padding:12px 0;color:var(--ink)} .cmd-top .linkish{font-size:0.875rem}
@@ -1173,15 +1181,17 @@ AAPL, 2200"></textarea>
 </main>
 <div id="tip" role="tooltip" hidden></div>
 
-<div id="more" hidden><a href="#gains">Gains and losses</a><a href="#finder">Company lookup</a><a href="#stocks">Explore</a><a href="#stress">Stress test</a><a href="#mixes">Mixes</a></div>
+<div id="more" hidden><a href="#changed" class="m-land">What changed</a><a href="#gains">Gains and losses</a><a href="#finder">Company lookup</a><a href="#stocks">Explore</a><a href="#stress">Stress test</a><a href="#mixes">Mixes</a></div>
 <footer class="foot">
   <div class="foot-in">
     <div class="foot-about">
       <p class="brand">Truefolio</p>
+      <p>See the companies inside your funds.</p>
     </div>
     <nav aria-label="Footer">
-      <h2>Pages</h2>
-      <a href="#dashboard">Dashboard</a><a href="#overlap">Overlap</a><a href="#changed">What changed</a><a href="#history">Over time</a><a href="#report">Monthly report</a><a href="#gains">Gains and losses</a><a href="#stress">Stress test</a><a href="#compare">Compare funds</a><a href="#finder">Company lookup</a><a href="#stocks">Explore stocks</a><a href="#add">Explore funds</a><a href="#mixes">Mixes</a><a href="#how">How it works</a>
+      <div><h2>Your portfolio</h2><a href="#dashboard">Dashboard</a><a href="#overlap">Overlap</a><a href="#changed">What changed</a><a href="#history">Over time</a><a href="#report">Monthly report</a></div>
+      <div><h2>Funds and companies</h2><a href="#compare">Compare funds</a><a href="#finder">Company lookup</a><a href="#stocks">Explore stocks</a><a href="#add">Explore funds</a></div>
+      <div><h2>Tools</h2><a href="#gains">Gains and losses</a><a href="#stress">Stress test</a><a href="#mixes">Mixes</a><a href="#how">How it works</a></div>
     </nav>
     <div>
       <h2>Sources</h2>
@@ -2136,12 +2146,12 @@ AAPL, 2200"></textarea>
     var tile=function(go, h, p, label, pic, spot){
       return '<section class="panel feat"><div class="f-pic">'+pic+'</div><h3>'+h+'</h3><p>'+p+'</p><button type="button" class="linkish" data-try="'+go+'"'+(spot?' data-spot="'+esc(spot)+'"':'')+'>'+label+'</button></section>';
     };
-    if(res && $('h-fact')) $('h-fact').textContent='VOO and QQQ share '+pct(pairs(res).shared('VOO','QQQ'),1)+' by weight';
-    var both=res && pairs(res).shared('VOO','QQQ'), fee=res && feeData && fees(res), top=res && res.companies.filter(function(c){return c.via.VOO && c.via.QQQ && !c.via.direct;})[0];
+    if(res && $('h-fact')) $('h-fact').textContent='VOO and QQQ share '+pct(pairs(res).shared('VOO','QQQ'),1)+' by weight'; if(res && $('h-big')) $('h-big').textContent=pct(pairs(res).shared('VOO','QQQ'),0);
+    var twice=res && res.companies.filter(function(c){return Object.keys(c.via).filter(function(v){return v!=='direct';}).length>1;}).length, fee=res && feeData && fees(res), top=res && res.companies.filter(function(c){return c.via.VOO && c.via.QQQ && !c.via.direct;})[0];
     var tag=function(t){return '<span class="chip-s">'+t+'</span>';};
     el.innerHTML=
       tile('over','Find the overlap','See how much two funds share, and which companies cause it.','See the overlap',
-        '<svg class="venn" viewBox="0 0 220 120" aria-hidden="true"><circle cx="85" cy="60" r="52"/><circle cx="135" cy="60" r="52"/><text x="52" y="65">VOO</text><text x="168" y="65">QQQ</text>'+(res?'<text class="big" x="110" y="67">'+pct(both,0)+'</text>':'')+'</svg>', 'pair')+
+        res ? '<p class="f-big fig">'+twice.toLocaleString('en-US')+'</p><p class="f-sub">of '+res.companies.length.toLocaleString('en-US')+' companies arrive through two or more funds</p>' : tag('Shared companies')+tag('Shared weight'), 'pair')+
       tile('find','Look up a company','See which of your funds hold it, and how much you own in total.',top?'See '+esc(top.name):'Look one up',
         top ? '<div class="f-co">'+coBadge(top.ticker,top.name)+'<b>'+coLink(top.ticker, esc(top.name))+'</b><b class="fig">'+pct(top.pct,1)+'</b></div>'+
           bars(Object.keys(top.via).map(function(v){return {label:esc(v), text:pct(top.via[v]/res.total*100,1), parts:[{v:top.via[v]/res.total*100, c:'var(--bar-fill)', t:v}]};}), top.pct)
@@ -2149,7 +2159,7 @@ AAPL, 2200"></textarea>
       tile('dash','Know your fees','Your yearly fund cost in dollars, from each fund\u2019s prospectus.','See the fees',
         fee && fee.n ? '<p class="f-big fig">'+money(fee.dollars)+'</p><p class="f-sub">a year on '+money(fee.value)+' in funds, '+feePct(Math.round(fee.rate*100)/100)+'</p>' : tag('Fee per fund')+tag('Dollars a year'), 'see-fees')+
       tile('add','Try a fund first','Enter an amount and see what the fund would change, before you own it.','Try VXUS with $1,000',
-        '<div class="f-try">'+tag('VXUS')+tag('$1,000')+'</div><div class="f-try">'+tag('Shared with you')+tag('New companies')+tag('Fee')+'</div>', '=VXUS')+
+        '<div class="f-try big"><span>VXUS</span><span>$1,000</span></div><div class="f-try">'+tag('Shared with you')+tag('New companies')+tag('Fee')+'</div>', '=VXUS')+
       tile('pick','Filter stocks by fact','Profit, revenue and losses from company filings. You set the filters.','Set filters',
         '<div class="f-try">'+['You own under 0.1%','Profit rose last year','No loss in 3 years'].map(function(t){return '<span class="chip-s on">'+t+'</span>';}).join('')+'</div>', 'pk-filters')+
       tile('mix','Compare example mixes','Ten calendar years of stock and bond mixes, good years and bad.','Compare mixes',
@@ -2162,10 +2172,12 @@ AAPL, 2200"></textarea>
       '<p class="note">Free. No account. Your amounts stay in your browser.</p></div>'+
       '<div class="show rise b"><div class="frame" id="sample">'+(sample || '<div class="f-side"></div><div class="f-load">'+skel('Reading the filings for an example portfolio.','page')+'</div>')+'</div>'+
         '<button type="button" class="ghost open" data-example>Open this example</button></div>'+
-      '<section class="pairs reveal"><h2 class="band" id="h-fact">Compare two funds</h2><p class="note band-note">Check any two funds. No portfolio needed.</p>'+
+      '<section class="pairs reveal"><div class="panel p-card"><div class="p-say"><h2 id="h-fact">Compare two funds</h2><p>Check any two funds. No portfolio needed.</p>'+
         '<div class="h-row"><input type="text" id="h-a" value="VOO" aria-label="First fund" autocomplete="off" spellcheck="false"><span>and</span><input type="text" id="h-b" value="QQQ" aria-label="Second fund" autocomplete="off" spellcheck="false"><button type="button" class="ghost" data-hcmp>Compare</button></div><div class="chips">'+
-        CMP_START.slice(1).map(function(x){return '<a href="#compare='+x.join(',')+'">'+x.join(' and ')+'</a>';}).join('')+'</div></section>'+
-      '<div class="reveal"><h2 class="band">What you get</h2><p class="note band-note">Figures come from the example portfolio above.</p></div><div class="feats reveal" id="feats"></div>';
+        CMP_START.slice(1).map(function(x){return '<a href="#compare='+x.join(',')+'">'+x.join(' and ')+'</a>';}).join('')+'</div></div>'+
+        '<svg class="venn" viewBox="0 0 220 120" aria-hidden="true"><circle cx="85" cy="60" r="52"/><circle cx="135" cy="60" r="52"/><text x="56" y="64">VOO</text><text x="164" y="64">QQQ</text><text class="big" id="h-big" x="110" y="66"></text></svg></div></section>'+
+      '<div class="reveal"><h2 class="band">What you get</h2><p class="note band-note">Figures come from the example portfolio above.</p></div><div class="feats reveal" id="feats"></div>'+
+      '<section class="last reveal"><div><h2>See your own portfolio</h2><p>Paste a list from your broker, or search for each fund.</p><button type="button" class="cta" id="home-last">Add your portfolio</button></div></section>';
   }
   function loadSample(){
     if(sampleAsked || typeof Promise==='undefined') return;
@@ -2216,7 +2228,7 @@ AAPL, 2200"></textarea>
     $('view-home').hidden=!land; if(land){ loadSample(); drawFeatures(); }
     if(document.body && document.body.classList && document.body.classList.toggle){ $('view-pick').classList.toggle('ask-only', !lastRes); $('view-add').classList.toggle('ask-only', !lastRes && !isRaw(fundAsked||pickedFund||'')); }
     drawBook(); drawMini(); drawGainMini();
-    $('home-main').textContent=lastRes?'Open your dashboard':'Add your portfolio';
+    $('home-main').textContent=$('home-last').textContent=lastRes?'Open your dashboard':'Add your portfolio';
   }
   function hasPortfolio(on){
     if(document.body && document.body.classList) document.body.classList.toggle('has-portfolio', on);
@@ -5950,7 +5962,7 @@ AAPL, 2200"></textarea>
   drawer.addEventListener('close', function(){ dropFresh(); if(view==='home' && lastRes) show('dash'); });
   $('view-home').addEventListener('click', function(ev){
     var el=ev.target.closest && ev.target.closest('button'); if(!el) return;
-    if(el.id==='home-main'){ if(lastRes) show('dash'); else openDrawer(); }
+    if(el.id==='home-main' || el.id==='home-last'){ if(lastRes) show('dash'); else openDrawer(); }
     else if(el.hasAttribute('data-hcmp')) heroCompare();
     else if(el.hasAttribute('data-example')) document.getElementById('demo').click();
     else if(el.hasAttribute('data-try')){   // your own portfolio, or the example, unsaved
