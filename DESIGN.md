@@ -84,6 +84,8 @@ agent together with CLAUDE.md.
 ### Since your last visit, added 2026-12-29
 
 - One Dashboard panel: what changed since the last visit day, and when the next filings are expected.
+- The filing email signup is a plain link in two places: beside Add to my calendar, and at the bottom of What
+  changed. It says the emails are not built. No popup, no banner, no embedded form.
 - A visit counts only when everything loaded. With no record the panel makes no claim. A quiet stretch
   says nothing changed. The record (`truefolio-visit`) stays in the browser and out of backups.
 - The calendar file names no fund and no amount, because calendars sync to other companies.

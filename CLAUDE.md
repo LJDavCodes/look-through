@@ -66,6 +66,8 @@ This file is the short version plus the rules.
 - `scripts/gains.py` works out every figure on Gains and losses again. `scripts/names.py` checks that no
   company carries another one's name or holders.
 - `scripts/entry.py` checks unknown tickers, the picker, fund types, direct links and the landing comparison.
+- `SIGNUP_URL` at the top of the script is the hosted form for filing emails. Empty or not https shows nothing.
+  The link never carries portfolio data. Emails are not built. `scripts/signup.py` checks this.
 - `scripts/visit.py` checks the panel for changes since the last visit, and the calendar file.
 - `scripts/dividends.py` works out every dividend figure again. `scripts/landing.py` presses each landing
   page link and checks the search examples.
