@@ -3,6 +3,7 @@
 Usage: python3 scripts/dividends.py [screenshot folder]"""
 import functools, http.server, json, pathlib, re, sys, threading
 from playwright.sync_api import sync_playwright
+from folds import unfold
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'pipeline'))
@@ -59,19 +60,19 @@ with sync_playwright() as p:
     def hold(pg, text): pg.evaluate("t=>localStorage.setItem('look-through-holdings', JSON.stringify({picked:[],pasted:t}))", text)
     pg = new(viewport={'width': 1280, 'height': 900})
     print('dashboard')
-    hold(pg, 'VOO, 60000\nVXUS, 30000\nKO, 10000'); pg.goto(BASE + '#dashboard'); pg.reload(); pg.wait_for_selector('#dv .bars', timeout=20000); t = pg.inner_text('#dv')
+    hold(pg, 'VOO, 60000\nVXUS, 30000\nKO, 10000'); pg.goto(BASE + '#dashboard'); pg.reload(); unfold(pg, '#dv'); pg.wait_for_selector('#dv .bars', timeout=20000); t = pg.inner_text('#dv')
     s, k, a, pay = work([('VFIAX', '', 60000), ('VTIAX', '', 30000), (None, 'KO', 10000)])
     check(abs(money(t.split('a year')[1]) - s) <= max(3, s * .006) and 'At least' in t, f'a year: page ${money(t.split("a year")[1]):,.0f}, by hand ${s:,.0f}')
     check(f'{k / a * 100:.0f}% of your company stock has data' in t, f'{k / a * 100:.0f}% of company stock has data')
     check('Not counted' in t and abs(money(t) - (a - k)) < a * .004, f'the uncounted ${a - k:,.0f} comes first')
     top = max(pay, key=pay.get); check(top == 'KO' and 'Coca-Cola' in pg.locator('#dv .bars li').first.inner_text(), 'the largest payer leads')
     if SHOTS: pg.locator('#dv').screenshot(path=SHOTS + '/dv-dash.png')
-    hold(pg, 'KO, 10000'); pg.reload(); pg.wait_for_selector('#dv .stats'); t = pg.inner_text('#dv'); check('About $237' in t and 'Not counted' not in t, 'a fully known portfolio says about, not at least')
-    hold(pg, 'AMZN, 10000'); pg.reload(); pg.wait_for_selector('#dv .stats'); t = pg.inner_text('#dv'); check('About $0' in t and '1 pay none' in t, 'a company that pays nothing counts as zero')
-    hold(pg, 'V, 10000'); pg.reload(); pg.wait_for_selector('#dv h2'); pg.wait_for_timeout(1500); t = pg.inner_text('#dv'); check('No company here has a confirmed' in t and 'a year' not in t.split('How is')[0], 'an unconfirmed company shows no figure')
+    hold(pg, 'KO, 10000'); pg.reload(); unfold(pg, '#dv'); pg.wait_for_selector('#dv .stats'); t = pg.inner_text('#dv'); check('About $237' in t and 'Not counted' not in t, 'a fully known portfolio says about, not at least')
+    hold(pg, 'AMZN, 10000'); pg.reload(); unfold(pg, '#dv'); pg.wait_for_selector('#dv .stats'); t = pg.inner_text('#dv'); check('About $0' in t and '1 pay none' in t, 'a company that pays nothing counts as zero')
+    hold(pg, 'V, 10000'); pg.reload(); pg.wait_for_selector('#dv h2'); pg.wait_for_timeout(1500); unfold(pg, '#dv'); t = pg.inner_text('#dv'); check('No company here has a confirmed' in t and 'a year' not in t.split('How is')[0], 'an unconfirmed company shows no figure')
     print('company')
     hold(pg, 'VOO, 60000\nKO, 10000')
-    pg.reload(); pg.wait_for_selector('#dv .bars')
+    pg.reload(); unfold(pg, '#dv'); pg.wait_for_selector('#dv .bars')
     for tick, want in (('KO', ['$2.04', '2.37%', 'Your share a year']), ('AMZN', ['shows no dividend for the year']), ('HD', ['worked out from the total paid']), ('APH', ['no price that is safe'])):
         pg.goto(BASE + '#finder=' + tick); pg.wait_for_selector('#co-fin h3:has-text("Dividends")', timeout=15000); pg.wait_for_timeout(300); t = pg.inner_text('#co-fin'); check(all(w in t for w in want), f'{tick}: {", ".join(want)}')
         if SHOTS and tick == 'KO': pg.locator('#co-fin').screenshot(path=SHOTS + '/dv-co.png')
@@ -86,7 +87,7 @@ with sync_playwright() as p:
     check(f'{s / k * 100:.2f}%' in t and 'Not enough data' in t, f'VOO {s / k * 100:.2f}%, VXUS says not enough data'); check('Dividend yield' in pg.inner_text('#cm-blend'), 'both held together')
     pg.goto(BASE + '#report'); pg.wait_for_selector('.rep'); pg.wait_for_timeout(800); check('Dividends a year from your companies' in pg.inner_text('.rep'), 'the monthly report has a line')
     print('phone')
-    q = new(viewport={'width': 390, 'height': 800}, is_mobile=True, has_touch=True); hold(q, 'VOO, 60000\nVXUS, 30000\nKO, 10000'); q.goto(BASE + '#dashboard'); q.reload(); q.wait_for_selector('#dv .bars', timeout=20000)
+    q = new(viewport={'width': 390, 'height': 800}, is_mobile=True, has_touch=True); hold(q, 'VOO, 60000\nVXUS, 30000\nKO, 10000'); q.goto(BASE + '#dashboard'); q.reload(); unfold(q, '#dv'); q.wait_for_selector('#dv .bars', timeout=20000)
     if SHOTS: q.locator('#dv').screenshot(path=SHOTS + '/dv-phone.png')
     wide = lambda: q.evaluate('document.documentElement.scrollWidth-innerWidth'); a = wide(); q.goto(BASE + '#finder=KO'); q.wait_for_selector('#co-fin h3:has-text("Dividends")'); check(a <= 0 and wide() <= 0, 'no sideways scroll')
     check(not errs, f'no page errors {errs[:2]}'); b.close()

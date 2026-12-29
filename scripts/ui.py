@@ -3,6 +3,7 @@ Optional argument: a folder for screenshots."""
 import functools, http.server, json, sys, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from folds import unfold
 
 ROOT = Path(__file__).resolve().parent.parent
 SHOTS = sys.argv[1] if len(sys.argv) > 1 else None
@@ -37,10 +38,19 @@ with sync_playwright() as p:
     check('NVIDIA' in f and abs(n[0] - want) < .006 and n[1] == 5 and abs(n[1] + n[2] - n[0]) < 1e-9, f'the finding adds up: {n[1]} direct and {n[2]} through funds make {n[0]}')
     order = pg.evaluate("[...document.querySelectorAll('#view-dash .stats.lead, #view-dash .finding, #view-dash .jump, #view-dash .part, #view-dash #gaps')].filter(x=>x.offsetHeight).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top).map(x=>x.id||x.classList[x.classList.length>1&&x.classList[0]==='panel'?1:0])")
     check(order == ['stats', 'finding', 'jump', 'p-new', 'p-own', 'p-risk', 'p-cost', 'p-full', 'gaps'], f'the dashboard runs value, finding, news, holdings, concentration, funds, detail, gaps {order}')
+    shut = {'p-new', 'f-split', 'lim-panel', 'f-div', 'p-full'}; state = lambda g: {d.get_attribute('id'): d.get_attribute('open') is not None for d in g.locator('#view-dash details.fold').all()}
+    st = state(pg); check(set(st) == shut and not any(st.values()), f'secondary panels start closed on a desktop {st}')
+    check(all(pg.is_visible(x) for x in ('#view-dash .stats', '#view-dash .finding', '#p-own .bars', '#p-own .donut', '#p-risk .insights', '#p-cost table')), 'summary, finding, companies, sectors, overlap and fees stay open')
+    check(not pg.is_visible('.treemap') and pg.locator('.treemap .cell').count() > 5 and pg.locator('#dv .bars li').count() and '$' in pg.text_content('#gn-mini'), 'closed panels keep their figures in the page')
+    check(pg.is_visible('.dv-gap') and 'Not counted' in pg.inner_text('.dv-gap'), 'the dividend gap shows while its panel is closed')
     for x in ('new', 'own', 'risk', 'cost', 'full'):
-        pg.click(f'[data-jump={x}]'); pg.wait_for_timeout(700); y = pg.evaluate(f"document.querySelector('#p-{x} h2').getBoundingClientRect().top")
+        pg.click(f'[data-jump={x}]')
+        if x in ('new', 'full'): check(pg.get_attribute('#p-' + x, 'open') is not None and pg.locator(f'#p-{x} .panel').first.is_visible(), f'the {x} button opens its closed section')
+        pg.wait_for_timeout(700); y = pg.evaluate(f"document.querySelector('#p-{x} h2').getBoundingClientRect().top")
         if not 0 <= y < 300: check(False, f'the {x} button lands at {y}')
     check(pg.is_visible('#view-dash'), 'the jump buttons land on their parts'); pg.evaluate('scrollTo(0,0)')
+    st = state(pg); check(all(st.values()), f'a jump opens the panels inside its section {st}'); pg.click('#f-div > summary'); pg.click('#nav-over'); pg.click('#nav-dash'); pg.wait_for_timeout(300); st = state(pg); check(st['p-full'] and not st['f-div'], 'your choice of open and closed is kept')
+    pg.focus('#f-div > summary'); pg.keyboard.press('Enter'); check(pg.is_visible('#dv .bars'), 'the keyboard opens a panel')
     check(re.search(r'Data \d+ to \d+ days old', pg.inner_text('#view-dash .stats')) and 'not live' in pg.inner_text('.page-head'), 'the age of the data is at the top')
     s = [float(x.strip('%')) for x in pg.locator('.split-l b').all_inner_texts()]; check(s[1] == 5 and sum(s) <= 100.1, f'direct and through funds {s}')
     print('search everything')
@@ -102,6 +112,13 @@ with sync_playwright() as p:
 
     print('phone and reduced motion')
     m = b.new_context(viewport={'width': 390, 'height': 800}, has_touch=True, is_mobile=True, reduced_motion='reduce'); q = watch(m.new_page()); fill(q)
+    st = state(q); check(set(st) == shut and not any(st.values()), 'secondary panels start closed on a phone')
+    e = watch(b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, reduced_motion='reduce').new_page()); e.goto(BASE); e.wait_for_selector('#sample .stats'); e.locator('#view-home [data-example]').first.click(); e.wait_for_timeout(2500); tall = e.evaluate('document.documentElement.scrollHeight')
+    check(e.is_visible('#view-dash .stats') and 3000 < tall < 6000, f'the example dashboard is {tall:,}px tall on a phone'); e.close()
+    q.evaluate("localStorage.setItem('look-through-holdings',JSON.stringify({picked:[],pasted:'VOO, 5000\\nVGSTX, 3000\\nAPPL, 900\\nVXUS, 900'}))"); q.reload(); q.wait_for_timeout(1500)
+    y = lambda s: q.evaluate("s=>{const e=document.querySelector(s);return e&&e.offsetHeight?Math.round(e.getBoundingClientRect().top+scrollY):null}", s); g, u, s1 = y('#view-dash .gap-pill'), y('#view-dash .unk'), y('#view-dash .stats')
+    check(g and u and g < s1 and u < s1 and q.is_visible('.dv-gap') and re.search(r'Gains cover \$[\d,]+ of \$', q.inner_text('#p-new > summary')) and re.search(r'compared for \d of \d funds', q.inner_text('#p-new > summary')) and not q.locator('details.fold[open]').count(), f'with every panel closed the gap notices sit above the numbers ({g}, {u}, then {s1})')
+    q.click('.gap-pill button, button.gap-pill'); q.wait_for_timeout(300); check(q.is_visible('#gaps'), 'and lead to the details'); q.evaluate('scrollTo(0,0)')
     q.tap('#cmd-btn'); q.wait_for_timeout(150); check(q.is_visible('#cmd'), 'the search button works by touch')
     check(q.evaluate("(()=>{const r=document.getElementById('cmd').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})()"), 'the panel fits the screen')
     check(q.evaluate("getComputedStyle(document.getElementById('cmd')).animationName") == 'none', 'no motion when the device asks for none')

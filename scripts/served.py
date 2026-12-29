@@ -19,6 +19,7 @@ import sys
 import threading
 
 from playwright.sync_api import sync_playwright
+from folds import unfold
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = 8077
@@ -242,6 +243,7 @@ def main():
                   'dashboard is the first page')
 
             # a sector opens, after several re-renders of the results
+            unfold(pg)
             btn = pg.locator('#view-dash button.disclose').first
             btn.click()
             check(btn.get_attribute('aria-expanded') == 'true', 'a sector opens on one click')
@@ -412,6 +414,7 @@ def main():
             check(pg.locator('#view-dash .bars .badge svg').count() > 0, 'a listed company shows its logo')
             check(pg.evaluate("!document.querySelector('#view-dash .bars .badge svg image') && [...document.scripts].every(x=>!x.src || x.src.startsWith(location.origin))"), 'logos come from this site only')
             check('share' in ins and 'by weight' in ins and 'Top 10 holdings' in ins, 'insights show overlap and concentration')
+            unfold(pg)
             cell = pg.locator('.treemap .cell').first
             cell.scroll_into_view_if_needed(); pg.wait_for_timeout(300)   # a scroll closes the tooltip
             cell.hover()

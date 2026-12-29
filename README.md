@@ -29,13 +29,13 @@ still works from a file.
    Or press "or paste a list" and enter one per line: `VOO, 14000`
 2. Results update as you type.
 
-514 fund portfolios were covered on December 28, 2026, under 1,998 tickers.
+516 fund portfolios were covered on December 29, 2026, under 2,000 tickers.
 Those two numbers measure different things. One portfolio often sells under
 several tickers, one per share class: VOO and VFIAX hold the same stocks and
-differ in fee. So 514 counts separate sets of holdings, and 1,998 counts what
+differ in fee. So 516 counts separate sets of holdings, and 2,000 counts what
 you are able to type. The live count is under How it works.
 
-Of the 514, 378 hold company stock directly and are split into companies. The
+Of the 516, 378 hold company stock directly and are split into companies. The
 rest are mostly bond, target-date and commodity funds. The page recognizes and
 labels them, with no companies listed. Holdings come from each fund's own SEC
 Form N-PORT filing, and most portfolios need no files at all. For a fund that is not

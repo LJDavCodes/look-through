@@ -5,6 +5,7 @@ import functools, http.server, json, re, sys, threading
 from collections import defaultdict
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from folds import unfold
 
 ROOT = Path(__file__).resolve().parent.parent
 SHOTS = sys.argv[1] if len(sys.argv) > 1 else None
@@ -78,7 +79,7 @@ with sync_playwright() as p:
     pg.hover('.hi-field'); check(pg.is_visible('#tip') and 'From ' in pg.inner_text('#tip'), 'the pointer reads one date'); pg.mouse.move(5, 5)
     if SHOTS: pg.screenshot(path=f'{SHOTS}/h-desk.png', full_page=True)
     check(not re.search(r'\b(buy|sell|bought|sold|should|too much|risky|better|worse)\b', pg.inner_text('#view-his'), re.I), 'no trading language')
-    pg.click('#nav-dash'); check('Since your last visit, Oct 20, 2026' in pg.inner_text('#visit') and 'Since Oct 20' not in pg.inner_text('#ch-mini'), 'the dashboard carries the last move, once')
+    pg.click('#nav-dash'); unfold(pg); check('Since your last visit, Oct 20, 2026' in pg.inner_text('#visit') and 'Since Oct 20' not in pg.inner_text('#ch-mini'), 'the dashboard carries the last move, once')
     if SHOTS: pg.locator('#ch-mini').screenshot(path=f'{SHOTS}/h-mini.png')
     # nothing half read is kept
     before = hist(pg); pg.close(); state['fail'] = 'QQQM'

@@ -177,14 +177,14 @@ two different header layouts.
   trademark or domain check has been done; do both before paying for either. The
   repo and the address follow the name. The storage key `look-through-holdings` keeps the
   old one: changing it would lose every saved list.
-- **Fund coverage is 514 series / ~2,000 tickers**, 269,920 equity rows.
+- **Fund coverage is 516 series / ~2,000 tickers**, 269,920 equity rows.
   Widen it by re-running `make-universe.yml` with a larger count.
   See BRIEF.md "Fund universe".
-- **56 of the 514 funds hold other funds**, and 55 more hold some. Their child
+- **58 of the 516 funds hold other funds**, and 55 more hold some. Their child
   funds are no longer counted as companies, and the weight is reported above
-  the numbers. **The eleven Vanguard Target Retirement funds and the two LifeStrategy funds are unwrapped**,
+  the numbers. **The eleven Vanguard Target Retirement funds and the four LifeStrategy funds are unwrapped**,
   approved by the user on 2026-12-29 for those funds only: `OPENS` in index.html lists their five children by legal ID,
-  `withKids` loads them, and `scripts/target.py` checks all thirteen. STAR and every other
+  `withKids` loads them, and `scripts/target.py` checks all fifteen. STAR and every other
   family stay closed. Measured earlier: Vanguard target-date
   funds *can* be unwrapped, but only by building children by `SERIES_ID`,
   since those children file N-PORT and have no ticker. Fidelity Freedom funds

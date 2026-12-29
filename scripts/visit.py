@@ -2,6 +2,7 @@
 Usage: python3 scripts/visit.py [screenshot folder]"""
 import calendar, datetime, functools, http.server, json, pathlib, re, sys, threading
 from playwright.sync_api import sync_playwright
+from folds import unfold
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = sys.argv[1] if len(sys.argv) > 1 else None
@@ -39,12 +40,12 @@ with sync_playwright() as p:
         pg.goto(BASE + 'compare/style.css')
         if rows: pg.evaluate("t=>localStorage.setItem('look-through-holdings',JSON.stringify({picked:[],pasted:t}))", rows)
         if limits: pg.evaluate("t=>localStorage.setItem('underlay-limits',t)", json.dumps({'': limits}))
-        pg.goto(BASE + '#dashboard'); pg.wait_for_selector('#visit section'); pg.wait_for_timeout(1300); return pg
+        pg.goto(BASE + '#dashboard'); pg.wait_for_selector('#visit section', state='attached'); unfold(pg); pg.wait_for_timeout(1300); return pg
     seen = lambda pg: json.loads(pg.evaluate("localStorage.getItem('truefolio-visit')") or '{}').get('')
     text = lambda pg: pg.inner_text('#visit')
 
     pg = tab('2026-09-10', 'VOO, 10000\nQQQM, 5000\nNVDA, 1000')
-    check('Since your last visit' not in text(pg) and 'since today' in text(pg), 'the first visit claims nothing'); check(seen(pg)['d'] == '2026-09-10' and 'p' not in seen(pg), 'and is recorded'); pg.reload(); pg.wait_for_timeout(1000)
+    check('Since your last visit' not in text(pg) and 'since today' in text(pg), 'the first visit claims nothing'); check(seen(pg)['d'] == '2026-09-10' and 'p' not in seen(pg), 'and is recorded'); pg.reload(); pg.wait_for_timeout(1000); unfold(pg)
     check('Since your last visit' not in text(pg), 'the same day is the same visit'); pg.close()
     pg = tab('2026-10-01'); t = text(pg); check('Since your last visit, Sep 10, 2026' in t and 'Nothing changed' in t, 'a quiet stretch says nothing changed'); pg.close()
     st.update(old=False, fail='QQQM'); pg = tab('2026-12-01'); check(seen(pg)['d'] == '2026-10-01', 'a visit with a filing that failed does not count'); pg.close(); st['fail'] = None
@@ -55,9 +56,9 @@ with sync_playwright() as p:
     check('New prices to' in t and re.search(r'[+-]\$[\d,]+', t), 'new prices: ' + next((x for x in t.split('\n') if 'New prices' in x), 'none'))
     check('Since Sep 10' not in pg.inner_text('#ch-mini'), 'nothing is said twice')
     if SHOTS: pg.locator('#visit').screenshot(path=SHOTS + '/visit.png')
-    pg.reload(); pg.wait_for_timeout(1300); check(text(pg) == t, 'it stays all day')
+    pg.reload(); pg.wait_for_timeout(1300); unfold(pg); check(text(pg) == t, 'it stays all day')
     q = cx.new_page(); q.clock.set_fixed_time('2026-12-05T12:00:00'); q.route('**/data/prices.json', lambda r: r.abort()); q.goto(BASE + '#history'); q.wait_for_selector('#hi-out .panel'); q.wait_for_timeout(1300)
-    q.click('#nav-dash'); check('Since your last visit, Oct 1' in text(q), 'the same when the day starts on another page and prices fail'); q.close()
+    q.click('#nav-dash'); unfold(q); check('Since your last visit, Oct 1' in text(q), 'the same when the day starts on another page and prices fail'); q.close()
     print('calendar'); funds = {'VOO': 'VFIAX', 'QQQM': 'QQQM'}
     want = sorted({due(json.loads((ROOT / f'data/holdings/{x}.json').read_text())['as_of'], '2026-12-05') for x in funds.values()})
     with pg.expect_download() as dl: pg.click('[data-ics]')
@@ -67,7 +68,7 @@ with sync_playwright() as p:
     check(not re.search(r'VOO|QQQM|NVDA|\$|10000', ics), 'no fund and no amount in it'); pg.close()
     got = None; pg = tab('2026-12-05')
     for day in ('2026-12-05', '2027-03-16', '2027-03-17', '2027-11-20'):
-        pg.clock.set_fixed_time(day + 'T12:00:00'); pg.reload(); pg.wait_for_timeout(900)
+        pg.clock.set_fixed_time(day + 'T12:00:00'); pg.reload(); pg.wait_for_timeout(900); unfold(pg)
         with pg.expect_download() as dl: pg.click('[data-ics]')
         d = re.findall(r'DTSTART;VALUE=DATE:(\d+)', pathlib.Path(dl.value.path()).read_text())
         w = sorted({due(json.loads((ROOT / f'data/holdings/{x}.json').read_text())['as_of'], day) for x in funds.values()}); check(d == [x.replace('-', '') for x in w], f'on {day}: {d}')
@@ -80,6 +81,6 @@ with sync_playwright() as p:
     pg.click('.brand'); pg.locator('#view-home [data-example]').first.click(); pg.wait_for_timeout(1200); was = seen(pg); check(not pg.locator('#visit section').count(), 'an example has no visits'); check(was['d'] == '2027-11-25', 'and leaves the record alone'); pg.close()
     ph = b.new_context(viewport={'width': 375, 'height': 800}, is_mobile=True, has_touch=True); q = tab('2026-12-05', 'VTI, 500', c=ph); check(q.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'no sideways scroll on a phone')
     if SHOTS: q.locator('#visit').screenshot(path=SHOTS + '/visit-phone.png')
-    q.evaluate("localStorage.setItem('truefolio-visit','[broken')"); q.reload(); q.wait_for_timeout(1000); check('since today' in q.inner_text('#visit'), 'a damaged record starts over')
+    q.evaluate("localStorage.setItem('truefolio-visit','[broken')"); q.reload(); q.wait_for_timeout(1000); unfold(q); check('since today' in q.inner_text('#visit'), 'a damaged record starts over')
     check(not errs, f'no page errors {errs[:3]}'); b.close()
 print('RESULT:', 'PASS' if not fails else f'FAIL ({fails})'); sys.exit(bool(fails))

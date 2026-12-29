@@ -102,5 +102,20 @@ with sync_playwright() as p:
     pg.goto(URL + '#finder=NVDA'); pg.wait_for_selector('#co-line .flag'); check('did not load' in pg.inner_text('#co-line'), 'a failed download is named')
     pg.goto(URL + '#add=GLD'); pg.wait_for_timeout(800); check('did not load' in pg.inner_text('#fd-out'), 'and on a commodity page')
     pg = page('#finder=TSLA', viewport={'width': 390, 'height': 800}, is_mobile=True, has_touch=True); pg.wait_for_selector('#co-line .pl-now'); check(pg.evaluate('document.documentElement.scrollWidth') <= 390, 'fits a phone')
+    # no two labels touch, on any span or way of showing it
+    LABELS = '''()=>{const o=[], f=document.querySelector('#co-line .pl-plot'); f.querySelectorAll('.pl-mark b,.pl-x span,.pl-y span').forEach(e=>{const r=e.getBoundingClientRect(); if(r.width&&e.textContent.trim()) o.push([e.textContent,r.left,r.top,r.right,r.bottom]);});
+      const hit=[]; o.forEach((a,i)=>o.slice(i+1).forEach(b=>{ if(a[1]<b[3]-.5&&b[1]<a[3]-.5&&a[2]<b[4]-.5&&b[2]<a[4]-.5) hit.push(a[0]+' / '+b[0]); })); o.forEach(a=>{ if(a[1]<0||a[3]>innerWidth) hit.push(a[0]+' off screen'); });
+      const next=document.querySelector('#co-line .pl-plot').nextElementSibling, low=Math.max(...o.map(a=>a[4])); if(next&&next.getBoundingClientRect().height&&next.getBoundingClientRect().top<low-.5) hit.push('label over '+next.className); return [o.length,hit];}'''
+    for w in (360, 390, 1280):
+        q = page('#finder=NVDA', viewport={'width': w, 'height': 800}, is_mobile=w < 500, has_touch=w < 500)
+        for k in ('NVDA', 'TSLA', 'AAPL', 'GE'):
+            q.goto(URL + '#finder=' + k); q.wait_for_selector('#co-line .pl-now'); q.wait_for_timeout(150); bad = []; seen = 0
+            spans = q.evaluate("[...document.querySelectorAll('#co-line [data-span]')].map(x=>x.dataset.span)"); modes = q.evaluate("[...document.querySelectorAll('#co-line [data-mode]')].map(x=>x.dataset.mode)")
+            for m in modes:
+                q.click(f'#co-line [data-mode="{m}"]')
+                for s in spans:
+                    q.click(f'#co-line [data-span="{s}"]'); q.wait_for_timeout(40); n, hit = q.evaluate(LABELS); seen += n; bad += [f'{m} {s}: {h}' for h in hit]
+            check(len(spans) > 2 and modes and seen > 20 and not bad, f'{k} at {w}px: {seen} labels on {len(spans)} spans and {len(modes)} views, none overlap {bad[:4]}')
+        q.context.close()
     check(not errs, f'no page errors {errs[:3]}')
 print('RESULT:', 'FAIL' if fails else 'PASS'); sys.exit(bool(fails))

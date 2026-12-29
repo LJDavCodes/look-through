@@ -19,8 +19,9 @@ def check(ok, why):
 raw = lambda t, d='holdings': json.loads((ROOT / f'data/{d}/{t}.json').read_text())
 norm = lambda s: re.sub(r'[^A-Z0-9]+', ' ', (s or '').upper()).strip()
 funds = [t for t in json.loads((ROOT / 'data/holdings/manifest.json').read_text())['funds'] if norm(raw(t).get('series')).startswith(('VANGUARD TARGET RETIREMENT', 'VANGUARD LIFESTRATEGY'))]
-check(len(funds) >= 12 and {'VASGX', 'VSMGX'} <= set(funds), f'{len(funds)} Target Retirement and LifeStrategy funds in the data')
+check(len(funds) >= 15 and {'VASGX', 'VSMGX', 'VSCGX', 'VASIX'} <= set(funds), f'{len(funds)} Target Retirement and LifeStrategy funds in the data, all four LifeStrategy funds among them')
 OPENS = dict(re.findall(r"'([A-Z0-9]{20})':'(\w+)'", (ROOT / 'index.html').read_text().split('var OPENS={')[1].split('};')[0]))
+check(all(h['lei'] in OPENS for t in funds for h in raw(t)['holdings']), 'every child fund they hold is one we can open')
 series = defaultdict(list)
 for t in json.loads((ROOT / 'data/holdings/manifest.json').read_text())['funds']: series[norm(raw(t).get('series'))].append(t)
 seen = {}

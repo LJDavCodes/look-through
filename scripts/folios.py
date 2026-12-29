@@ -23,13 +23,13 @@ with sync_playwright() as p:
     pg = new(); pg.goto(BASE)
     # a list saved before this feature existed
     pg.evaluate("localStorage.setItem('look-through-holdings', JSON.stringify({picked:[{t:'QQQ',n:'Invesco QQQ',k:'fund',v:'1,000'}],pasted:'VOO, 9000'}))")
-    pg.goto(BASE + '#dashboard'); pg.reload(); pg.wait_for_selector('.treemap .cell')
+    pg.goto(BASE + '#dashboard'); pg.reload(); pg.wait_for_selector('.treemap .cell', state='attached')
     check(names(pg) == ['My portfolio'] and book(pg) is None and total(pg) == '$10,000', 'an old saved list opens as before')
-    pg.click('#fo-new'); pg.fill('#fo-name', 'Roth <b>IRA'); pg.click('#paste-toggle'); pg.fill('#port', 'IWR, 500'); pg.click('#drawer-close'); pg.wait_for_selector('.treemap .cell')
+    pg.click('#fo-new'); pg.fill('#fo-name', 'Roth <b>IRA'); pg.click('#paste-toggle'); pg.fill('#port', 'IWR, 500'); pg.click('#drawer-close'); pg.wait_for_selector('.treemap .cell', state='attached')
     check(names(pg) == ['My portfolio', 'Roth <b>IRA'] and total(pg) == '$500', 'a second portfolio, named')
     pg.select_option('#fo-pick', label='My portfolio'); check(total(pg) == '$10,000', 'switching brings the first back')
     # two tabs: each saves only its own portfolio
-    two = new(); two.goto(BASE + '#dashboard'); two.wait_for_selector('.treemap .cell'); two.select_option('#fo-pick', label='Roth <b>IRA')
+    two = new(); two.goto(BASE + '#dashboard'); two.wait_for_selector('.treemap .cell', state='attached'); two.select_option('#fo-pick', label='Roth <b>IRA')
     pg.click('#add-btn'); pg.fill('#port', 'VOO, 19000'); pg.click('#drawer-close'); pg.wait_for_timeout(400)   # typing saves after a short pause
     d = {e['name']: e['d'] for e in book(pg)['all']}
     check(d['My portfolio']['pasted'] == 'VOO, 19000' and d['Roth <b>IRA']['pasted'] == 'IWR, 500', 'two tabs do not write over each other')
@@ -44,7 +44,7 @@ with sync_playwright() as p:
     pg.set_input_files('#fo-file', {'name': 'x.json', 'mimeType': 'application/json', 'buffer': b'{"a":1}'}); pg.wait_for_selector('#fo-note:has-text("not a Truefolio backup")')
     check(len(names(pg)) == 2, 'another file changes nothing'); pg.click('#drawer-close')
     c2 = b.new_context(); q = new(c2); q.goto(BASE); q.click('#add-btn'); q.set_input_files('#fo-file', f); q.wait_for_selector('#fo-note:has-text("Added 2")'); q.click('#drawer-close')
-    q.wait_for_selector('.treemap .cell'); check(sorted(names(q)) == ['My portfolio', 'Roth <b>IRA'], 'a backup restores in a new browser, with no empty extra')
+    q.wait_for_selector('.treemap .cell', state='attached'); check(sorted(names(q)) == ['My portfolio', 'Roth <b>IRA'], 'a backup restores in a new browser, with no empty extra')
     q.select_option('#fo-pick', label='My portfolio'); check(total(q) == '$20,000', 'with the same amounts')
     # a backup saved while the site was called Underlay
     old = json.loads(f.read_text()); check(old['app'] == 'truefolio' and dl.value.suggested_filename.startswith('truefolio-backup-'), 'a new backup carries the new name')
@@ -62,7 +62,7 @@ with sync_playwright() as p:
     pg.click('[data-share="d"]'); full = pg.input_value('#fo-url')
     real = pg.evaluate("__LT__.result().top5")
     before = q.evaluate("JSON.stringify(localStorage)")
-    q.goto(u); q.wait_for_selector('.treemap .cell')
+    q.goto(u); q.wait_for_selector('.treemap .cell', state='attached')
     check(q.is_visible('#preview') and 'Real amounts were left out' in q.inner_text('#preview') and total(q) == '$10,000', 'a percentage link opens as a preview and says so')
     check(abs(q.evaluate("__LT__.result().top5") - real) < .001 and q.evaluate("JSON.stringify(localStorage)") == before and '#share' not in q.url, 'same weights, nothing saved, address cleaned')
     if SHOTS: q.screenshot(path=SHOTS + '/f-open.png')
@@ -74,8 +74,8 @@ with sync_playwright() as p:
     # delete takes two presses and leaves the rest
     q.goto(BASE + '#dashboard'); q.click('#add-btn'); q.click('#fo-del'); check(len(names(q)) == 3, 'one press deletes nothing'); 
     if SHOTS: q.screenshot(path=SHOTS + '/f-draw.png')
-    q.click('#fo-del'); q.click('#drawer-close'); q.reload(); q.wait_for_selector('.treemap .cell'); check(len(names(q)) == 2 and 'Shared portfolio' not in names(q), 'two presses delete one portfolio')
-    ph = b.new_context(viewport={'width': 375, 'height': 800}); m = new(ph); m.goto(full); m.wait_for_selector('.treemap .cell'); m.click('#preview-keep'); m.click('#fo-share')
+    q.click('#fo-del'); q.click('#drawer-close'); q.reload(); q.wait_for_selector('.treemap .cell', state='attached'); check(len(names(q)) == 2 and 'Shared portfolio' not in names(q), 'two presses delete one portfolio')
+    ph = b.new_context(viewport={'width': 375, 'height': 800}); m = new(ph); m.goto(full); m.wait_for_selector('.treemap .cell', state='attached'); m.click('#preview-keep'); m.click('#fo-share')
     check(m.evaluate("document.documentElement.scrollWidth-innerWidth") <= 0, 'no sideways scroll on a phone')
     if SHOTS: m.screenshot(path=SHOTS + '/f-phone.png')
     f.unlink()

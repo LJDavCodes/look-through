@@ -3,6 +3,7 @@
 Usage: python3 scripts/gains.py [screenshot folder]"""
 import functools, http.server, json, pathlib, re, sys, threading
 from playwright.sync_api import sync_playwright
+from folds import unfold
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'pipeline'))
@@ -102,7 +103,7 @@ with sync_playwright() as p:
     note = pg.inner_text('#gn-mine .note'); check('of $45,000' in note and abs(cash(note) - sum(own[k] for k in g)) <= 2, f'the page says how much it covers: {note[52:88]} (worked out {sum(own[k] for k in g):,.0f})')
     pg.click('[data-set=mine]'); check(pg.locator('#gn-list .mv li').count() == 20, 'your own companies as a list')
     if SHOTS: pg.screenshot(path=SHOTS + '/gains.png', full_page=True)
-    pg.goto(BASE + '#dashboard'); pg.wait_for_selector('#gn-mini section'); q = sum(v - v * price(k, L - 1) / price(k, L) for k, v in own.items() if price(k, L - 1) is not None)
+    pg.goto(BASE + '#dashboard'); unfold(pg); pg.wait_for_selector('#gn-mini section'); q = sum(v - v * price(k, L - 1) / price(k, L) for k, v in own.items() if price(k, L - 1) is not None)
     check(abs(cash(re.search(r'now: (\S+)', pg.inner_text('#gn-mini')).group(1)) - q) <= 2, 'the dashboard shows the newest quarter')
     pg.click('#gn-mini .ghost-link'); pg.wait_for_timeout(300); check(pg.is_visible('#view-gain h1'), 'and leads to the page')
     m = b.new_context(viewport={'width': 390, 'height': 800}, is_mobile=True, has_touch=True).new_page(); m.on('pageerror', lambda e: errs.append(str(e)))

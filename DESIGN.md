@@ -181,6 +181,12 @@ The owner chose a dashboard site over the single-column disclosure page.
   (one company and every source of it), jump buttons, what is new, what you own, concentration and
   limits, funds with fees and income, full detail (map and sector table), then the gaps. Notices for
   gaps and crossed limits stay at the top. On a first visit the visit panel sits below real news.
+- Closed at first, on every screen size: What is new, Direct and through funds, Your limits, Dividends,
+  Full detail. Each is a native `details.fold` from `foldBox`. Closing removes no figure from the page.
+  A data gap inside a closed panel shows in its heading. A link or button that leads into one calls
+  `unfold` first. The example is under 6,000px tall at 390px wide, and `scripts/ui.py` checks this.
+- Price charts keep the Low label and the dates on separate rows, and drop dates that do not fit.
+  Commodity and crypto tickers have one page, `#add=X`. `#finder=X` goes there.
 - Compare: two pickers face to face, then gaps, overlap, a fact table with the difference in the
   middle, mirrored bars, the two held at a split the reader sets, and returns only where both exact
   tickers have them. A sector figure names the share with no sector once that passes a tenth. No

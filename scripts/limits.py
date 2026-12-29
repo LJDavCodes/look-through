@@ -4,6 +4,7 @@ import functools, http.server, json, re, sys, threading
 from collections import defaultdict
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from folds import unfold
 
 ROOT = Path(__file__).resolve().parent.parent
 SHOTS = sys.argv[1] if len(sys.argv) > 1 else None
@@ -33,7 +34,9 @@ with sync_playwright() as p:
             pg.evaluate("""t=>{ var b=JSON.parse(localStorage.getItem('underlay-portfolios')||'null'), d={picked:[],pasted:t};
                 if(b){ b.all.filter(e=>e.id===b.on)[0].d=d; localStorage.setItem('underlay-portfolios', JSON.stringify(b)); }
                 localStorage.setItem('look-through-holdings', JSON.stringify(d)); }""", rows)
-        pg.goto(BASE + page); pg.wait_for_timeout(1700); return pg
+        pg.goto(BASE + page); pg.wait_for_timeout(1700)
+        if page == '#dashboard' and pg.locator('#lim-panel').count(): unfold(pg, '#lim')
+        return pg
     saved = lambda pg: json.loads(pg.evaluate("localStorage.getItem('underlay-limits')") or '{}')
     def put(pg, what, v): pg.select_option('#lim-what', what); pg.fill('#lim-v', v); pg.click('[data-limit]')
     w = lambda h, d=0: (sum(v * HEAD[k] for k, v in h.items()) + d * 100) / (sum(h.values()) + d)
@@ -56,7 +59,8 @@ with sync_playwright() as p:
     check('largest: NVIDIA' in line(pg, 'Any one company') and 'more over' in line(pg, 'Any one company'), 'any one company names the largest and counts the rest')
     check([('over' in x) for x in pg.locator('.lim-list .pill').all_inner_texts()] == [True] * 4 + [False], 'crossed limits come first')
     if SHOTS: pg.locator('#lim-panel').screenshot(path=SHOTS + '/lim.png'); pg.evaluate('scrollTo(0,0)'); pg.wait_for_timeout(200); pg.screenshot(path=SHOTS + '/limtop.png')
-    pg.click('[data-limits]'); pg.wait_for_timeout(700); check(pg.evaluate("document.getElementById('lim-panel').getBoundingClientRect().top<300"), 'View goes to the panel')
+    pg.click('#lim-panel > summary'); check(not pg.is_visible('#lim-what') and re.search(r'5 set, 4 crossed', pg.inner_text('#lim-panel > summary')), 'closed, the panel still counts the crossed limits')
+    pg.click('[data-limits]'); check(pg.is_visible('#lim-what'), 'View opens the closed panel'); pg.wait_for_timeout(700); check(pg.evaluate("document.getElementById('lim-panel').getBoundingClientRect().top<300"), 'View goes to the panel')
     pg.close(); pg = tab(cx, '2026-12-20'); check('First seen Dec 10, 2026' in line(pg, 'NVIDIA'), 'the first day is kept on later visits')
     # Overlap: a changed amount
     pg.goto(BASE + '#overlap'); pg.wait_for_timeout(800); pg.select_option('#ov-t', 'NVDA'); pg.wait_for_timeout(200)
