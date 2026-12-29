@@ -49,7 +49,7 @@ guessed from its name.
 ## What it does not do
 
 It reports what your holdings add up to, using the funds' own published
-figures. Vanguard Target Retirement funds are split through the filings of
+figures. Vanguard Target Retirement and LifeStrategy funds are split through the filings of
 the funds inside them. Any other fund that holds funds is reported as not unwrapped, with their child
 funds named, rather than counted as if the child funds were companies. **It does not recommend buying or selling anything, and it is not
 advice.** Concentration is not the same thing as risk: a concentrated

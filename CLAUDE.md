@@ -182,9 +182,9 @@ two different header layouts.
   See BRIEF.md "Fund universe".
 - **56 of the 514 funds hold other funds**, and 55 more hold some. Their child
   funds are no longer counted as companies, and the weight is reported above
-  the numbers. **The eleven Vanguard Target Retirement funds are unwrapped**, approved by the user on
-  2026-12-29 for those funds only: `OPENS` in index.html lists their five children by legal ID,
-  `withKids` loads them, and `scripts/target.py` checks all eleven. LifeStrategy, STAR and every other
+  the numbers. **The eleven Vanguard Target Retirement funds and the two LifeStrategy funds are unwrapped**,
+  approved by the user on 2026-12-29 for those funds only: `OPENS` in index.html lists their five children by legal ID,
+  `withKids` loads them, and `scripts/target.py` checks all thirteen. STAR and every other
   family stay closed. Measured earlier: Vanguard target-date
   funds *can* be unwrapped, but only by building children by `SERIES_ID`,
   since those children file N-PORT and have no ticker. Fidelity Freedom funds

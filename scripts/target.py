@@ -1,7 +1,7 @@
-"""Vanguard target-date funds, worked out again from the raw filings.
+"""Vanguard target-date and LifeStrategy funds, worked out again from the raw filings.
 
 Company weights are summed by legal ID with separate code, then compared with what the page's own
-script gives, for every Target Retirement fund. Then the page itself is driven with one of them."""
+script gives, for every one of them. Then the page itself is driven with one of them."""
 import json, re, subprocess, threading
 from collections import defaultdict
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -18,8 +18,8 @@ def check(ok, why):
     global fails; fails += not ok; print(f'  {"ok  " if ok else "FAIL"} {why}')
 raw = lambda t, d='holdings': json.loads((ROOT / f'data/{d}/{t}.json').read_text())
 norm = lambda s: re.sub(r'[^A-Z0-9]+', ' ', (s or '').upper()).strip()
-funds = [t for t in json.loads((ROOT / 'data/holdings/manifest.json').read_text())['funds'] if norm(raw(t).get('series')).startswith('VANGUARD TARGET RETIREMENT')]
-check(len(funds) >= 10, f'{len(funds)} Target Retirement funds in the data')
+funds = [t for t in json.loads((ROOT / 'data/holdings/manifest.json').read_text())['funds'] if norm(raw(t).get('series')).startswith(('VANGUARD TARGET RETIREMENT', 'VANGUARD LIFESTRATEGY'))]
+check(len(funds) >= 12 and {'VASGX', 'VSMGX'} <= set(funds), f'{len(funds)} Target Retirement and LifeStrategy funds in the data')
 OPENS = dict(re.findall(r"'([A-Z0-9]{20})':'(\w+)'", (ROOT / 'index.html').read_text().split('var OPENS={')[1].split('};')[0]))
 series = defaultdict(list)
 for t in json.loads((ROOT / 'data/holdings/manifest.json').read_text())['funds']: series[norm(raw(t).get('series'))].append(t)
@@ -39,7 +39,7 @@ for (const t of %s) { const f = LT.fromPipeline(JSON.parse(read('data/holdings/'
   out[t] = {by, eq:o.equityPct, tot:o.totalPct, left:o.childPct, n:r.companies.length, five:r.top5, through:r.throughFunds, sum:r.companies.reduce((a,c)=>a+c.dollars,0)+r.throughFunds+r.nonEquity, half:half.childPct, none:LT.openFund(f, {}).holdsFunds}; }
 const g = LT.growIndex(JSON.parse(read('data/reverse-index.json'))); out.ix = {};
 for (const t of %s) { const w = (g.funds[t]||{w:[]}).w; let s = 0; for (let i = 1; i < w.length; i += 2) s += w[i]; out.ix[t] = [w.length/2, s]; }
-const c = LT.fromPipeline(JSON.parse(read('data/holdings/VASGX.json')), 'VASGX'); out.closed = LT.kidsOf(c).length;
+const c = LT.fromPipeline(JSON.parse(read('data/holdings/VGSTX.json')), 'VGSTX'); out.closed = LT.kidsOf(c).length;
 console.log(JSON.stringify(out));""" % (json.dumps(funds), json.dumps(funds))
 got = json.loads(subprocess.run(['node', '-e', JS], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 kid = {t: raw(t) for t in {v for v in OPENS.values() if v != 'bonds'}}
@@ -57,7 +57,7 @@ for t in funds:
     check(97 < g['tot'] < 103 and g['left'] < 0.2 and abs(g['sum'] - 1e6) < 1.1e4, f"{t}: adds up to {g['tot']:.2f}%, {g['left']:.3f}% still in other funds")
     check(g['half'] > 5 and g['none'], f'{t}: a child that did not load stays a gap')
     check(abs(got['ix'][t][1] - g['eq']) < 1.5 and got['ix'][t][0] > 3000, f"{t}: the fund index carries {got['ix'][t][0]:,.0f} companies, {got['ix'][t][1]:.2f}%")
-check(got['closed'] == 0, 'LifeStrategy stays closed')
+check(got['closed'] == 0, 'STAR stays closed')
 with sync_playwright() as p:
     b = p.chromium.launch(); errs = []
     def new(rows, tab, block=None):
@@ -69,6 +69,8 @@ with sync_playwright() as p:
     check('from its own filing of' in full and 'counted as bonds' in full, 'and says which filings the companies came from'); q.context.close()
     q = new({'VTTSX': 10000}, '#dashboard', '**/data/holdings/VTIAX.json'); s = q.inner_text('body')
     check('Vanguard Total International Stock Index Fund' in s and 'not unwrapped' in s, 'a child filing that fails to load is named above the numbers'); q.context.close()
+    q = new({'VSMGX': 10000}, '#dashboard'); s = q.inner_text('#view-dash')
+    check('not unwrapped' not in s and f"{got['VSMGX']['n']:,}" in s and f"{got['VSMGX']['five']:.1f}%" in s, f"LifeStrategy opens too: {got['VSMGX']['n']:,} companies, {got['VSMGX']['five']:.1f}% in the top five"); q.context.close()
     q = new({'VTTSX': 10000, 'VOO': 5000}, '#compare=VOO,VTTSX'); s = q.inner_text('#view-cmp')
     check('holds other funds' in s and 'which are not opened' not in s, 'Compare funds opens one'); q.context.close()
     q = new({'VTTSX': 10000}, '#changed'); s = q.inner_text('#view-chg'); check('did not all load' not in s and '%' in s and 'NaN' not in s, 'What changed reads both dates'); q.context.close()

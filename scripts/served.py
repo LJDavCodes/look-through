@@ -120,35 +120,35 @@ def main():
                     failures.append(f'dashboard never says "{must}"')
 
             # A fund that holds other funds must not turn them into companies.
-            # VASGX and VTTSX each hold four funds. VTTSX is opened now (scripts/target.py). It held four child funds and the page called them four
+            # VGSTX holds nine funds. VTTSX, opened since (scripts/target.py), held four and the page called them four
             # companies with a 54.6% largest position and a concentration
             # index of 4,350, one of them a bond fund. It holds thousands of
             # companies in reality, so that was close to the opposite of true.
             print('\n--- a fund of funds is not a set of companies ---')
-            pg.fill('#port', 'VASGX, 100000')
+            pg.fill('#port', 'VGSTX, 100000')
             pg.wait_for_timeout(5000)
             body = pg.inner_text('body')
 
             for bad, why in [
-                ('4 companies', 'does not report the child funds as companies'),
-                ('Concentration index 4,350',
+                ('9 companies', 'does not report the child funds as companies'),
+                ('Concentration index 1,9',
                  'does not compute concentration over child funds'),
             ]:
                 if bad in body:
-                    failures.append(f'VASGX page still shows "{bad}"')
+                    failures.append(f'VGSTX page still shows "{bad}"')
                     print(f'  FAIL {why}')
                 else:
                     print(f'  ok   {why}')
 
             for must, why in [
                 ('held in funds that your funds own', 'reports the weight as a gap'),
-                ('Vanguard Total International Stock Index Fund',
+                ('Vanguard Windsor II Fund',
                  'names the child funds it could not see through'),
             ]:
                 if must in body:
                     print(f'  ok   {why}')
                 else:
-                    failures.append(f'VASGX page never says "{must}"')
+                    failures.append(f'VGSTX page never says "{must}"')
                     print(f'  FAIL {why}')
 
             def check(ok, why):
@@ -225,7 +225,7 @@ def main():
             # never sit inside one. A gap behind a tab nobody opens is the
             # same as no gap at all.
             print('\n--- pages ---')
-            # VASGX is held, so this portfolio always has a real gap: it is a
+            # VGSTX is held, so this portfolio always has a real gap: it is a
             # fund of funds and cannot be unwrapped. The earlier VOO + QQQM
             # portfolio only ever produced a gap because non-equity was being
             # overstated: the page reported $639 of non-equity on $100,000
@@ -233,7 +233,7 @@ def main():
             # pushed it over the 0.5% threshold. Once that was fixed the
             # portfolio had no gap and this check lost what it was looking
             # for. A gap check needs a portfolio with a gap that is real.
-            pg.fill('#port', 'VOO, 60000\nQQQM, 40000\nVASGX, 20000')
+            pg.fill('#port', 'VOO, 60000\nQQQM, 40000\nVGSTX, 20000')
             pg.wait_for_timeout(6000)
 
             pg.click('#drawer-close')

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Truefolio: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yD1QDRMZt64HtnwCidCiF2eGKCwcm5X8I3+UA8tg2Ug='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-DHkfa04nhxOFqNeZM4+rL9lEJGE4wlFyusmrJBEKZ64='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
 <meta property="og:title" content="Truefolio: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
@@ -1179,7 +1179,7 @@ AAPL, 2200"></textarea>
     <section class="panel faq">
       <h2>Questions</h2>
       <details><summary>How many funds are covered?</summary><p id="cov-how">About 500 separate fund portfolios, under about 2,000 tickers. One portfolio often sells under several tickers: VOO and VFIAX hold the same stocks and differ in fee. Stock funds are split into companies. Bond and commodity funds are recognized and labeled, with no companies listed.</p></details>
-      <details><summary>Target-date funds?</summary><p>Vanguard Target Retirement funds are split. They hold two stock funds and up to three bond funds, and each stock fund has its own filing here. Other target-date funds are named as not read: Fidelity filings, for one, do not say which exact fund sits inside.</p></details>
+      <details><summary>Target-date and LifeStrategy funds?</summary><p>Vanguard Target Retirement and LifeStrategy funds are split. They hold two stock funds and up to three bond funds, and each stock fund has its own filing here. Other target-date funds are named as not read: Fidelity filings, for one, do not say which exact fund sits inside.</p></details>
       <details><summary>Why is my fund missing?</summary><p>It has no filing in the data. Add the issuer's holdings file.</p></details>
       <details><summary>Gold, commodities and crypto?</summary><p>No company stock. They count as non-equity, from a hand-kept list.</p></details>
       <details><summary>How are companies matched?</summary><p>By the legal ID (LEI) in each SEC filing. Rows without one use the ticker, then the full legal name. Uploaded files use the ticker.</p></details>
@@ -2480,7 +2480,7 @@ AAPL, 2200"></textarea>
           return esc(x.ticker)+' holds '+pct(x.pct,1)+' in '+x.childCount+' other fund'+
                  (x.childCount===1?'':'s')+(x.whole?', and nothing else':'')+
                  (x.children.length ? ' (' + x.children.map(function(c){
-                     return esc(c.name)+' '+pct(c.pct,1);}).join(', ') + ')' : '');
+                     return esc(c.name)+' '+pct(c.pct,1);}).join(', ') + (x.childCount>x.children.length ? ', and '+(x.childCount-x.children.length)+' more' : '') + ')' : '');
         }).join('; ') +
         '. The companies inside those funds are real and you do own them; this tool cannot see through them yet, '+
         'so your company count and every weight on this page are lower than the truth. ' +
@@ -3285,12 +3285,12 @@ AAPL, 2200"></textarea>
   }
 
   /* ---------- target-date funds ----------
-     A Vanguard target-date fund holds five Vanguard funds and nothing else, named by legal ID.
+     A Vanguard target-date or LifeStrategy fund holds up to five Vanguard funds and nothing else, named by legal ID.
      Two hold stock, and their own filings are here, so their companies are counted at the share
      this fund holds of them. Three hold bonds. The list is by legal ID, never by name, and
      scripts/target.py checks every entry against the filings. Any other child, or one whose
      filing did not load, stays a gap above the numbers. */
-  var OPEN_OF=/^VANGUARD TARGET RETIREMENT\b/i;
+  var OPEN_OF=/^VANGUARD (TARGET RETIREMENT|LIFESTRATEGY)\b/i;
   var OPENS={'HJ2RZRUQEVF2A5SPRB21':'VTSAX', 'BF5U5YXM0ZHVXS3F8G71':'VTIAX',
              'E3F24BZCDA1UXGFMYX67':'bonds', '549300ROYBGCYUJI4283':'bonds', 'TX6CG4TTV0FTLWSYWI43':'bonds'};
   function kidOf(c){ var k=OPENS[c.lei]; return k && k!=='bonds' ? k : ''; }
