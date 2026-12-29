@@ -50,6 +50,16 @@ agent together with CLAUDE.md.
 - Risk on a company page shows the loss now and after adding an amount. New money grows the total too.
 - "Held by the same funds" counts funds holding both stocks out of funds holding either.
 
+### Gains and losses, added 2026-12-29
+
+- `#gains`, under Tools, and one panel on the Dashboard. Prices are quarter ends from `data/prices.json`.
+  The page always says they are not live. The reader picks the dates.
+- Order: the reader's own change in dollars, size and style, sectors, sector by size, what made and lost
+  the reader money, then the biggest movers.
+- Blue is up and grey is down, always with a sign. No red. A list of gainers is never a list of ideas.
+- Dollars use the shares held now. The page says how much of the portfolio the prices cover.
+- A group under 80% covered shows nothing. An unclear split gives no figure, never a guess.
+
 ### Overlap, rebuilt 2026-12-28
 
 - Order: figures, every source of one company, the ranking, what each holding adds, held more

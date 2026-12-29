@@ -63,6 +63,8 @@ This file is the short version plus the rules.
   and the live coverage count against the raw files.
 - `scripts/ui.py` checks search, dropdowns and loading screens. `scripts/mixes.py` works out every Mixes
   figure again from returns.json. Both take a folder for screenshots. Keys: `truefolio-recent`, `truefolio-mix`.
+- `scripts/gains.py` works out every figure on Gains and losses again. `scripts/names.py` checks that no
+  company carries another one's name or holders.
 - `scripts/dividends.py` works out every dividend figure again. `scripts/landing.py` presses each landing
   page link and checks the search examples.
 - `scripts/compare.py` works out Compare funds again from the raw filings, fees and returns.
@@ -107,6 +109,9 @@ missing year, or whose years do not compound to its printed average, is left out
 The same run writes `data/past.json`, `ticker -> [last year, returns]`, for Compare and the fund pages:
 every share class whose own prospectus chart agrees with an average printed beside it. A class with no
 chart stays out. Never copy another class's returns.
+
+`pipeline/build_prices.py` writes `data/prices.json`: quarter-end share prices, value over shares, from
+three index funds that file for the same dates. A split counts only when the price moved to match it.
 
 `pipeline/build_dividends.py` writes `data/dividends.json`: dividends per share from 10-Ks, and a yield
 over the price in one Vanguard fund's filing. Its docstring lists the checks. Visa tags one quarter as the

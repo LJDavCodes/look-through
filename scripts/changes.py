@@ -61,8 +61,8 @@ with sync_playwright() as p:
     pg.goto(BASE + '#changed=BND'); pg.wait_for_selector('#ch-out .flag'); check('no company stock' in pg.inner_text('#ch-out'), 'a bond fund says why there is nothing')
     # a portfolio, with a fund that has nothing to compare and a stock held directly
     pg.evaluate("localStorage.setItem('look-through-holdings', JSON.stringify({picked:[],pasted:'VOO, 14000\\nQQQ, 6000\\nBND, 2000\\nAAPL, 3000'}))")
-    pg.goto(BASE + '#dashboard'); pg.reload(); pg.wait_for_selector('.ch-mini'); check('joined' in pg.inner_text('.ch-mini') and '2 of 3 funds' in pg.inner_text('.ch-mini'), 'the dashboard shows the short version and counts what it left out')
-    if SHOTS: pg.locator('.ch-mini').screenshot(path=SHOTS + '/g-mini.png')
+    pg.goto(BASE + '#dashboard'); pg.reload(); pg.wait_for_selector('#ch-mini .ch-mini'); check('joined' in pg.inner_text('#ch-mini .ch-mini') and '2 of 3 funds' in pg.inner_text('#ch-mini .ch-mini'), 'the dashboard shows the short version and counts what it left out')
+    if SHOTS: pg.locator('#ch-mini .ch-mini').screenshot(path=SHOTS + '/g-mini.png')
     pg.click('#ch-mini .ghost-link'); pg.wait_for_selector('.ch-stats'); txt = pg.inner_text('#ch-out')
     check('1 fund is not compared' in txt and 'BND' in txt and 'Fund by fund' in txt, 'the portfolio page names the fund left out')
     # by hand: Nvidia across both funds, over the whole portfolio, dollars held still
