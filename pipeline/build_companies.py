@@ -41,13 +41,17 @@ OUT = ROOT / "data" / "companies.js"
 DIFFERENT = {("PRU", "PRUDENTIALPLC"), ("MRK", "MERCKKGAA"), ("MCY", "MERCURYNZ"),
              ("EDV", "ENDEAVOURGROUP"), ("FR", "FIRSTRESOURCES"), ("TRST", "TRUSTPILOT"),
              ("EMAAR", "EMAARECONOMIC"), ("EMAAR", "EMAARTHEECONOMIC"),
-             ("ENRG", "ENERGIMEGA")}
+             ("ENRG", "ENERGIMEGA"), ("APA", "APAGROUP"),
+             ("ASTRA", "ASTRAINDUSTRIAL")}
 
 # Never joined, although one LEI and similar names appear on both.
 APART = {("LAR", "LAC")}
 
 # Old names and placeholders: the same company as the ticker's owner, under a
-# name that does not agree. 
+# name that does not agree.
+# (ticker, start of name key): the ticker owner's old name. Some funds still file it,
+# with no legal ID to tie the two. Checked by hand.
+FORMER = {("BEPC", "BRHC")}
 PLACEHOLDER = re.compile(r"NEW ISSUER|NEWCO|COMBINECO|BB COMPANY ID", re.I)
 
 FUND = re.compile(r"\b(fund|etf|portfolio|ishares|vanguard|spdr|proshares|direxion)s?\b", re.I)
@@ -155,11 +159,27 @@ def different(ticker: str, name: str) -> bool:
     return any(t == ticker and flat.startswith(p) for t, p in DIFFERENT)
 
 
+def stranger(ticker, c, owner, home) -> bool:
+    """Rows with no legal ID under someone else's ticker: Orica beside Old Republic, on ORI.
+
+    The name alone does not tell this from a rename (MultiPlan became Claritev and some funds
+    still file the old name). The funds do: a US stock fund that files another name under a US
+    ticker holds the renamed company, and an international fund holds a foreign one."""
+    if any(PLACEHOLDER.search(n) for n in c["names"]) or all(PLACEHOLDER.search(n) for n in owner["names"]):
+        return False
+    if any(k.startswith(old) for t, old in FORMER if t == ticker for k in c["keys"]):
+        return False
+    flat = [[full_name(n) for n in x["names"]] for x in (c, owner)]
+    if any(a.startswith(b) or b.startswith(a) for a in flat[0] for b in flat[1]):
+        return False                             # "XP Inc - Class A" is XP Inc
+    return not (home(c) > 0.5 and home(owner) > 0.3)
+
+
 def read():
     funds = json.loads((HOLDINGS / "manifest.json").read_text())["funds"]
     for t in funds:
         for h in json.loads((HOLDINGS / f"{t}.json").read_text())["holdings"]:
-            yield clean(h.get("ticker")), h.get("lei") or "", h.get("name") or ""
+            yield t, (clean(h.get("ticker")), h.get("lei") or "", h.get("name") or "")
 
 
 def read_previous():
@@ -183,13 +203,19 @@ def registrants():
 
 
 def build(verbose=False):
-    rows = Counter(read())
+    filed = list(read())
+    rows = Counter(row for _, row in filed)
     fundish = Counter()
     for (t, lei, name), n in rows.items():
         if lei and t and FUND.search(name):
             fundish[lei] += 1
     family = {l for l, n in fundish.items() if n >= 3}
     guard, listed = registrants()
+    size, us, holders = Counter(), Counter(), defaultdict(set)
+    for fund, row in filed:                      # how much of each fund is US stocks
+        size[fund] += 1
+        us[fund] += re.sub(r"[^A-Z0-9]", "", row[0]) in listed
+        holders[row[0], row[2]].add(fund)
 
     # 1. companies under each ticker: clusters of (LEIs, names)
     clusters = defaultdict(list)
@@ -200,7 +226,7 @@ def build(verbose=False):
         hit = next((c for c in clusters[t] if (lei and lei in c["leis"]) or
                     (c["odd"] == odd and any(agree(key, k) for k in c["keys"]))), None)
         if hit is None:
-            hit = {"leis": set(), "keys": Counter(), "names": Counter(), "n": 0, "odd": odd}
+            hit = {"leis": set(), "keys": Counter(), "names": Counter(), "n": 0, "odd": odd, "t": t}
             clusters[t].append(hit)
         if lei:
             hit["leis"].add(lei)
@@ -220,7 +246,10 @@ def build(verbose=False):
         clusters[t] = out
 
     # 2. who keeps a contested ticker: the SEC registrant, else the most rows
-    lost = []
+    lost, lone = [], []
+    def home(c):                                 # the average over the funds that file these names
+        funds = [f for n in c["names"] for f in holders[c["t"], n]]
+        return sum(us[f] / size[f] for f in funds) / len(funds)
     per = Counter()                              # (ticker, LEI) -> rows
     for (t, lei, name), n in rows.items():
         if t and lei:
@@ -235,6 +264,7 @@ def build(verbose=False):
                                -c["n"], str(c["names"].most_common(1))))
         lost += [(t, c) for c in cs[1:] if c["leis"] - family and
                  not all(PLACEHOLDER.search(n) for n in c["names"])]
+        lone += [(t, c) for c in cs[1:] if not c["leis"] and stranger(t, c, cs[0], home)]
         # an LEI belongs to a ticker only when a good part of its rows say so:
         # one filer typing a sister company's LEI must not join the two
         with_lei = sum(per[t, l] for l in cs[0]["leis"]) or 1
@@ -288,6 +318,21 @@ def build(verbose=False):
             split[t].append([name, k, 1] if close else [name[:12], k])
         for l in clusters[t][0]["leis"] - family:   # and the owner's own rows
             need[l] = final(key[l])
+    # A stranger with no legal ID: the company its full name belongs to in other filings,
+    # where that is one company, else its own name.
+    known = defaultdict(set)
+    for lei, names in label.items():
+        if lei in key:
+            for name in names:
+                known[full_name(name)].add(final(key[lei]))
+    for t, c in lone:
+        top = c["names"].most_common(1)[0][0]
+        homes = set().union(*(known.get(full_name(n), set()) for n in c["names"])) - {t, final(t)}
+        k = next(iter(homes)) if len(homes) == 1 else top.upper()
+        for name in sorted(x for x in c["keys"] if x):
+            split[t].append([name[:12], k])
+        for l in clusters[t][0]["leis"] - family:
+            need.setdefault(l, final(key[l]) if held[l] else final(t))
     split = {t: [list(x) for x in sorted({tuple(p) for p in v})] for t, v in split.items()}
     if verbose:
         return rows, clusters, split, lost, key, alias, need, family
