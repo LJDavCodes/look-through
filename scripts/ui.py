@@ -40,7 +40,7 @@ with sync_playwright() as p:
     pg.keyboard.press('/'); check(pg.is_visible('#cmd') and pg.evaluate("document.activeElement.id") == 'cmd-q', 'slash opens it with the cursor in the box')
     pg.keyboard.press('Escape'); check(not pg.is_visible('#cmd'), 'Escape closes it')
     pg.keyboard.press('Control+k'); check(pg.is_visible('#cmd'), 'Ctrl K opens it')
-    t = pg.inner_text('#cmd-list'); check('Your funds' in t and 'Your largest companies' in t and 'Stress test' in t, 'before typing it lists your funds, companies and the pages')
+    t = pg.inner_text('#cmd-list'); check('Your funds' in t and 'Your largest companies' in t and 'SPDR Gold Trust' in t and 'Bitcoin' in t, 'before typing it lists your funds, companies and examples of each kind')
     check(tags('nvda')[0] == 'NVDA' and 'You own' in pg.locator(ROWS).first.inner_text(), 'a ticker comes first, with your share')
     check(tags('VTSAX')[0] == 'VTSAX', 'a share class is found by its own ticker')
     check(set(tags('google')) >= {'GOOGL', 'GOOG'}, 'Google finds Alphabet')

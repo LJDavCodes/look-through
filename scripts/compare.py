@@ -51,7 +51,7 @@ with sync_playwright() as p:
     L = lambda k: pg.locator('.cm-facts tr', has=pg.locator(f'th:text("{k}")')).locator('td').all_inner_texts()
     f = L('Yearly fee'); check(f[0].startswith(f"{FEES['VOO'][0]:.2f}%") and f[1].startswith(f"{FEES['QQQ'][0]:.2f}%"), f'fees {f}')
     f = L('Companies that'); check([int(x) for x in f] == [half(V), half(Q)], f'companies that make up half: {f}')
-    f = pg.locator('.cm-facts tr').nth(2).locator('td').all_inner_texts(); check([int(x.replace(',', '')) for x in f] == [len(V), len(Q)], f'companies {f}')
+    f = pg.locator('.cm-facts tr:has(th:text-matches("^Companies$|^CompaniesQ|^Companies[A-Z]{3} "))').first.locator('td').all_inner_texts(); check([int(x.replace(',', '')) for x in f] == [len(V), len(Q)], f'companies {f}')
     f = L('Largest company'); check(near(f[0], top(V, 1), .006) and near(f[1], top(Q, 1), .006), f'largest company {f}')
     f = L('Ten largest'); check(near(f[0], top(V, 10)) and near(f[1], top(Q, 10)), f'ten largest {f}')
     f = L('In company stock'); check(near(f[0], sum(V.values())) and near(f[1], sum(Q.values())), f'company stock {f}')

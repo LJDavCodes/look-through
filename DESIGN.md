@@ -146,6 +146,12 @@ The owner chose a dashboard site over the single-column disclosure page.
   middle, mirrored bars, the two held at a split the reader sets, and returns only where both exact
   tickers have them. A sector figure names the share with no sector once that passes a tenth. No
   winner, no color for lower or higher.
+- Dividends: a dashboard panel, company pages, a filter and a sort in Explore, fund pages, Compare, the
+  monthly report. Each says how much of the stock has data. Under 60% there is no yield. "At least" when
+  money is left out. No forecast, no "income goal", and a high yield is never praised.
+- Landing page: every tile, picture and name opens the exact thing it shows, scrolled into view and outlined.
+- Search: Funds, Companies, Commodities, Crypto, Yours. An empty box shows examples of each. Pages still
+  match when typed.
 - Stress test, before a portfolio: the landing page's example, worked out live and named as one.
 - "Different from your portfolio" is a filter the reader controls. Every rule it
   uses is a visible button or menu, and the note says it is not advice. Never

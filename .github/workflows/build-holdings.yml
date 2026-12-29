@@ -163,6 +163,14 @@ jobs:
           SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
         run: python3 pipeline/build_fundamentals.py
 
+      - name: Rebuild the dividends from 10-Ks and one fund filing
+        id: dividends
+        # A failure keeps the committed file and does not block the holdings.
+        continue-on-error: true
+        env:
+          SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
+        run: python3 pipeline/build_dividends.py
+
       - name: Rebuild the fund fees from prospectuses
         id: fees
         # A failure keeps the committed file and does not block the holdings.
@@ -186,7 +194,7 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A data/previous
-          git add data/holdings data/search-index.json data/sectors.js data/companies.js data/reverse-index.json data/fundamentals.json data/fees.json data/returns.json data/past.json
+          git add data/holdings data/search-index.json data/sectors.js data/companies.js data/reverse-index.json data/fundamentals.json data/fees.json data/returns.json data/past.json data/dividends.json
           # Pages that failed their check are not published; the committed ones stay.
           if [ "${{ steps.pages.outcome }}" = "success" ]; then git add -A compare sitemap.xml; else git checkout -- compare sitemap.xml; git clean -fdq compare; fi
           if git diff --staged --quiet; then
@@ -219,7 +227,7 @@ jobs:
           fi
 
       - name: Warn when a step failed and the site kept old data
-        # The seven steps above continue on error so the holdings still publish.
+        # The eight steps above continue on error so the holdings still publish.
         # Without this the run would look green. It comes after the commit, so it
         # blocks nothing: it turns the run red, and GitHub emails about a red run.
         if: ${{ !cancelled() }}
@@ -229,6 +237,7 @@ jobs:
           FUND_INDEX: ${{ steps.fundindex.outcome }}
           PAGES: ${{ steps.pages.outcome }}
           FUNDAMENTALS: ${{ steps.fundamentals.outcome }}
+          DIVIDENDS: ${{ steps.dividends.outcome }}
           FEES: ${{ steps.fees.outcome }}
           PREVIOUS: ${{ steps.previous.outcome }}
         run: |
@@ -245,6 +254,7 @@ jobs:
           check "$FUND_INDEX" "Fund index rebuild" data/reverse-index.json
           check "$PAGES" "Comparison pages rebuild" compare/
           check "$FUNDAMENTALS" "10-K figures rebuild" data/fundamentals.json
+          check "$DIVIDENDS" "Dividends rebuild" data/dividends.json
           check "$FEES" "Fund fees and returns rebuild" "data/fees.json, data/returns.json or data/past.json"
           check "$PREVIOUS" "Previous filings" data/previous
           if [ "$bad" = 0 ]; then echo "every rebuild step worked"; fi

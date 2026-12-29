@@ -63,6 +63,8 @@ This file is the short version plus the rules.
   and the live coverage count against the raw files.
 - `scripts/ui.py` checks search, dropdowns and loading screens. `scripts/mixes.py` works out every Mixes
   figure again from returns.json. Both take a folder for screenshots. Keys: `truefolio-recent`, `truefolio-mix`.
+- `scripts/dividends.py` works out every dividend figure again. `scripts/landing.py` presses each landing
+  page link and checks the search examples.
 - `scripts/compare.py` works out Compare funds again from the raw filings, fees and returns.
 - `scripts/limits.py` checks limits the reader sets (`underlay-limits`, this browser only). The site never
   suggests a number. Unread money makes a figure a floor, so "under" shows only when it holds with that money added.
@@ -105,6 +107,14 @@ missing year, or whose years do not compound to its printed average, is left out
 The same run writes `data/past.json`, `ticker -> [last year, returns]`, for Compare and the fund pages:
 every share class whose own prospectus chart agrees with an average printed beside it. A class with no
 chart stays out. Never copy another class's returns.
+
+`pipeline/build_dividends.py` writes `data/dividends.json`: dividends per share from 10-Ks, and a yield
+over the price in one Vanguard fund's filing. Its docstring lists the checks. Visa tags one quarter as the
+year and spin-offs report money sent to a parent, so never loosen a check to gain coverage. On the page,
+absent means unknown and 0 means none paid. Never count unknown as zero.
+
+`data/commodity-funds.js` also lists crypto trusts and coins. Names come from the SEC ticker list. Before
+adding a ticker, check `data/search-index.json`: one that is also a company there stays out.
 
 `pipeline/build_fees.py` writes `data/fees.json`, one expense ratio per share class
 from SEC prospectus data. It drops a fee that disagrees with the filing's own

@@ -325,7 +325,7 @@ def main():
             want = {'over': '#overlap', 'find': '#finder', 'dash': '#dashboard', 'add': '#add', 'pick': '#stocks', 'mix': '#mixes'}
             got = {}
             for k in want:
-                pg.click('#home-link'); pg.click(f'[data-try="{k}"]'); pg.wait_for_timeout(150); got[k] = '#' + pg.url.split('#')[-1]
+                pg.click('#home-link'); pg.click(f'[data-try="{k}"]'); pg.wait_for_timeout(150); got[k] = '#' + pg.url.split('#')[-1].split('=')[0]
             check(got == want and not pg.is_visible('#preview'), 'each feature tile opens its tool on your own list')
             pg.click('#home-link'); pg.click('#home-main'); pg.wait_for_timeout(400)
             check(pg.is_visible('#view-dash') and 'Portfolio value' in pg.inner_text('#view-dash'), 'and leads back to the dashboard')
