@@ -31,7 +31,8 @@ with sync_playwright() as p:
 
     print('dashboard top')
     import re
-    f = pg.inner_text('.finding'); n = [float(x) for x in re.findall(r'(\d+\.\d+)%', f)]; w = json.loads((ROOT / 'data/holdings/VFIAX.json').read_text())['holdings']; q = json.loads((ROOT / 'data/holdings/QQQ.json').read_text())['holdings']
+    pg.wait_for_timeout(700)   # the figure counts up for half a second
+    f = pg.inner_text('#view-dash .finding'); n = [float(x) for x in re.findall(r'(\d+\.\d+)%', f)]; w = json.loads((ROOT / 'data/holdings/VFIAX.json').read_text())['holdings']; q = json.loads((ROOT / 'data/holdings/QQQ.json').read_text())['holdings']
     nv = lambda l: sum(h['pct_value'] for h in l if h['ticker'] == 'NVDA'); want = 5 + nv(w) * .4 + nv(q) * .2
     check('NVIDIA' in f and abs(n[0] - want) < .006 and n[1] == 5 and abs(n[1] + n[2] - n[0]) < 1e-9, f'the finding adds up: {n[1]} direct and {n[2]} through funds make {n[0]}')
     order = pg.evaluate("[...document.querySelectorAll('#view-dash .stats.lead, #view-dash .finding, #view-dash .jump, #view-dash .part, #view-dash #gaps')].filter(x=>x.offsetHeight).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top).map(x=>x.id||x.classList[x.classList.length>1&&x.classList[0]==='panel'?1:0])")

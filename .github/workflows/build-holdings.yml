@@ -179,6 +179,22 @@ jobs:
           SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
         run: python3 pipeline/build_prices.py
 
+      - name: Rebuild the month-end price charts from fund filings
+        id: charts
+        # A failure keeps the committed files and does not block the holdings.
+        continue-on-error: true
+        env:
+          SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
+        run: python3 pipeline/build_charts.py
+
+      - name: Rebuild the commodity and crypto trusts from their 10-Ks and 10-Qs
+        id: commodities
+        # A failure keeps the committed file and does not block the holdings.
+        continue-on-error: true
+        env:
+          SEC_IDENTITY: ${{ secrets.SEC_IDENTITY }}
+        run: python3 pipeline/build_commodities.py
+
       - name: Rebuild the fund fees from prospectuses
         id: fees
         # A failure keeps the committed file and does not block the holdings.
@@ -202,7 +218,7 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A data/previous
-          git add data/holdings data/search-index.json data/sectors.js data/companies.js data/reverse-index.json data/fundamentals.json data/fees.json data/returns.json data/past.json data/dividends.json data/prices.json
+          git add data/holdings data/search-index.json data/sectors.js data/companies.js data/reverse-index.json data/fundamentals.json data/fees.json data/returns.json data/past.json data/dividends.json data/prices.json data/commodities.json data/charts
           # Pages that failed their check are not published; the committed ones stay.
           if [ "${{ steps.pages.outcome }}" = "success" ]; then git add -A compare sitemap.xml; else git checkout -- compare sitemap.xml; git clean -fdq compare; fi
           if git diff --staged --quiet; then
@@ -235,7 +251,7 @@ jobs:
           fi
 
       - name: Warn when a step failed and the site kept old data
-        # The nine steps above continue on error so the holdings still publish.
+        # The eleven steps above continue on error so the holdings still publish.
         # Without this the run would look green. It comes after the commit, so it
         # blocks nothing: it turns the run red, and GitHub emails about a red run.
         if: ${{ !cancelled() }}
@@ -247,6 +263,8 @@ jobs:
           FUNDAMENTALS: ${{ steps.fundamentals.outcome }}
           DIVIDENDS: ${{ steps.dividends.outcome }}
           PRICES: ${{ steps.prices.outcome }}
+          CHARTS: ${{ steps.charts.outcome }}
+          COMMODITIES: ${{ steps.commodities.outcome }}
           FEES: ${{ steps.fees.outcome }}
           PREVIOUS: ${{ steps.previous.outcome }}
         run: |
@@ -258,6 +276,8 @@ jobs:
               echo "- **$2** failed. The site keeps the previous \`$3\`." >> "$GITHUB_STEP_SUMMARY"
             fi
           }
+          check "$CHARTS" "Price chart rebuild" data/charts
+          check "$COMMODITIES" "Commodity rebuild" data/commodities.json
           check "$SECTORS" "Sector rebuild" data/sectors.js
           check "$COMPANIES" "Company list rebuild" data/companies.js
           check "$FUND_INDEX" "Fund index rebuild" data/reverse-index.json

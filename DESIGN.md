@@ -50,6 +50,13 @@ agent together with CLAUDE.md.
 - Risk on a company page shows the loss now and after adding an amount. New money grows the total too.
 - "Held by the same funds" counts funds holding both stocks out of funds holding either.
 
+### Price over time, added 2026-12-29
+
+- One chart, `linePlot`, on Company lookup, Explore and commodity pages. Never a second chart style for prices.
+- One scale at a time: price, change, or how far below its high. Two companies share the change scale, never two axes.
+- The date and "month-end" or "quarter end" always show. The chart never says live, and never names a trend.
+- The landing preview copies the dashboard's top: sidebar, value card, three figures, finding. Change both together.
+
 ### Gains and losses, added 2026-12-29
 
 - `#gains`, under Tools, and one panel on the Dashboard. Prices are quarter ends from `data/prices.json`.

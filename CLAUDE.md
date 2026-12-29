@@ -116,6 +116,14 @@ chart stays out. Never copy another class's returns.
 `pipeline/build_prices.py` writes `data/prices.json`: quarter-end share prices, value over shares, from
 three index funds that file for the same dates. A split counts only when the price moved to match it.
 
+`pipeline/build_charts.py` writes `data/charts/0.json` to `63.json`: month-end prices since 2019 for about
+12,000 companies, value over shares in seven index funds that file in different months. Splits are moved out
+only when funds agree. Spin-offs are not, and the page says so. `shardOf` in index.html and `shard` there must match.
+
+`pipeline/build_commodities.py` writes `data/commodities.json`: value per share, size, ounces or coins, and a
+yearly cost for commodity and crypto trusts, from 10-Ks and 10-Qs. Its docstring lists what it drops. What each
+one holds is the hand list `HOLDS`: add a new ticker there too. `scripts/chart.py` checks both files and both pages.
+
 `pipeline/build_dividends.py` writes `data/dividends.json`: dividends per share from 10-Ks, and a yield
 over the price in one Vanguard fund's filing. Its docstring lists the checks. Visa tags one quarter as the
 year and spin-offs report money sent to a parent, so never loosen a check to gain coverage. On the page,
