@@ -60,7 +60,7 @@ with sync_playwright() as p:
     check('Largest overlapping pair' in txt and 'True fund overlap' not in txt, 'the overlap figure is named as one pair')
     check(not re.search(r'over \d+%', txt) and pg.locator('#view-dash .insights .pill.amber').count() == 0, 'no threshold beside a figure')
     if SHOTS: pg.locator('#view-dash .insights').screenshot(path=f'{SHOTS}/insights.png')
-    pg.click('#preview-close'); until(pg, "window.__LT__.result().fundRows.length===1&&window.__LT__.result().fundRows[0].t==='IWF'")
+    pg.click('#preview-close'); until(pg, "window.__LT__.result()&&window.__LT__.result().fundRows.length===1&&window.__LT__.result().fundRows[0].t==='IWF'")
     check(pg.evaluate("localStorage.getItem('look-through-holdings')") == before and not pg.locator('#preview').is_visible(), 'Close brings the saved portfolio back')
     pg.goto(BASE + '#load=VTI,VXUS'); until(pg, "window.__LT__.result()&&window.__LT__.result().fundRows.length===2")
     pg.click('#preview-keep')

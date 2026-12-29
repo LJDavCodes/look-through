@@ -1,5 +1,5 @@
 /* Look of the fund comparison pages. Values come from index.html and DESIGN.md. */
-:root{color-scheme:dark;--ground:#0B0F19;--ink:#E2E8F0;--soft:#94A3B8;--rule:rgba(255,255,255,.06);--edge:rgba(255,255,255,.08);
+:root{color-scheme:dark;--ground:#0B0F19;--ink:#E2E8F0;--soft:#A6B3C6;--rule:rgba(255,255,255,.06);--edge:rgba(255,255,255,.08);
   --panel:#121826;--accent:#3B6FD4;--accent-up:#4A7DE0;--link:#8DB4F5;--a:#588CDA;--b:#37ACAB;
   --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
 *{box-sizing:border-box}

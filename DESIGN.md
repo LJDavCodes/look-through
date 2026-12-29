@@ -60,6 +60,19 @@ agent together with CLAUDE.md.
 - Dollars use the shares held now. The page says how much of the portfolio the prices cover.
 - A group under 80% covered shows nothing. An unclear split gives no figure, never a guess.
 
+### Typed tickers and fund types, added 2026-12-29
+
+- A typed ticker found in no filing, company list or fund list is not a company. The Dashboard names it,
+  offers a one-letter correction when there is one, and leaves the money out of company figures. The
+  reader can say it is real (`truefolio-known`). Nothing is judged before the lists load.
+- Every fund carries "ETF" or "Mutual fund" beside its ticker, read from the ticker's shape. A fund with
+  both shows its ETF first in Explore, with that class's fee. Other shapes get no label.
+- Notices name the issue. "Some figures need a note" is gone.
+- Explore opens on all sectors. With no portfolio it asks for one and offers the example.
+- The top of the landing page holds one message and one main action. The two-fund comparison sits right
+  below the example, and is the only one on the page. The bar groups tools.
+- `share.png` is drawn by `scripts/share_image.py` and dated on its face. Redraw it after a data update.
+
 ### Since your last visit, added 2026-12-29
 
 - One Dashboard panel: what changed since the last visit day, and when the next filings are expected.
@@ -121,7 +134,7 @@ The owner chose a dashboard site over the single-column disclosure page.
 
 ## Calm pass, added 2026-12-28. This wins over every section
 
-- Text `#E2E8F0`, labels `#94A3B8`. No pure white text.
+- Text `#E2E8F0`, labels `#A6B3C6`. No pure white text.
 - Cards are lifted by a 6% white border with an 8% top edge. No glow, no
   gradient, 24px padding on desktop, 16px on a phone.
 - One accent, blue, for things you act on: active tab, main button, links,
@@ -191,12 +204,12 @@ The owner chose a dashboard site over the single-column disclosure page.
   see the Calm pass above, grey for the rest. No red or
   green. Color follows the sector or the fund, never rank on a filtered view.
 - Reference polish, 2026-12-27, owner's call: green marks a good reading (Active,
-  Low risk, no loss years). Red is still never used. Figures are bold sans with
+  no loss years). Red is still never used. Figures are bold sans with
   tabular numerals, which replaces the mono rule. Pills, gradients and arrows
   are allowed.
-- Every pill is computed. "Active": a 10-K in the past 15 months. "Low risk":
-  liabilities under 40%, three years without a loss, current ratio of 1 or more,
-  and the page prints that rule. A missing figure means no pill.
+- Every pill is computed. "Active": a 10-K in the past 15 months. There is no
+  risk pill: the page shows liabilities, loss years and the current ratio, and no verdict.
+  A figure with no data gets no tile.
 - The same parts run on every page: badge, name, ticker tag, KPI cards, layered
   bars. Company badges in lists stay neutral, so color there means sector or fund.
 - Add a fund measures overlap. It never ranks funds as good or recommends one.

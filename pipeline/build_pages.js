@@ -124,6 +124,11 @@ const FONTS = (read('index.html').match(/<link href="https:\/\/fonts\.googleapis
 const ICON = (read('index.html').match(/<link rel="icon"[^>]+>/) || [''])[0];
 if (!FONTS || !ICON) die('index.html no longer has the font or icon link these pages copy');
 
+/* the picture shows VOO and QQQ, so only their page and the list of pairs carry it */
+const SHARE = `
+<meta property="og:image" content="${SITE}share.png">
+<meta name="twitter:card" content="summary_large_image">`;
+
 function shell(o) {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -138,7 +143,7 @@ function shell(o) {
 <meta property="og:title" content="${esc(o.title)}">
 <meta property="og:description" content="${esc(o.desc)}">
 <meta property="og:type" content="article">
-<meta property="og:url" content="${SITE}compare/${o.file}">
+<meta property="og:url" content="${SITE}compare/${o.file}">${o.file === '' || o.file === 'voo-vs-qqq.html' ? SHARE : ''}
 ${ICON}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

@@ -341,6 +341,7 @@ def main():
             pg.click('#nav-pick')
             pg.wait_for_timeout(1500)
             check(pg.locator('#pk-list .picks li').count() == 25, 'stock picker lists top stocks')
+            pg.select_option('#ex-sector', 'less'); pg.wait_for_timeout(300)
             # the screen: every row must pass the filters shown, checked against the files
             fj = json.loads((ROOT / 'data' / 'fundamentals.json').read_text())
             rows = pg.evaluate("[...document.querySelectorAll('#pk-list [data-k]')].map(b=>[b.dataset.k, b.querySelector('.ticker').textContent])")
@@ -372,9 +373,9 @@ def main():
                 pg.fill('#pk-q', q)
                 pg.wait_for_selector(f'#pk-hits [data-k="{q}"]'); pg.locator(f'#pk-hits [data-k="{q}"]').click()
                 return pg.inner_text('#pk-detail')
-            check('Low risk' in open_stock('NVDA') and pg.is_visible('#pk-active'), 'NVDA earns Active and Low risk')
-            check('Low risk' not in open_stock('JPM'), 'a bank with 90% liabilities gets no Low risk pill')
-            check('Low risk' not in open_stock('INTC'), 'a company with loss years gets no Low risk pill')
+            check('Liabilities' in open_stock('NVDA') and pg.is_visible('#pk-active'), 'NVDA earns Active and shows its liabilities')
+            check('Low risk' not in open_stock('JPM'), 'no company gets a risk verdict')
+            check('Low risk' not in open_stock('INTC'), 'nor does one with loss years')
             pg.fill('#pk-amt', '$5,000')
             check('adding $5,000' in pg.inner_text('#pk-after'), 'an amount with a dollar sign is read')
             # presets add to the box, Clear empties it, and the own-now split adds up
@@ -386,7 +387,7 @@ def main():
             # INTC lost money the year before: no growth figure exists for net income
             check('YoY' not in pg.locator('#pk-fin .chart').nth(1).inner_text(), 'no YoY on a prior-year loss')
             # optional fields: honest when absent, shown when present
-            check(pg.inner_text('#pk-fin').count('No data') == 2, 'P/E says no data when the field is absent')
+            check('P/E' not in pg.inner_text('#pk-fin'), 'no P/E tile when the field is absent')
             split = pg.evaluate("""async()=>{
               var j=await (await fetch('data/fundamentals.json')).json(); var c=j.c[j.t.INTC]; c.pe=21.4; c.fwd_pe=18; return JSON.stringify(j);}""")
             pg.route('**/data/fundamentals.json', lambda r: r.fulfill(body=split, content_type='application/json'))
