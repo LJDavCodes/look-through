@@ -125,5 +125,14 @@ with sync_playwright() as p:
     if SHOTS: q.screenshot(path=SHOTS + '/phone.png')
     q.tap('#cmd-x'); q.goto(BASE + '#stress'); q.wait_for_selector('#str-k0'); q.tap('#str-k0'); q.wait_for_timeout(150); check(q.locator('.menu-pop').count() == 0, 'a phone keeps its own picker')
     check(q.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'no sideways scroll')
+    for w in (320, 344, 360, 375, 390):
+        for rows in ('', 'VOO, 1000'):
+            h = watch(b.new_context(viewport={'width': w, 'height': 800}, has_touch=True, is_mobile=True).new_page()); h.goto(BASE.replace('index.html', 'compare/style.css'))
+            if rows: h.evaluate("t=>localStorage.setItem('look-through-holdings',JSON.stringify({picked:[],pasted:t}))", rows)
+            bad = []
+            for tab in ('#home', '#finder=NVDA', '#dashboard'):
+                h.goto(BASE + tab); h.wait_for_timeout(350); r = h.evaluate("(()=>{const r=document.getElementById('add-btn').getBoundingClientRect(),q=document.querySelector('.top .brand').getBoundingClientRect();return [r.right,r.height,q.left,document.documentElement.scrollWidth]})()")
+                if r[0] > w - 12 or r[1] > 48 or r[2] < 0 or r[3] > w: bad.append((tab, r))
+            check(not bad, f'the header fits {w}px, {"with" if rows else "without"} a portfolio {bad}'); h.context.close()
     check(not errs, f'no page errors {errs[:3]}'); b.close()
 print('RESULT:', 'PASS' if ok else 'FAIL'); sys.exit(0 if ok else 1)

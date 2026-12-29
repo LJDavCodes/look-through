@@ -907,6 +907,9 @@
     .nav .wide{display:none} .nav .cap{display:inline-block} .nav .cap::first-letter{text-transform:uppercase}
     body:not(.land) .foot{padding-bottom:64px}
   }
+  /* narrow phones: the header button keeps its margin. The logo keeps its name for screen readers. */
+  @media (max-width:374px){.top .cta{padding-left:11px;padding-right:11px;font-size:.8125rem}}
+  @media (max-width:350px){.top .brand{font-size:0!important}}
 </style>
 </head>
 <body class="land">
