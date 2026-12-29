@@ -73,6 +73,7 @@ This file is the short version plus the rules.
 - `scripts/limits.py` checks limits the reader sets (`underlay-limits`, this browser only). The site never
   suggests a number. Unread money makes a figure a floor, so "under" shows only when it holds with that money added.
 - `scripts/history.py` checks Portfolio over time with a stopped clock and real earlier filings.
+- `scripts/target.py` works out every Vanguard target-date fund again from the raw filings.
 - `scripts/overlap.py` checks the Overlap page against the raw filings. Run it after any change to that page.
 - `scripts/csp.js` checks the script hash in the security policy. **After any edit
   to the script in `index.html`, run `node scripts/csp.js --write`.** With a stale
@@ -173,7 +174,10 @@ two different header layouts.
   See BRIEF.md "Fund universe".
 - **56 of the 514 funds hold other funds**, and 55 more hold some. Their child
   funds are no longer counted as companies, and the weight is reported above
-  the numbers; they are not yet unwrapped. Measured: Vanguard target-date
+  the numbers. **The eleven Vanguard Target Retirement funds are unwrapped**, approved by the user on
+  2026-12-29 for those funds only: `OPENS` in index.html lists their five children by legal ID,
+  `withKids` loads them, and `scripts/target.py` checks all eleven. LifeStrategy, STAR and every other
+  family stay closed. Measured earlier: Vanguard target-date
   funds *can* be unwrapped, but only by building children by `SERIES_ID`,
   since those children file N-PORT and have no ticker. Fidelity Freedom funds
   cannot be unwrapped at all: their children are reported at the registrant

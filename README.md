@@ -49,8 +49,8 @@ guessed from its name.
 ## What it does not do
 
 It reports what your holdings add up to, using the funds' own published
-figures. It does not yet read through a fund that holds other funds, such as
-a target-date fund: those are reported as not unwrapped, with their child
+figures. Vanguard Target Retirement funds are split through the filings of
+the funds inside them. Any other fund that holds funds is reported as not unwrapped, with their child
 funds named, rather than counted as if the child funds were companies. **It does not recommend buying or selling anything, and it is not
 advice.** Concentration is not the same thing as risk: a concentrated
 portfolio may be exactly what you intend.

@@ -120,12 +120,12 @@ def main():
                     failures.append(f'dashboard never says "{must}"')
 
             # A fund that holds other funds must not turn them into companies.
-            # VTTSX held four child funds and the page called them four
+            # VASGX and VTTSX each hold four funds. VTTSX is opened now (scripts/target.py). It held four child funds and the page called them four
             # companies with a 54.6% largest position and a concentration
             # index of 4,350, one of them a bond fund. It holds thousands of
             # companies in reality, so that was close to the opposite of true.
             print('\n--- a fund of funds is not a set of companies ---')
-            pg.fill('#port', 'VTTSX, 100000')
+            pg.fill('#port', 'VASGX, 100000')
             pg.wait_for_timeout(5000)
             body = pg.inner_text('body')
 
@@ -135,7 +135,7 @@ def main():
                  'does not compute concentration over child funds'),
             ]:
                 if bad in body:
-                    failures.append(f'VTTSX page still shows "{bad}"')
+                    failures.append(f'VASGX page still shows "{bad}"')
                     print(f'  FAIL {why}')
                 else:
                     print(f'  ok   {why}')
@@ -148,7 +148,7 @@ def main():
                 if must in body:
                     print(f'  ok   {why}')
                 else:
-                    failures.append(f'VTTSX page never says "{must}"')
+                    failures.append(f'VASGX page never says "{must}"')
                     print(f'  FAIL {why}')
 
             def check(ok, why):
@@ -225,7 +225,7 @@ def main():
             # never sit inside one. A gap behind a tab nobody opens is the
             # same as no gap at all.
             print('\n--- pages ---')
-            # VTTSX is held, so this portfolio always has a real gap: it is a
+            # VASGX is held, so this portfolio always has a real gap: it is a
             # fund of funds and cannot be unwrapped. The earlier VOO + QQQM
             # portfolio only ever produced a gap because non-equity was being
             # overstated: the page reported $639 of non-equity on $100,000
@@ -233,7 +233,7 @@ def main():
             # pushed it over the 0.5% threshold. Once that was fixed the
             # portfolio had no gap and this check lost what it was looking
             # for. A gap check needs a portfolio with a gap that is real.
-            pg.fill('#port', 'VOO, 60000\nQQQM, 40000\nVTTSX, 20000')
+            pg.fill('#port', 'VOO, 60000\nQQQM, 40000\nVASGX, 20000')
             pg.wait_for_timeout(6000)
 
             pg.click('#drawer-close')

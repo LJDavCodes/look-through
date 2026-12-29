@@ -95,7 +95,7 @@ with sync_playwright() as p:
     check(pg.locator('#view-over h2', has_text='Everything you own').is_visible() and not pg.locator('#view-over th', has_text='Weight').first.is_visible(), 'the full list is folded')
     # other portfolios
     for rows, say in (({'VOO': 1000}, 'one fund'), ({'AAPL': 500, 'MSFT': 500}, 'stocks only'), ({'BND': 1000, 'VOO': 1000}, 'a bond fund'),
-                      ({'VOO': 1000, 'VTSAX': 900, 'QQQ': 800, 'IWR': 700, 'SMH': 600, 'VTIAX': 500, 'XLK': 400, 'AAPL': 50}, 'seven funds'), ({'VTTSX': 5000, 'VOO': 1000}, 'a fund of funds')):
+                      ({'VOO': 1000, 'VTSAX': 900, 'QQQ': 800, 'IWR': 700, 'SMH': 600, 'VTIAX': 500, 'XLK': 400, 'AAPL': 50}, 'seven funds'), ({'VASGX': 5000, 'VOO': 1000}, 'a fund of funds'), ({'VTTSX': 5000, 'VOO': 1000}, 'a target-date fund')):
         q = new(rows); t = q.inner_text('#view-over')
         check('NaN' not in t and 'undefined' not in t and 'Infinity' not in t and '$CASH' not in t, f'{say}: no broken figures')
         if say == 'seven funds': check('Smaller funds' in t, 'funds past the fifth share one named colour')

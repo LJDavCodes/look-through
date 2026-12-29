@@ -420,6 +420,9 @@ unwrapped, with their children named, is the permanent answer, not a stopgap.
 join on. Name matching is the only route and is not worth the risk of a wrong
 company.
 
+**Update 2026-12-29.** Built for the eleven Vanguard Target Retirement funds only. Their children
+already have filings here, so no build by series id was needed.
+
 **Conclusion.** Do not build general fund-of-funds unwrapping. Build by series
 id for the Vanguard families, where the data supports it and the funds are
 widely held, and leave the rest reported honestly as not unwrapped. Roughly

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Truefolio: see the companies inside your funds</title>
 <meta name="description" content="Enter your ETFs and mutual funds and see every company behind them, with overlap and sector exposure from SEC filings. Free, and your amounts stay in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-tXQTPTYuoOm+RzM2Rkg9ftaU3oo57KwrY/XMJq4w1QA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-gZQ7NdPStrEZTJhRvjOeW04l7+4R9WmJqrRM3b477R8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#070A12">
 <meta property="og:title" content="Truefolio: see the companies inside your funds">
 <meta property="og:description" content="Overlap and sector exposure across your ETFs and mutual funds, from SEC filings.">
@@ -1166,7 +1166,8 @@ AAPL, 2200"></textarea>
     </div>
     <section class="panel faq">
       <h2>Questions</h2>
-      <details><summary>How many funds are covered?</summary><p id="cov-how">About 500 separate fund portfolios, under about 2,000 tickers. One portfolio often sells under several tickers: VOO and VFIAX hold the same stocks and differ in fee. Stock funds are split into companies. Bond, target-date and commodity funds are recognized and labeled, with no companies listed.</p></details>
+      <details><summary>How many funds are covered?</summary><p id="cov-how">About 500 separate fund portfolios, under about 2,000 tickers. One portfolio often sells under several tickers: VOO and VFIAX hold the same stocks and differ in fee. Stock funds are split into companies. Bond and commodity funds are recognized and labeled, with no companies listed.</p></details>
+      <details><summary>Target-date funds?</summary><p>Vanguard Target Retirement funds are split. They hold two stock funds and up to three bond funds, and each stock fund has its own filing here. Other target-date funds are named as not read: Fidelity filings, for one, do not say which exact fund sits inside.</p></details>
       <details><summary>Why is my fund missing?</summary><p>It has no filing in the data. Add the issuer's holdings file.</p></details>
       <details><summary>Gold, commodities and crypto?</summary><p>No company stock. They count as non-equity, from a hand-kept list.</p></details>
       <details><summary>How are companies matched?</summary><p>By the legal ID (LEI) in each SEC filing. Rows without one use the ticker, then the full legal name. Uploaded files use the ticker.</p></details>
@@ -2347,6 +2348,7 @@ AAPL, 2200"></textarea>
             (s.rowsOther ? ': <span class="fig">'+s.rowsRead+'</span> compan'+
               (s.rowsRead===1?'y':'ies')+' and '+s.rowsOther+' non-equity'
              : '')+', not a top holdings list';
+          if(s.opened) what+='. It holds '+s.opened.length+' other funds and no company directly: '+openedText(s);
           if(s.unweighted) what+='. '+s.unweighted+' holding'+(s.unweighted===1?' has':'s have')+
             ' no weight in the filing, so '+(s.unweighted===1?'it is':'they are')+' left out of company shares';
         } else if(s.kind==='nostock'){
@@ -3122,11 +3124,12 @@ AAPL, 2200"></textarea>
           pipeFailed[t]={kind: j.status==='not_covered' ? 'notcovered' : 'error',
                          reason: j.reason || (j.notes||[])[0] || 'the filing could not be read'};
         } else {
-          var f = fromPipeline(j, t);
-          /* Keep the ticker the user typed. If the portfolio came from another
-             share class, say so rather than silently relabelling their holding. */
-          if(src !== t) f.viaSeries = src;
-          pipeFunds[t]=f;
+          return withKids(fromPipeline(j, t), 'data/holdings/').then(function(f){
+            /* Keep the ticker the user typed. If the portfolio came from another
+               share class, say so rather than silently relabelling their holding. */
+            if(src !== t) f.viaSeries = src;
+            pipeFunds[t]=f; compute();
+          });
         }
         compute();
       },
@@ -3259,6 +3262,52 @@ AAPL, 2200"></textarea>
             categories:categories};
   }
 
+  /* ---------- target-date funds ----------
+     A Vanguard target-date fund holds five Vanguard funds and nothing else, named by legal ID.
+     Two hold stock, and their own filings are here, so their companies are counted at the share
+     this fund holds of them. Three hold bonds. The list is by legal ID, never by name, and
+     scripts/target.py checks every entry against the filings. Any other child, or one whose
+     filing did not load, stays a gap above the numbers. */
+  var OPEN_OF=/^VANGUARD TARGET RETIREMENT\b/i;
+  var OPENS={'HJ2RZRUQEVF2A5SPRB21':'VTSAX', 'BF5U5YXM0ZHVXS3F8G71':'VTIAX',
+             'E3F24BZCDA1UXGFMYX67':'bonds', '549300ROYBGCYUJI4283':'bonds', 'TX6CG4TTV0FTLWSYWI43':'bonds'};
+  function kidOf(c){ var k=OPENS[c.lei]; return k && k!=='bonds' ? k : ''; }
+  function kidsOf(f){
+    return OPEN_OF.test(f.fundName) ? f.childFunds.map(kidOf).filter(Boolean) : [];
+  }
+  /* files: ticker -> the child's own filing, through fromPipeline */
+  function openFund(f, files){
+    if(!OPEN_OF.test(f.fundName)) return f;
+    var eq=f.equities.slice(), left=[], other=f.otherPct, opened=[];
+    f.childFunds.forEach(function(c){
+      var to=OPENS[c.lei], kid=files[to], k=c.pct/100;
+      if(to==='bonds'){ other+=c.pct; opened.push({name:c.name, pct:c.pct, bonds:true}); return; }
+      if(!kid || !kid.equities.length){ left.push(c); return; }
+      kid.equities.forEach(function(e){ eq.push({ticker:e.ticker, name:e.name, sector:e.sector, cls:e.cls, weight:null, mv:null, pct:e.pct*k, lei:e.lei}); });
+      kid.childFunds.forEach(function(g){ left.push({name:g.name, pct:g.pct*k, lei:g.lei}); });
+      other+=kid.otherPct*k;
+      opened.push({name:c.name, t:to, pct:c.pct, asOf:kid.asOf, n:kid.equities.length});
+    });
+    if(!opened.some(function(o){return o.t;})) return f;
+    var sum=function(l){return l.reduce(function(a,x){return a+x.pct;},0);}, out=Object.assign({}, f);
+    left.sort(function(a,b){return b.pct-a.pct;});
+    return Object.assign(out, {equities:eq, equityPct:sum(eq), otherPct:other, childFunds:left, childPct:sum(left), opened:opened,
+      totalPct:sum(eq)+other+sum(left), noCompanyStock:false, holdsFunds:false});
+  }
+  var kidAsked={};
+  /* resolves to the fund with its children opened, or as it was when they do not load */
+  function withKids(f, dir){
+    var kids=kidsOf(f), files={};
+    return Promise.all(kids.map(function(k){
+      var at=dir+k+'.json';
+      kidAsked[at]=kidAsked[at] || grab(at).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(j){return fromPipeline(j,k);});
+      return kidAsked[at].then(function(x){ files[k]=x; }, function(){ delete kidAsked[at]; });
+    })).then(function(){ return openFund(f, files); });
+  }
+  function openedText(f, only){
+    return f.opened.filter(function(o){return !only || o.t;}).map(function(o){return esc(o.name)+' '+pct(o.pct,1)+(o.bonds ? ', counted as bonds' : ', from its own filing of '+esc(o.asOf));}).join('; ');
+  }
+
   /* For each held fund: the uploaded file if there is one, otherwise the SEC filing.
      An uploaded file always wins, and the page says when a filing also exists. */
   function effectiveFunds(holdings){
@@ -3280,7 +3329,7 @@ AAPL, 2200"></textarea>
         sources[t]={kind: pf.holdsFunds ? 'holdsfunds' : (pf.noCompanyStock ? 'nostock' : 'sec'),
                     name:pf.fundName, asOf:pf.asOf, filed:pf.filed,
                     unweighted:pf.unweighted, categories:pf.categories, viaSeries:pf.viaSeries||null,
-                    childFunds:pf.childFunds||[], childPct:pf.childPct||0,
+                    childFunds:pf.childFunds||[], childPct:pf.childPct||0, opened:pf.opened||null,
                     rowsRead:pf.rowsRead||0, rowsOther:pf.rowsOther||0, rowsTotal:pf.rowsTotal||0};
       } else {
         if(pipeFailed[t]) sources[t]=Object.assign({name:''}, pipeFailed[t]);
@@ -3296,6 +3345,7 @@ AAPL, 2200"></textarea>
     Object.keys(sources).forEach(function(t){
       var s=sources[t];
       if(s.kind==='sec' && s.asOf) dates.push(s.asOf);
+      (s.opened||[]).forEach(function(o){ if(o.asOf) dates.push(o.asOf); });
     });
     if(dates.length<2) return null;
     dates.sort();
@@ -3666,7 +3716,7 @@ AAPL, 2200"></textarea>
     rixState='loading';
     $('co-out').innerHTML=$('pk-list').innerHTML=$('fd-table').innerHTML=skel('Loading fund data.');
     grab('data/reverse-index.json').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(j){ rix=j; rixState=''; refreshTools(); },
+      .then(function(j){ rix=growIndex(j); rixState=''; refreshTools(); },
             function(){ rixState=''; if(view==='gain') $('gn-out').innerHTML='<p class="flag">The fund data did not load. Open the page again to retry.</p>'; $('co-out').innerHTML=$('pk-list').innerHTML=$('fd-table').innerHTML='<p class="flag">The fund data did not load. Open the page again to retry.</p>'; });
   }
   function myShares(){
@@ -3683,6 +3733,15 @@ AAPL, 2200"></textarea>
       if(m===undefined){ fresh+=p; news++; } else shared+=Math.min(p,m);
     }
     return {eq:sum, shared:shared*100, fresh:fresh*100, news:news};
+  }
+  /* A target-date fund is stored as the funds inside it, so its companies are worked out here. */
+  function growIndex(j){
+    Object.keys(j.funds).forEach(function(t){
+      var f=j.funds[t], m={}; if(!f.k) return;
+      f.k.forEach(function(x){ var w=j.funds[x[0]].w; for(var i=0;i<w.length;i+=2) m[w[i]]=(m[w[i]]||0)+w[i+1]*x[1]/100; });
+      f.w=[]; Object.keys(m).sort(function(a,b){return m[b]-m[a];}).forEach(function(i){ var v=Math.round(m[i]*1000)/1000; if(v>0) f.w.push(+i, v); });
+    });
+    return j;
   }
   function fundLabel(t){ var f=rix.funds[t]; return t+(f.a.length?' (also '+f.a.slice(0,3).join(', ')+')':''); }
   function youHold(t){
@@ -4764,11 +4823,11 @@ AAPL, 2200"></textarea>
     if(!prevFunds[src]){
       prevFunds[src]='wait';
       grab('data/previous/'+encodeURIComponent(src)+'.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-        .then(function(j){ prevFunds[src]=fromPipeline(j,src); redraw(); })
+        .then(function(j){ return withKids(fromPipeline(j,src), 'data/previous/'); }).then(function(f){ prevFunds[src]=f; redraw(); })
         .catch(function(e){ prevFunds[src]={fail:'The earlier filing for '+t+' did not load ('+why(e)+').'}; redraw(); });
     }
     var prev=prevFunds[src];
-    return prev==='wait' ? 'wait' : prev.fail ? prev : {now:now, prev:prev};
+    return prev==='wait' ? 'wait' : prev.fail ? prev : !!now.opened!==!!prev.opened || (now.opened && Math.abs(now.childPct-prev.childPct)>1) ? {fail:'The funds inside '+t+' did not all load for both dates.'} : {now:now, prev:prev};
   }
   /* rows: [{t, value, now, prev}]. Weights are percent of total. */
   function changesIn(rows, total){
@@ -4942,7 +5001,7 @@ AAPL, 2200"></textarea>
           if(v>=KEEP) tb.c[c.ticker]=r3(v);
         });
         Object.keys(tb.s).forEach(function(n){ tb.s[n]=r3(tb.s[n]); });
-        k=src.kind==='file' ? t+'@file '+now : (src.viaSeries||t)+'@'+(src.asOf||'none');
+        k=src.kind==='file' ? t+'@file '+now : (src.viaSeries||t)+keyDates(src);
       } else {
         var c=known[rowKey(typedKey(t))]; if(!c) return;
         tb.s[c.sector||'Unclassified']=100; tb.c[c.ticker]=100; k=t+'@direct';
@@ -4966,6 +5025,11 @@ AAPL, 2200"></textarea>
     if(JSON.stringify(list)!==JSON.stringify(h.p[id]||[])){ h.p[id]=list; putHist(h); }
     markVisit(id, now); drawVisit();
     if(view==='his') drawHistory(); else if(view==='rep') drawReport(); else if(view==='dash') drawMini();
+  }
+  /* what a saved table was read from. A target-date fund also depends on the filings inside it. */
+  function keyDates(src){
+    var kids=(src.opened||[]).filter(function(o){return o.asOf;}).map(function(o){return o.asOf;});
+    return (kids.length ? '+'+[src.asOf].concat(kids).join('+') : '')+'@'+([src.asOf].concat(kids).sort().pop()||'none');
   }
   /* entries from a backup file: only well-formed ones, and never over a date already here */
   function addHistory(id, list, filings){
@@ -5016,7 +5080,9 @@ AAPL, 2200"></textarea>
     });
     edits.sort(function(x,y){return Math.abs(y.b-y.a)-Math.abs(x.b-x.a);});
     return {sec:split('s', map(A.s,1), map(B.s,1)), co:split('c', map(A.c,2), map(B.c,2)), edits:edits, files:files,
-      unread:B.x.filter(function(t){return A.x.indexOf(t)<0;}).concat(A.x.filter(function(t){return B.x.indexOf(t)<0;}))};
+      unread:B.x.filter(function(t){return A.x.indexOf(t)<0;}).concat(A.x.filter(function(t){return B.x.indexOf(t)<0;}),
+        /* a target-date fund saved before its funds were opened */
+        files.filter(function(x){return (A.a[x.t].indexOf('+')>-1)!==(B.a[x.t].indexOf('+')>-1);}).map(function(x){return x.t;}))};
   }
   function pts(d){ return Math.abs(d)<0.05 ? '0.0' : (d>0?'+':'\u2212')+Math.abs(d).toFixed(1); }
   function tickerName(t){ return t===CASH?'Cash':t; }
@@ -5654,8 +5720,8 @@ AAPL, 2200"></textarea>
     var src=seriesOf(t); if(cmpFunds[t]) return;
     if(!src){ if(pipeReady && pipeIndex) cmpFunds[t]={fail: pipeError || 'No SEC filing in the data for '+t+'.'}; return; }
     cmpFunds[t]='wait';
-    grab('data/holdings/'+encodeURIComponent(src)+'.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(j){
-      var f=fromPipeline(j,t), n=f.equities.length;
+    grab('data/holdings/'+encodeURIComponent(src)+'.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(j){ return withKids(fromPipeline(j,t), 'data/holdings/').then(function(f){return {j:j, f:f};}); }).then(function(x){
+      var j=x.j, f=x.f, n=f.equities.length;
       f.src=src;
       cmpFunds[t] = j.status==='error' || j.status==='not_covered' ? {fail:isCommodity(t) ? t+' holds '+(isCrypto(t)?'crypto':'a commodity')+', not companies, so there is nothing to compare.' : 'The filing for '+t+' could not be read.'}
         : f.holdsFunds ? {fail:t+' holds other funds, which are not opened here.'}
@@ -5672,6 +5738,7 @@ AAPL, 2200"></textarea>
       if(rest>0.5) g.push('<strong>'+pct(rest,1)+' of '+esc(x[0])+' is not company stock.</strong> The overlap covers company stock only.');
       if(rest<-3) g.push('<strong>The weights in '+esc(x[0])+' add up to '+pct(f.totalPct,1)+'.</strong> The filing itself goes past 100%, often from borrowing or derivatives.');
       if(f.childPct>=0.005) g.push('<strong>'+pct(f.childPct,f.childPct<1?2:1)+' of '+esc(x[0])+' reads as other funds, by name.</strong> Those rows are not counted as companies.');
+      if(f.opened) g.push('<strong>'+esc(x[0])+' holds other funds.</strong> Its companies come from '+openedText(f,true)+'.');
       if(f.unweighted) g.push('<strong>'+f.unweighted+' holding'+(f.unweighted===1?'':'s')+' in '+esc(x[0])+' had no weight in the filing.</strong> They are left out.');
     });
     if(m.loose.n) g.push('<strong>'+m.loose.n+(m.loose.n===1?' company has':' companies have')+' one name in both filings but no shared ID.</strong> Counted apart here. Counted as shared, the overlap would be '+(m.loose.pct<0.005?'under 0.01':'up to '+m.loose.pct.toFixed(2))+' points higher.');
@@ -6297,7 +6364,7 @@ AAPL, 2200"></textarea>
   // seriesOf and the two counts are exported so scripts/served.py can check
   // share-class resolution against the real data. They are read as functions,
   // not values, because the index loads asynchronously after the page does.
-  window.__LT__ = {rowKey:rowKey, parseCSV:parseCSV, num:num, companyKey:companyKey, findHeader:findHeader, fromPipeline:fromPipeline,
+  window.__LT__ = {rowKey:rowKey, parseCSV:parseCSV, num:num, companyKey:companyKey, findHeader:findHeader, fromPipeline:fromPipeline, kidOf:kidOf, kidsOf:kidsOf, openFund:openFund, growIndex:growIndex,
                    pairs:pairs, comparePair:comparePair, changesIn:changesIn, betweenDates:betweenDates,   // pipeline/build_pages.js
                    readFund:readFund, readPortfolio:readPortfolio, amount:amount, lookThrough:lookThrough,
                    seriesOf:seriesOf,

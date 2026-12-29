@@ -43,7 +43,16 @@ with sync_playwright() as p:
     if SHOTS: pg.locator('#co-out .spot').screenshot(path=SHOTS + '/risk.png')
     pg.goto(BASE + '#stocks'); pg.wait_for_selector('#pk-list li'); pg.fill('#pk-q', 'WMT'); pg.press('#pk-q', 'Enter'); pg.wait_for_selector('#pk-fall li')
     print('discovery')
-    r = json.loads((ROOT / 'data/reverse-index.json').read_text()); ix = next(i for i, c in enumerate(r['co']) if c[0] == 'WMT'); S = [set(f['w'][::2]) for f in r['funds'].values()]
+    r = json.loads((ROOT / 'data/reverse-index.json').read_text()); ix = next(i for i, c in enumerate(r['co']) if c[0] == 'WMT')
+    # a target-date fund is stored as the funds inside it; a weight that rounds to nothing is left out, as on the page
+    def held(f):
+        if 'w' in f: return set(f['w'][::2])
+        m = {}
+        for k, p in f['k']:
+            w = r['funds'][k]['w']
+            for i, v in zip(w[::2], w[1::2]): m[i] = m.get(i, 0) + v * p / 100
+        return {i for i, v in m.items() if int(v * 1000 + 0.5) > 0}
+    S = [held(f) for f in r['funds'].values()]
     names = pg.locator('#pk-peers button').evaluate_all('e=>e.map(x=>x.dataset.peer)'); figs = pg.locator('#pk-peers b').all_inner_texts()
     want = [(sum(ix in s and j in s for s in S), sum(ix in s or j in s for s in S)) for j in (next(i for i, c in enumerate(r['co']) if c[0] == n) for n in names)]
     check(len(names) == 6 and figs == [f'{x} of {y} funds' for x, y in want] and [x / y for x, y in want] == sorted((x / y for x, y in want), reverse=True), f'held by the same funds: {names}')
